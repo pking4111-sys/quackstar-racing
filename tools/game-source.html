@@ -170,7 +170,7 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
 <div id="menu" class="overlay">
   <div class="card">
     <h1 class="logo">Quackstar<span>Racing</span></h1>
-    <p class="tagline">Tokyo Grand Prix · 6 stages · karts transform into planes · live street hazards · samba soundtrack</p>
+    <p class="tagline">Tokyo Grand Prix · 9 stages · karts transform into planes · live street hazards · samba soundtrack</p>
     <div class="row"><span class="lbl">Stage</span><div class="stages" id="stages"></div></div>
     <div class="row"><span class="lbl">Players</span><div class="seg" id="segPlayers"><button type="button" id="pl1" data-v="1" class="on">1 Player</button><button type="button" id="pl2" data-v="2">2 Players<small>split-screen</small></button></div></div>
     <div class="row"><span class="lbl">Engine</span><div class="seg" id="segClass"><button type="button" id="cl0" data-v="0">Puddle<small>easy</small></button><button type="button" id="cl1" data-v="1" class="on">Pond<small>normal</small></button><button type="button" id="cl2" data-v="2">Lake<small>fast</small></button></div></div>
@@ -323,6 +323,10 @@ const KARTS=[
  {name:'Sakura Cruiser',style:'cruiser',max:0.97,acc:1.25,turn:1.02,off:0.5,note:'Quick off the line',lock:'finish'},
  {name:'Shinkansen',style:'bullet',max:1.08,acc:0.95,turn:0.9,off:0.45,note:'Top speed, wide turns',lock:'win'},
  {name:'Mochi Buggy',style:'buggy',max:0.98,acc:1.05,turn:1.12,off:0.75,note:'Grips corners and grass',lock:'podium3'},
+ {name:'Speed Bike',style:'moto',max:1.06,acc:1.15,turn:1.15,off:0.4,note:'Fast and twitchy',lock:'egg'},
+ {name:'Sports Car',style:'sports',max:1.1,acc:1.0,turn:0.95,off:0.45,note:'Highest top speed',lock:'egg'},
+ {name:'Tokyo Taxi',style:'taxi',max:1.0,acc:1.05,turn:1.0,off:0.55,note:'Reliable all-rounder',lock:'egg'},
+ {name:'Kei Truck',style:'kei',max:0.96,acc:1.0,turn:1.05,off:0.8,note:'Loves grass and mud',lock:'egg'},
  {name:'My Kart',style:'custom',max:1,acc:1,turn:1,off:0.5,note:'Built in the Workshop',lock:'custom'}];
 const LOCKTEXT={custom:'Unlock it in the Kart Workshop',collectall:'Collect every regular duck to earn it',egg:'Hatch it from a Duck Egg',podium:'Finish top 3 on any stage',lakewin:'Win a race on Lake (fast)',allstages:'Win on all 3 stages',finish:'Finish any race',win:'Win any race',podium3:'Get 3 podium finishes'};
 const STAGES=[
@@ -343,8 +347,17 @@ const STAGES=[
   ramp:[120,352],sky:110,pads:[[130,-12,0],[-190,215,0]],boxes:[[215,90],[185,230],[-170,80]],drums:[[245,280],[160,-6]]},
  {name:'Asakusa Festival',sub:'Lantern-lit night festival · fireworks · taiko drums',theme:'festival',
   cp:[[-60,0],[60,0],[160,20],[210,90],[180,160],[100,170],[60,220],[100,280],[180,300],[160,360],[40,370],[-80,340],[-120,270],[-80,200],[-140,140],[-190,80],[-150,20]],
-  ramp:[100,366],sky:110,pads:[[20,0,0],[-110,170,0]],boxes:[[130,10],[195,125],[-100,300]],drums:[[140,290],[-170,110]]}];
-let save={finished:0,podiums:0,wins:0,lakeWin:false,stageWins:[false,false,false,false,false,false],coins:150,owned:[],paints:[0],paint:0,parts:[],customOwned:false,custom:null,wear:[],outfit:null};
+  ramp:[100,366],sky:110,pads:[[20,0,0],[-110,170,0]],boxes:[[130,10],[195,125],[-100,300]],drums:[[140,290],[-170,110]]},
+ {name:'Harajuku Pop',sub:'Pastel candy streets · cherry trees · rolling taiko',theme:'sakura',look:{top:0xffb3e6,bot:0xfff3c4,fog:0xffe6f2},
+  cp:[[-50,0],[60,0],[140,-30],[220,0],[240,80],[190,130],[220,190],[180,260],[90,250],[40,190],[-20,230],[-90,260],[-170,220],[-190,140],[-130,90],[-170,30]],
+  ramp:[-55,245],sky:110,pads:[[0,0,0],[230,40,0]],boxes:[[100,-15],[205,160],[-180,180]],drums:[[60,220],[-150,60]]},
+ {name:'Odaiba Night Docks',sub:'Harbour at night · crane cargo · high tide',theme:'bay',look:{top:0x0a1640,bot:0x6a3a8a,fog:0x2a2050,hi:0.7,si:0.25},
+  cp:[[-40,0],[90,10],[170,-20],[250,20],[260,110],[200,160],[230,230],[160,290],[60,270],[10,200],[-60,180],[-140,230],[-210,190],[-220,100],[-160,40]],
+  ramp:[110,280],sky:110,pads:[[30,5,0],[255,65,0]],boxes:[[130,-5],[215,195],[-180,210]],crane:[[-215,140]],flood:[[-90,200]]},
+ {name:'Onsen Valley',sub:'Sunset hot-spring valley · snowballs · gusts',theme:'snow',look:{top:0x6a5acd,bot:0xffc0a0,fog:0xffd8c8},
+  cp:[[-60,0],[50,-10],[150,20],[200,90],[160,150],[200,220],[140,290],[40,300],[-40,250],[-110,290],[-190,250],[-200,160],[-140,110],[-180,50]],
+  ramp:[90,296],sky:110,pads:[[0,-5,0],[180,185,0]],boxes:[[100,5],[-75,270],[-195,200]],drums:[[175,120],[-160,80]]}];
+let save={finished:0,podiums:0,wins:0,lakeWin:false,stageWins:[false,false,false,false,false,false,false,false,false],coins:150,owned:[],paints:[0],paint:0,parts:[],customOwned:false,custom:null,wear:[],outfit:null};
 try{const s=JSON.parse(localStorage.getItem('quackstar-save')||'null');if(s)save=Object.assign(save,s);}catch(e){}
 function storeSave(){try{localStorage.setItem('quackstar-save',JSON.stringify(save));}catch(e){}}
 function isOpen(x){return !x.lock||unlocked(x.lock)||(save.owned||[]).includes(x.name);}
@@ -776,7 +789,17 @@ function makeKart(ch,kt,paint,deco,outfit){
  if(st==='cruiser'){outlined(body,GEO.sph,kc,0,0.85,0.1,1.45,0.6,2.3);add(body,GEO.sph,toon(0xfff7ec),0,0.62,0.1,1.5,0.18,2.35);for(const[x,z]of[[-0.5,1.4],[0.45,1.7],[0,1.1]])add(body,GEO.low,new THREE.MeshBasicMaterial({color:0xffc9e0}),x,1.33,z,0.28,0.05,0.28);}
  if(st==='bullet'){outlined(body,GEO.box,0xfafafa,0,0.8,-0.4,2.3,0.65,3.2);outlined(body,GEO.sph,0xfafafa,0,0.78,1.3,1.15,0.6,2.1);add(body,GEO.box,K,0,0.66,-0.4,2.36,0.16,3.22);add(body,GEO.sph,K,0,0.66,1.3,1.2,0.12,2.15);add(body,GEO.sph,new THREE.MeshBasicMaterial({color:0x7fe7ff}),0,1.0,2.4,0.45,0.16,0.5);}
  if(st==='buggy'){add(body,GEO.box,outlineMat,0,0.75+lift,0,2.12,0.62,3.12);add(body,GEO.box,K,0,0.75+lift,0,2.0,0.5,3.0);add(body,GEO.box,D,0,0.6+lift,1.7,2.2,0.3,0.3);const rb=add(body,GEO.torus,toon(ch.acc),0,1.2+lift,-0.9,1.2,1.2,1.2);}
- const spo=dc.spoiler||(st==='bullet'?'fin1':'classic');
+ if(st==='moto'){outlined(body,GEO.box,kc,0,0.85,0,0.55,0.4,2.4);outlined(body,GEO.sph,kc,0,1.15,0.75,0.45,0.32,0.7);add(body,GEO.box,toon(0x212121),0,1.05,-0.45,0.5,0.18,1.0);
+  const fork=add(body,GEO.box,toon(0x9aa0b5),0,1.0,1.25,0.12,0.9,0.12);fork.rotation.x=-0.35;add(body,GEO.box,toon(0x9aa0b5),0,1.55,1.05,1.3,0.08,0.08);add(body,GEO.sph,new THREE.MeshBasicMaterial({color:0xfff7c2}),0,1.25,1.5,0.2,0.2,0.1);}
+ if(st==='sports'){add(body,GEO.box,outlineMat,0,0.62,0,2.6,0.52,4.3);add(body,GEO.box,K,0,0.62,0,2.48,0.42,4.2);add(body,GEO.box,K,0,0.55,2.1,2.3,0.3,0.7);
+  const ws2=add(body,GEO.box,new THREE.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:0.6}),0,1.15,0.75,2.0,0.55,0.06);ws2.rotation.x=-0.6;for(const s2 of[-1,1])add(body,GEO.low,new THREE.MeshBasicMaterial({color:0xfff7c2}),s2*0.85,0.65,2.42,0.22,0.12,0.05);}
+ if(st==='taxi'){add(body,GEO.box,outlineMat,0,0.85,0,2.62,0.8,3.92);add(body,GEO.box,K,0,0.85,0,2.5,0.7,3.8);add(body,GEO.box,toon(0x212121),0,0.8,0,2.54,0.12,3.84);
+  const ws3=add(body,GEO.box,new THREE.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:0.6}),0,1.45,0.95,2.1,0.6,0.06);ws3.rotation.x=-0.3;
+  add(body,GEO.box,toon(0x212121),0,1.9,-1.35,0.08,0.9,0.08);const signT=canvasTex(128,48,(g2,w2,h2)=>{g2.fillStyle='#ffd23f';g2.fillRect(0,0,w2,h2);g2.fillStyle='#1b1035';g2.font='bold 34px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText('TAXI',w2/2,h2/2+2);});
+  add(body,GEO.box,new THREE.MeshBasicMaterial({map:signT}),0,2.4,-1.35,1.0,0.38,0.3);}
+ if(st==='kei'){add(body,GEO.box,outlineMat,0,0.7,-0.3,2.42,0.42,3.32);add(body,GEO.box,toon(0xfafafa),0,0.7,-0.3,2.3,0.32,3.2);for(const s2 of[-1,1])add(body,GEO.box,toon(0xfafafa),s2*1.12,1.05,-0.6,0.08,0.45,2.4);add(body,GEO.box,toon(0xfafafa),0,1.05,-1.85,2.3,0.45,0.08);
+  outlined(body,GEO.box,kc,0,1.25,1.45,2.3,1.4,1.2);add(body,GEO.box,new THREE.MeshBasicMaterial({color:0x7fd8ff}),0,1.45,2.06,1.9,0.6,0.02);}
+ const spo=dc.spoiler||(st==='bullet'?'fin1':st==='sports'?'big':(st==='moto'||st==='taxi'||st==='kei')?'none':'classic');
  if(spo==='classic'){add(body,GEO.box,toon(ch.acc),0,1.75+lift,-1.85,2.7,0.14,0.7);for(const s of[-1,1])add(body,GEO.box,D,s*0.8,1.35+lift,-1.8,0.14,0.7,0.2);}
  if(spo==='fin1')add(body,GEO.box,toon(kc),0,1.45+lift,-1.9,0.14,0.9,0.9);
  if(spo==='big'){add(body,GEO.box,outlineMat,0,2.35+lift,-2.0,3.3,0.26,1.05);add(body,GEO.box,toon(ch.acc),0,2.35+lift,-2.0,3.2,0.16,0.95);for(const s of[-1,1]){add(body,GEO.box,D,s*1.0,1.65+lift,-1.95,0.16,1.35,0.22);add(body,GEO.box,toon(kc),s*1.6,2.35+lift,-2.0,0.12,0.7,1.1);}}
@@ -796,7 +819,8 @@ function makeKart(ch,kt,paint,deco,outfit){
  if(top==='duckling'){const g=new THREE.Group();g.position.set(0.9,1.3+lift,1.4);body.add(g);outlined(g,GEO.sph,0xffd23f,0,0.25,0,0.3,0.25,0.33);outlined(g,GEO.sph,0xffd23f,0,0.6,0.12,0.22,0.22,0.22);add(g,GEO.sph,toon(0xff8c1a),0,0.56,0.35,0.1,0.04,0.1);}
  if(top==='antenna'){add(body,GEO.cyl,toon(0x9aa0b5),-0.9,2.1+lift,-1.5,0.03,2.2,0.03);add(body,GEO.low,dMat(0xffe14d),-0.9,3.2+lift,-1.5,0.22,0.22,0.22);}
  const wx=st==='buggy'?1.45:1.3;
- const wheels=[];for(const[x,z]of[[-wx,1.25],[wx,1.25],[-wx-0.08,-1.2],[wx+0.08,-1.2]]){const w=new THREE.Group();w.position.set(x,wr,z);body.add(w);const t=add(w,GEO.cyl,D,0,0,0,wr,0.55,wr);t.rotation.z=Math.PI/2;const hb=add(w,GEO.cyl,({gold:skinMat('gold'),neon:new THREE.MeshBasicMaterial({color:0x18e0ff}),pink:new THREE.MeshBasicMaterial({color:0xff3fa4})})[dc.rims]||toon(0xfff7ec),0,0,0,wr*0.45,0.58,wr*0.45);hb.rotation.z=Math.PI/2;add(w,GEO.box,toon(ch.acc),0,0,0,0.6,0.1,wr*1.55);wheels.push(w);}
+ const WP=st==='moto'?[[0,1.4],[0,-1.3]]:st==='kei'?[[-wx,1.5],[wx,1.5],[-wx,-1.3],[wx,-1.3]]:st==='sports'?[[-wx,1.45],[wx,1.45],[-wx-0.08,-1.4],[wx+0.08,-1.4]]:[[-wx,1.25],[wx,1.25],[-wx-0.08,-1.2],[wx+0.08,-1.2]];
+ const wheels=[];for(const[x,z]of WP){const w=new THREE.Group();w.position.set(x,wr,z);body.add(w);const t=add(w,GEO.cyl,D,0,0,0,wr*(st==='moto'?1.2:1),st==='moto'?0.3:0.55,wr*(st==='moto'?1.2:1));t.rotation.z=Math.PI/2;const hb=add(w,GEO.cyl,({gold:skinMat('gold'),neon:new THREE.MeshBasicMaterial({color:0x18e0ff}),pink:new THREE.MeshBasicMaterial({color:0xff3fa4})})[dc.rims]||toon(0xfff7ec),0,0,0,wr*0.45,0.58,wr*0.45);hb.rotation.z=Math.PI/2;add(w,GEO.box,toon(ch.acc),0,0,0,0.6,0.1,wr*1.55);wheels.push(w);}
  const sw=add(body,GEO.torus,D,0,1.55+lift,0.85,0.33,0.33,0.33);sw.rotation.x=-0.9;
  const duck=new THREE.Group();duck.position.set(0,1.0+lift,-0.35);body.add(duck);
  const hc=ch.head||ch.color;
@@ -842,11 +866,12 @@ function makeKart(ch,kt,paint,deco,outfit){
  return{root,body,duck,shadow,wheels,flames,sparks,sparkMat,shield,flap,wings,tail,flapFlag,hull,prop,spray,sprayMat,wr};
 }
 /* ---------- duck outfits ---------- */
-const OUTFITS={hat:{label:'Hat',opts:[['none','None',0],['party','Party hat',60],['chef','Chef hat',100],['tophat','Top hat',120],['santa','Santa hat',120],['cowboy','Cowboy hat',140],['viking','Viking helmet',160],['wizard','Wizard hat',180],['halo','Halo',200]]},
- eyes:{label:'Eyes',opts:[['none','None',0],['shades','Sunglasses',80],['monocle','Monocle',90],['hearts','Heart glasses',100],['vr','VR headset',110],['stars','Star shades',120]]},
- neck:{label:'Neck',opts:[['none','None',0],['bowtie','Bow tie',60],['bandana','Bandana',70],['lei','Flower lei',110],['medal','Gold medal',120],['chain','Bling chain',200]]},
- back:{label:'Back',opts:[['none','None',0],['backpack','Backpack',90],['cape','Hero cape',150],['guitar','Guitar',180],['jetpack','Jetpack',220],['angel','Angel wings',250]]}};
+const OUTFITS={hat:{label:'Hat',opts:[['none','None',0],['party','Party hat',60],['chef','Chef hat',100],['tophat','Top hat',120],['santa','Santa hat',120],['cowboy','Cowboy hat',140],['viking','Viking helmet',160],['wizard','Wizard hat',180],['halo','Halo',200],['bunny','Bunny ears',90],['cat','Cat ears',90],['flowers','Flower crown',110],['propeller','Propeller cap',130],['pirate','Pirate hat',140],['goldcrown','Royal crown',260]]},
+ eyes:{label:'Eyes',opts:[['none','None',0],['shades','Sunglasses',80],['monocle','Monocle',90],['hearts','Heart glasses',100],['vr','VR headset',110],['stars','Star shades',120],['nerd','Nerd glasses',60],['patch','Eye patch',90],['ski','Ski goggles',120],['laser','Laser visor',210]]},
+ neck:{label:'Neck',opts:[['none','None',0],['bowtie','Bow tie',60],['bandana','Bandana',70],['lei','Flower lei',110],['medal','Gold medal',120],['chain','Bling chain',200],['scarf','Winter scarf',70],['tie','Necktie',80],['bell','Bell collar',100],['pearls','Pearl necklace',150]]},
+ back:{label:'Back',opts:[['none','None',0],['backpack','Backpack',90],['cape','Hero cape',150],['guitar','Guitar',180],['jetpack','Jetpack',220],['angel','Angel wings',250],['balloon','Balloon',100],['umbrella','Paper umbrella',120],['surf','Surfboard',140],['dragon','Dragon wings',260]]}};
 const HEAD_EXTRAS=new Set(['crown','cap','beanie','kabuto','bun','bow','star','goggles','headband','ninja','lightning','leaf','flower','antenna','fox','twintails']);
+const SPINNERS=[];
 function cleanOutfit(o){const r={};for(const k in OUTFITS){const v=o&&o[k];r[k]=OUTFITS[k].opts.some(x=>x[0]===v)?v:'none';}return r;}
 function ownsWear(cat,id){const opt=OUTFITS[cat].opts.find(x=>x[0]===id);return !!opt&&(opt[2]===0||(save.wear||[]).includes(cat+':'+id));}
 function dressDuck(duck,of,flags){const o=cleanOutfit(of),T=toon,B=c=>new THREE.MeshBasicMaterial({color:c});let cape=null;
@@ -875,6 +900,24 @@ function dressDuck(duck,of,flags){const o=cleanOutfit(of),T=toon,B=c=>new THREE.
  if(o.back==='angel')for(const s of[-1,1]){const w=add(duck,GEO.sph,T(0xffffff),s*0.75,1.2,-0.85,0.6,0.25,0.9);w.rotation.z=s*0.6;w.rotation.y=s*0.5;}
  if(o.back==='backpack'){add(duck,GEO.box,T(0xffc93c),0,0.8,-0.95,0.9,0.8,0.45);add(duck,GEO.box,T(0xff7043),0,0.65,-1.2,0.6,0.35,0.1);}
  if(o.back==='guitar'){const g=new THREE.Group();g.position.set(0,0.8,-1.0);g.rotation.z=0.6;duck.add(g);add(g,GEO.sph,T(0xe65100),0,-0.3,0,0.45,0.55,0.15);add(g,GEO.box,T(0x5d4037),0,0.5,0,0.12,1.2,0.08);}
+ if(hat==='bunny')for(const s of[-1,1]){const e=add(duck,GEO.sph,T(0xffffff),s*0.25,2.75,0.25,0.14,0.55,0.1);e.rotation.z=-s*0.2;add(duck,GEO.sph,T(0xffc1dc),s*0.25,2.75,0.32,0.07,0.4,0.03).rotation.z=-s*0.2;}
+ if(hat==='cat')for(const s of[-1,1]){const e=add(duck,GEO.cone,T(0x424242),s*0.38,2.4,0.35,0.22,0.45,0.12);e.rotation.z=-s*0.35;}
+ if(hat==='flowers')for(let k=0;k<9;k++){const a=k/9*TAU;add(duck,GEO.low,T([0xff4f9a,0xffe14d,0xffffff,0xb388ff][k%4]),Math.cos(a)*0.62,2.15,0.33+Math.sin(a)*0.62,0.14,0.14,0.14);}
+ if(hat==='propeller'){add(duck,GEO.sph,T(0xff3b30),0,2.08,0.33,0.78,0.42,0.78);add(duck,GEO.cyl,T(0x9aa0b5),0,2.5,0.33,0.04,0.3,0.04);const pr=add(duck,GEO.box,T(0xffe14d),0,2.66,0.33,1.2,0.04,0.16);SPINNERS.push(pr);}
+ if(hat==='pirate'){const h=add(duck,GEO.sph,T(0x212121),0,2.3,0.3,1.0,0.35,0.55);add(duck,GEO.low,B(0xffffff),0,2.35,0.83,0.12,0.12,0.03);}
+ if(hat==='goldcrown'){add(duck,GEO.cyl,skinMat('gold'),0,2.3,0.3,0.5,0.28,0.5);for(let k=0;k<6;k++){const a=k/6*TAU;add(duck,GEO.cone,skinMat('gold'),Math.cos(a)*0.44,2.6,0.3+Math.sin(a)*0.44,0.11,0.38,0.11);add(duck,GEO.low,B([0xe53935,0x1e88e5,0x43a047][k%3]),Math.cos(a)*0.51,2.3,0.3+Math.sin(a)*0.51,0.07,0.07,0.04);}}
+ if(o.eyes==='nerd'){E.forEach(x=>add(duck,GEO.torus,T(0x212121),x,1.72,1.1,0.17,0.17,0.17));add(duck,GEO.box,T(0x212121),0,1.74,1.12,0.24,0.04,0.04);}
+ if(o.eyes==='patch'){add(duck,GEO.low,T(0x111111),0.3,1.72,1.1,0.2,0.22,0.05);add(duck,GEO.torus,T(0x111111),0,1.85,0.35,0.76,0.76,0.76).rotation.z=-0.35;}
+ if(o.eyes==='ski'){add(duck,GEO.box,new THREE.MeshBasicMaterial({color:0xff9100,transparent:true,opacity:0.85}),0,1.74,1.08,0.95,0.32,0.12);add(duck,GEO.torus,T(0x1e88e5),0,1.74,0.35,0.78,0.78,0.78).rotation.x=Math.PI/2*0+0;}
+ if(o.eyes==='laser'){add(duck,GEO.box,new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:0.8}),0,1.73,1.08,1.0,0.14,0.1);add(duck,GEO.box,B(0xff8a80),0,1.73,1.14,0.9,0.04,0.02);}
+ if(o.neck==='scarf'){add(duck,GEO.torus,T(0x43a047),0,1.08,0.3,0.72,0.72,0.72).rotation.x=Math.PI/2;cape=cape||add(duck,GEO.box,T(0x43a047),0.3,0.95,-0.7,0.26,0.12,0.9);}
+ if(o.neck==='tie'){add(duck,GEO.box,T(0x1565c0),0,0.85,0.98,0.16,0.5,0.05);add(duck,GEO.box,T(0x0d47a1),0,1.1,0.99,0.2,0.12,0.06);}
+ if(o.neck==='bell'){add(duck,GEO.torus,T(0xe53935),0,1.06,0.32,0.66,0.66,0.66).rotation.x=Math.PI/2;add(duck,GEO.sph,skinMat('gold'),0,0.88,1.0,0.16,0.16,0.16);}
+ if(o.neck==='pearls')for(let k=0;k<14;k++){const a=k/14*TAU;add(duck,GEO.low,T(0xfafafa),Math.cos(a)*0.66,1.02,0.32+Math.sin(a)*0.66,0.08,0.08,0.08);}
+ if(o.back==='balloon'){add(duck,GEO.cyl,T(0xeeeeee),0.5,2.2,-0.9,0.015,2.4,0.015);add(duck,GEO.sph,T(0xff4f9a),0.5,3.6,-0.9,0.55,0.68,0.55);}
+ if(o.back==='umbrella'){add(duck,GEO.cyl,T(0x6d4c41),0.4,1.9,-0.8,0.04,2.2,0.04);const u=add(duck,GEO.cone,T(0xe53935),0.4,3.05,-0.8,1.3,0.5,1.3);add(duck,GEO.low,T(0xffe14d),0.4,3.33,-0.8,0.1,0.1,0.1);}
+ if(o.back==='surf'){const sb=add(duck,GEO.sph,T(0x29b6f6),0,0.95,-1.0,0.45,1.5,0.1);sb.rotation.z=0.3;add(duck,GEO.box,T(0xffffff),0,0.95,-1.06,0.08,2.0,0.02).rotation.z=0.3;}
+ if(o.back==='dragon')for(const s of[-1,1]){const w=add(duck,GEO.cone,T(0x7b1fa2),s*1.0,1.3,-0.9,0.5,1.6,0.12);w.rotation.z=s*1.2;w.rotation.y=s*0.4;add(duck,GEO.cone,T(0x4a148c),s*0.8,1.0,-0.9,0.35,1.1,0.1).rotation.z=s*1.6;}
  return cape;}
 
 function makeTrapMesh(){const g=new THREE.Group();outlined(g,GEO.sph,0xffd23f,0,0.6,0,0.75,0.55,0.85);outlined(g,GEO.sph,0xffd23f,0,1.25,0.35,0.45,0.45,0.45);add(g,GEO.sph,toon(0xff8c1a),0,1.18,0.82,0.22,0.08,0.2);for(const s of[-1,1])add(g,GEO.low,blackMat,s*0.18,1.35,0.75,0.07,0.09,0.04);return g;}
@@ -1201,6 +1244,7 @@ function updateModel(r,dt){
  m.body.rotation.z=(r.trick?r.trickT:0)-r.bank*0.6*r.tf+r.rollT;m.body.rotation.x=-r.pitchVis*0.35*r.tf;m.shadow.visible=r.y<20;
  const sc=lerp(m.root.scale.x,r.shrink>0?0.6:1,1-Math.exp(-dt*8));m.root.scale.setScalar(sc);
  m.shadow.position.y=(-r.y+0.06)/sc;m.shadow.scale.set(1,1.35,1).multiplyScalar(clamp(1-r.y*0.08,0.5,1));
+ if(r.kt&&r.kt.style==='moto'&&r.mode==='car'){const tr=angDiff(r.lastH??r.h,r.h)/Math.max(dt,1e-3);r.lean=lerp(r.lean||0,clamp(tr*0.25,-0.5,0.5),1-Math.exp(-dt*6));m.body.rotation.z+=r.lean;}r.lastH=r.h;
  r.bt=clamp((r.bt||0)+(r.mode==='boat'?dt*3:-dt*3),0,1);r.mt=clamp((r.mt||0)+(r.mode==='truck'?dt*3:-dt*3),0,1);
  const lift=m.wr*0.9*r.mt+0.15*r.mt,fold=Math.max(r.tf,r.bt),sp2=Math.abs(r.speed);
  m.body.position.y=(r.air?0:Math.sin(time*22+r.ci)*0.03*clamp(sp2/30,0,1))+lift+(r.bt>0?Math.sin(time*3+r.ci)*0.14*r.bt:0);
@@ -1224,7 +1268,7 @@ function placeCam(cam,r,k){
  const fov=68+Math.abs(r.speed)*0.12+(r.boost>0?8:0);cam.fov=lerp(cam.fov,fov,k);cam.updateProjectionMatrix();
 }
 function update(dt){
- time+=dt;SKIN_T.value=time;arrowTex.offset.y-=dt*1.6;if(wallTex)wallTex.offset.x-=dt*0.6;anims.forEach(a=>a.update(dt));if(skyBase){skyBase.g.position.y=skyBase.y+Math.sin(time*0.6)*1.2;skyBase.radar.rotation.y+=dt*2;}
+ time+=dt;SKIN_T.value=time;for(let k=SPINNERS.length-1;k>=0;k--){const sp=SPINNERS[k];if(!sp.parent||!sp.parent.parent){SPINNERS.splice(k,1);continue;}sp.rotation.y+=dt*20;}arrowTex.offset.y-=dt*1.6;if(wallTex)wallTex.offset.x-=dt*0.6;anims.forEach(a=>a.update(dt));if(skyBase){skyBase.g.position.y=skyBase.y+Math.sin(time*0.6)*1.2;skyBase.radar.rotation.y+=dt*2;}
  skyRings.forEach(g=>{g.mesh.rotation.z+=dt*1.5;if(g.flash>0){g.flash-=dt;}g.mesh.scale.setScalar(1+Math.max(0,g.flash)*0.8);});hazards.forEach(hz=>hz.update(dt));
  if(petals){const a=petals.geometry.attributes.position,arr=a.array,gust=hazards.find(h=>h.push),wind=gust&&gust.on>0?gust.dir*14:1.5;for(let k=0;k<arr.length;k+=3){arr[k+1]-=dt*(1.6+(k%7)*0.2);arr[k]+=dt*(wind+Math.sin(time+k)*1.2);if(arr[k+1]<0){arr[k+1]=35;arr[k]=CX+(Math.random()-.5)*span*1.3;}}a.needsUpdate=true;}
  boxes.forEach(b=>{if(!b.active){b.t-=dt;if(b.t<=0){b.active=true;b.m.visible=true;}}b.m.rotation.y+=dt*1.4;b.m.rotation.x=Math.sin(time+b.ph)*0.4;b.m.position.y=1.8+Math.sin(time*2+b.ph)*0.3;});
@@ -1498,7 +1542,7 @@ function cineEnd(){if(!CINE||!CINE.run)return;CINE.run=false;$('cine').hidden=tr
 
 /* ---------- egg shop (earned coins only) ---------- */
 const EGGS={duck:{cost:150,pool:()=>CHARS.filter(c=>c.lock&&c.lock!=='collectall').map(c=>({kind:'duck',name:c.name,rar:c.skin?'Legendary':'Epic',w:c.skin?0.25:1,col:c.head||c.color}))},
- kart:{cost:100,pool:()=>[...KARTS.filter(k=>k.lock).map(k=>({kind:'kart',name:k.name,rar:'Rare',w:4})),...PAINTS.slice(1).map((p,i)=>({kind:'paint',name:p.name,rar:'Common',w:3,idx:i+1,col:p.c}))]}};
+ kart:{cost:100,pool:()=>[...KARTS.filter(k=>k.lock&&k.lock!=='custom').map(k=>({kind:'kart',name:k.name,rar:(k.style==='moto'||k.style==='sports')?'Epic':'Rare',w:(k.style==='moto'||k.style==='sports')?1.5:3})),...PAINTS.slice(1).map((p,i)=>({kind:'paint',name:p.name,rar:'Common',w:3,idx:i+1,col:p.c}))]}};
 EGGS.wear={cost:120,pool:()=>{const out=[];for(const cat in OUTFITS)for(const [id,name,cost] of OUTFITS[cat].opts){if(!cost)continue;const rar=cost<=80?'Common':cost<=140?'Rare':cost<=200?'Epic':'Legendary';out.push({kind:'wear',cat,id,name,rar,w:{Common:6,Rare:4,Epic:2,Legendary:0.6}[rar]});}return out;}};
 const REFUND={Legendary:150,Epic:75,Rare:50,Common:30};
 function hasItem(it){if(it.kind==='wear')return ownsWear(it.cat,it.id);if(it.kind==='paint')return (save.paints||[]).includes(it.idx);const x=[...CHARS,...KARTS].find(o=>o.name===it.name);return x?isOpen(x):false;}
@@ -1543,7 +1587,7 @@ $('eggDuck').addEventListener('click',()=>hatch('duck'));$('eggWear').addEventLi
 const CLOUD={sb:null,user:null,timer:null,last:0,busy:false};
 function mergeSaves(a,b){const u=(x,y)=>[...new Set([...(x||[]),...(y||[])])];return{...a,...b,
  finished:Math.max(a.finished|0,b.finished|0),podiums:Math.max(a.podiums|0,b.podiums|0),wins:Math.max(a.wins|0,b.wins|0),lakeWin:!!(a.lakeWin||b.lakeWin),
- name:a.name||b.name||'',stageWins:[0,1,2,3,4,5].map(i=>!!((a.stageWins||[])[i]||(b.stageWins||[])[i])),coins:Math.max(a.coins|0,b.coins|0),owned:u(a.owned,b.owned),paints:u(a.paints||[0],b.paints||[0]),paint:a.paint|0,comm:a.comm||b.comm,parts:u(a.parts,b.parts),wear:u(a.wear,b.wear),outfit:a.outfit||b.outfit||null,customOwned:!!(a.customOwned||b.customOwned),custom:a.custom||b.custom||null};}
+ name:a.name||b.name||'',stageWins:[0,1,2,3,4,5,6,7,8].map(i=>!!((a.stageWins||[])[i]||(b.stageWins||[])[i])),coins:Math.max(a.coins|0,b.coins|0),owned:u(a.owned,b.owned),paints:u(a.paints||[0],b.paints||[0]),paint:a.paint|0,comm:a.comm||b.comm,parts:u(a.parts,b.parts),wear:u(a.wear,b.wear),outfit:a.outfit||b.outfit||null,customOwned:!!(a.customOwned||b.customOwned),custom:a.custom||b.custom||null};}
 async function cloudPull(){if(!CLOUD.sb||!CLOUD.user)return;const{data,error}=await CLOUD.sb.from('saves').select('data').eq('user_id',CLOUD.user.id).maybeSingle();if(error)throw error;
  if(data&&data.data&&typeof data.data==='object'){save=mergeSaves(save,data.data);try{localStorage.setItem('quackstar-save',JSON.stringify(save));}catch(_){}refreshMenu();}}
 async function cloudPush(){if(!CLOUD.sb||!CLOUD.user)return;const{error}=await CLOUD.sb.from('saves').upsert({user_id:CLOUD.user.id,data:save,updated_at:new Date().toISOString()});if(error)throw error;CLOUD.last=Date.now();renderCloud();}
@@ -1575,7 +1619,7 @@ $('clOutBtn').addEventListener('click',async()=>{try{await CLOUD.sb.auth.signOut
 renderCloud();
 
 /* ---------- kart workshop (custom kart, bought with coins) ---------- */
-const PARTS={body:{label:'Body',opts:[['std','Classic',0],['cruiser','Cruiser',150],['buggy','Buggy',200],['bullet','Bullet',250]]},
+const PARTS={body:{label:'Body',opts:[['std','Classic',0],['cruiser','Cruiser',150],['buggy','Buggy',200],['bullet','Bullet',250],['moto','Speed Bike',-1],['sports','Sports Car',-1],['taxi','Tokyo Taxi',-1],['kei','Kei Truck',-1]]},
  spoiler:{label:'Spoiler',opts:[['classic','Classic',0],['none','None',0],['fin1','Shark fin',80],['fins','Twin fins',100],['big','Big wing',120]]},
  rims:{label:'Rims',opts:[['std','White',0],['pink','Hot pink',100],['neon','Neon blue',120],['gold','Gold',200]]},
  decal:{label:'Decal',opts:[['none','None',0],['stripes','Racing stripes',80],['stars','Stars',100],['checker','Checker',120],['flames','Flames',150]]},
@@ -1583,7 +1627,7 @@ const PARTS={body:{label:'Body',opts:[['std','Classic',0],['cruiser','Cruiser',1
  topper:{label:'Topper',opts:[['none','None',0],['cone','Traffic cone',50],['flag','Flag',60],['antenna','Antenna ball',70],['duckling','Duckling',150]]}};
 const CUSTOM_COST=400,CUSTOM_IDX=KARTS.findIndex(k=>k.style==='custom');
 function cleanDeco(d){const o={};for(const k in PARTS){const v=d&&d[k];o[k]=PARTS[k].opts.some(x=>x[0]===v)?v:PARTS[k].opts[0][0];}return o;}
-function ownsPart(cat,id){const opt=PARTS[cat].opts.find(x=>x[0]===id);return !!opt&&(opt[2]===0||(save.parts||[]).includes(cat+':'+id));}
+function ownsPart(cat,id){const opt=PARTS[cat].opts.find(x=>x[0]===id);if(opt&&opt[2]===-1){const k=KARTS.find(x=>x.style===id);return !!k&&isOpen(k);}return !!opt&&(opt[2]===0||(save.parts||[]).includes(cat+':'+id));}
 function customKart(deco){const d=cleanDeco(deco),base=KARTS.find(k=>k.style===d.body)||KARTS[0];return{...base,name:'My Kart',style:d.body};}
 let ws=null,wsPending='';
 function wsInit(){if(ws)return ws;const c=$('wsPrev');let r=null;try{r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});}catch(e){return ws={fail:true};}
@@ -1598,7 +1642,7 @@ function refreshWorkshop(){
  const box=$('wsParts');if(!box.childElementCount){for(const cat in PARTS){const row=document.createElement('div');row.className='row';const l=document.createElement('span');l.className='lbl';l.textContent=PARTS[cat].label;const g=document.createElement('div');g.className='karts';
    PARTS[cat].opts.forEach(([id,name,cost])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='wp-'+cat+'-'+id;b.addEventListener('click',()=>wsPick(cat,id));g.appendChild(b);});row.append(l,g);box.appendChild(row);}}
  const d=cleanDeco(save.custom);for(const cat in PARTS)PARTS[cat].opts.forEach(([id,name,cost])=>{const b=$('wp-'+cat+'-'+id),owned=ownsPart(cat,id);b.classList.toggle('on',d[cat]===id);b.classList.toggle('locked',!owned);
-  b.innerHTML=`${name}<span class="${owned?'':'lk'}">${d[cat]===id?'equipped':owned?'owned':cost+' coins'}</span>`;});
+  b.innerHTML=`${name}<span class="${owned?'':'lk'}">${d[cat]===id?'equipped':owned?'owned':cost<0?'🔒 Kart Egg':cost+' coins'}</span>`;});
  const wb=$('wsWear');if(!wb.childElementCount){for(const cat in OUTFITS){const row=document.createElement('div');row.className='row';const l=document.createElement('span');l.className='lbl';l.textContent=OUTFITS[cat].label;const g=document.createElement('div');g.className='karts';
    OUTFITS[cat].opts.forEach(([id])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='wo-'+cat+'-'+id;b.addEventListener('click',()=>woPick(cat,id));g.appendChild(b);});row.append(l,g);wb.appendChild(row);}}
  const of=cleanOutfit(save.outfit);for(const cat in OUTFITS)OUTFITS[cat].opts.forEach(([id,name,cost])=>{const b=$('wo-'+cat+'-'+id),owned=ownsWear(cat,id);b.classList.toggle('on',of[cat]===id);b.classList.toggle('locked',!owned);
@@ -1609,6 +1653,7 @@ function woPick(cat,id){const opt=OUTFITS[cat].opts.find(x=>x[0]===id);if(!opt)r
  $('wsMsg').textContent='';wsPending='';save.outfit={...cleanOutfit(save.outfit),[cat]:id};storeSave();refreshMenu();
  if(NET.R&&!NET.inRace)NET.R.presence({of:cleanOutfit(save.outfit)}).catch(()=>{});}
 function wsPick(cat,id){const opt=PARTS[cat].opts.find(x=>x[0]===id);if(!opt)return;
+ if(opt[2]===-1&&!ownsPart(cat,id)){$('wsMsg').textContent=`Hatch the ${opt[1]} from a Kart Egg to use it as a body.`;return;}
  if(!ownsPart(cat,id)){const key=cat+':'+id;if(wsPending!==key){wsPending=key;$('wsMsg').textContent=`Tap ${opt[1]} again to buy it for ${opt[2]} coins.`;return;}
   if((save.coins|0)<opt[2]){$('wsMsg').textContent=`You need ${opt[2]-(save.coins|0)} more coins. Race to earn more.`;wsPending='';return;}
   save.coins-=opt[2];save.parts=[...(save.parts||[]),key];sfx('box');$('wsMsg').textContent=`Bought ${opt[1]}!`;}
@@ -1621,7 +1666,7 @@ $('wsBuy').addEventListener('click',()=>{if((save.coins|0)<CUSTOM_COST){$('wsMsg
  wsPending='';save.coins-=CUSTOM_COST;save.customOwned=true;save.custom=cleanDeco(save.custom);storeSave();sfx('finish');$('wsMsg').textContent='Custom kart unlocked! Pick parts below, then choose "My Kart" on the main menu.';refreshMenu();});
 
 /* ---------- menu ---------- */
-const STAGEBG=['linear-gradient(135deg,#2a0f5c,#d0218a)','linear-gradient(135deg,#ff8fb8,#58b84f)','linear-gradient(135deg,#ff8a4c,#2a66c9)','linear-gradient(135deg,#4a0b6a,#ff3fa4)','linear-gradient(135deg,#3d6fc9,#9fc7ff)','linear-gradient(135deg,#3a0f20,#e53935)'];
+const STAGEBG=['linear-gradient(135deg,#2a0f5c,#d0218a)','linear-gradient(135deg,#ff8fb8,#58b84f)','linear-gradient(135deg,#ff8a4c,#2a66c9)','linear-gradient(135deg,#4a0b6a,#ff3fa4)','linear-gradient(135deg,#3d6fc9,#9fc7ff)','linear-gradient(135deg,#3a0f20,#e53935)','linear-gradient(135deg,#ff9ad5,#ffd86b)','linear-gradient(135deg,#0a1640,#7b3fa0)','linear-gradient(135deg,#6a5acd,#ff9e7a)'];
 STAGES.forEach((st,i)=>{const b=document.createElement('button');b.type='button';b.className='stage';b.id='st'+i;b.style.setProperty('--bg',STAGEBG[i]);b.innerHTML=`${st.name}<small>${st.sub}</small>`;b.addEventListener('click',()=>{audioInit();setStage(i);});$('stages').appendChild(b);});
 CHARS.map((c,i)=>[c,i]).sort((x,y)=>(x[0].lock?1:0)-(y[0].lock?1:0)).forEach(([c,i])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='ch'+i;b.addEventListener('click',()=>{audioInit();choose('duck',i);});$('chars').appendChild(b);});
 KARTS.forEach((k,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='kt'+i;b.addEventListener('click',()=>{audioInit();choose('kart',i);});$('karts').appendChild(b);});
@@ -1642,7 +1687,7 @@ function refreshMenu(){refreshShop();refreshWorkshop();if(NET.R&&!NET.inRace)NET
  CHARS.forEach((c,i)=>{const b=$('ch'+i),ok=isOpen(c);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&pick[0]===i);b.classList.toggle('p2on',ok&&numPlayers===2&&pick[1]===i);
   b.innerHTML=`<span class="face" style="--c:${faceCss(c)};--k:${hex(c.kart)}"><i></i><i></i><em></em></span>${ok?c.name:'???'}${ok?'':'<span class="lk">🔒 locked</span>'}`;});
  KARTS.forEach((k,i)=>{const b=$('kt'+i),ok=isOpen(k);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&pickKart[0]===i);b.classList.toggle('p2on',ok&&numPlayers===2&&pickKart[1]===i);
-  b.innerHTML=`<span class="kicon" style="--c:${['#ff4f5e','#ff9cc6','#f4f4f4','#3ddc84','#ffc93c'][i]}"></span>${k.name}<span class="${ok?'':'lk'}">${ok?k.note:'🔒 locked'}</span>`;});
+  b.innerHTML=`<span class="kicon" style="--c:${['#ff4f5e','#ff9cc6','#f4f4f4','#3ddc84','#ff3b30','#2a9df4','#ffd23f','#9ccc65','#ffc93c'][i]}"></span>${k.name}<span class="${ok?'':'lk'}">${ok?k.note:'🔒 locked'}</span>`;});
  $('pickLbl').textContent=numPlayers===2?'Ducks':'Your duck';$('kartLbl').textContent=numPlayers===2?'Karts':'Kart';
  $('pickHint').textContent=lockNote||(numPlayers===2?`Yellow = P1 (${CHARS[pick[0]].name}), pink = P2 (${CHARS[pick[1]].name}). Next tap picks for P${pickTurn+1}.`:`Racing as ${CHARS[pick[0]].name}.`);
  $('kartHint').textContent=numPlayers===2?`P1: ${KARTS[pickKart[0]].name} · P2: ${KARTS[pickKart[1]].name}. Next tap picks for P${kartTurn+1}.`:`${KARTS[pickKart[0]].name}: ${KARTS[pickKart[0]].note}.`;
