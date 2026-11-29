@@ -1,0 +1,20 @@
+{
+  "name": "quackstar-racing",
+  "productName": "Quackstar Racing",
+  "version": "1.0.0",
+  "description": "Quackstar Racing - Tokyo duck kart racer",
+  "author": "pking4111-sys",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.quackstar.racing",
+    "productName": "Quackstar Racing",
+    "files": ["main.js", "game/**/*"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "icon": "game/icon-512.png" },
+    "portable": { "artifactName": "QuackstarRacing.exe" }
+  }
+}
