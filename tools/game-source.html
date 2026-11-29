@@ -72,6 +72,26 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #online input[type=text],#onName,#onCodeIn{font:800 16px var(--body);color:var(--cream);background:var(--ink);border:3px solid var(--panel2);border-radius:12px;padding:10px 12px;min-width:0;flex:1}
 .code{font:400 26px var(--display);color:var(--sun);letter-spacing:.06em}
 .toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;font:800 14px var(--body);background:var(--teal);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:8px 14px;max-width:90%;text-align:center;pointer-events:none}
+.eggbtn small{display:block;font-size:11px;color:var(--sun)}
+.coins{margin:0;font:400 22px var(--display);display:flex;align-items:center;gap:8px}
+.coin{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a8,#ffc93c 55%,#e09a00);border:3px solid var(--ink)}
+.eggrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.egg{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border-radius:18px;border:3px solid var(--ink);background:var(--panel2);color:var(--cream);cursor:pointer;box-shadow:0 4px 0 var(--ink);font:800 13px var(--body)}
+.egg b{font:400 20px var(--display)}.egg:disabled{opacity:.5;cursor:default}
+.eggart,.eggbig{display:block;width:56px;height:72px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;border:3px solid var(--ink);background:radial-gradient(circle at 30% 35%,var(--e2) 0 7px,transparent 8px),radial-gradient(circle at 68% 55%,var(--e2) 0 9px,transparent 10px),radial-gradient(circle at 40% 75%,var(--e2) 0 6px,transparent 7px),var(--e1)}
+.eggstage{display:grid;place-items:center;gap:10px;padding:10px;min-height:170px;border-radius:18px;background:radial-gradient(circle,rgba(255,201,60,.25),transparent 70%)}
+.eggbig{width:96px;height:124px}
+.eggbig.shake{animation:wob .18s ease-in-out infinite alternate}
+.eggbig.pop{animation:pop .35s ease-out forwards}
+@keyframes wob{from{transform:rotate(-10deg)}to{transform:rotate(10deg) translateY(-4px)}}
+@keyframes pop{to{transform:scale(1.6);opacity:0}}
+.reveal{display:flex;flex-direction:column;align-items:center;gap:4px;animation:rin .4s ease-out}
+@keyframes rin{from{transform:scale(.4);opacity:0}}
+.rar{font:400 14px var(--display);letter-spacing:.12em;padding:2px 10px;border-radius:10px;border:2px solid var(--ink)}
+.rar.Epic{background:#b04cff}.rar.Rare{background:#2a9df4}.rar.Common{background:#3ddc84;color:var(--ink)}
+.rname{font:400 30px var(--display);color:var(--sun)}
+.pswatch{width:56px;height:20px;border-radius:8px;border:3px solid var(--ink);background:var(--c)}
+@media (prefers-reduced-motion:reduce){.eggbig.shake,.eggbig.pop,.reveal{animation:none}}
 .unlock{margin:0;padding:10px 14px;border-radius:14px;background:var(--pink);border:3px solid var(--ink);font:400 20px var(--display);text-align:center}
 .chip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;border:3px solid var(--ink);background:var(--panel2);color:var(--cream);font:800 12px var(--body);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .chip.on{background:var(--sun);color:var(--ink)}
@@ -134,7 +154,7 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     <p class="hint" id="pickHint">Tap a duck to pick it.</p>
     <div class="row"><span class="lbl" id="kartLbl">Kart</span><div class="karts" id="karts"></div></div>
     <p class="hint" id="kartHint"></p>
-    <div class="btnrow"><button type="button" class="big" id="go">Start race</button><button type="button" class="btn" id="online-btn">Online race</button></div>
+    <div class="btnrow"><button type="button" class="big" id="go">Start race</button><button type="button" class="btn" id="online-btn">Online race</button><button type="button" class="btn eggbtn" id="shop-btn">Egg Shop<small id="coinLine">150 coins</small></button></div>
     <p class="hint" id="padinfo">Controllers: none connected. Press any button on a controller to wake it up.</p>
     <details>
       <summary>Controls &amp; tricks</summary>
@@ -171,6 +191,21 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     <p class="hint" id="onHelp"></p>
   </div>
 </div>
+<div id="eggs" class="overlay" hidden>
+  <div class="card"><h2 class="logo" style="font-size:42px">Egg Shop</h2>
+    <p class="coins"><span class="coin"></span><b id="eggCoins">0</b> Quack Coins</p>
+    <div class="eggrow">
+      <button type="button" class="egg" id="eggDuck"><span class="eggart" style="--e1:#ffd23f;--e2:#ff4f9a"></span><b>Duck Egg</b><small>150 coins · a random duck</small></button>
+      <button type="button" class="egg" id="eggKart"><span class="eggart" style="--e1:#18c3b0;--e2:#ffc93c"></span><b>Kart Egg</b><small>100 coins · a kart or paint job</small></button>
+    </div>
+    <div id="eggStage" class="eggstage" hidden><span class="eggbig" id="eggBig"></span><div class="reveal" id="eggReveal" hidden><span class="rar" id="eggRar"></span><span class="rname" id="eggName"></span><span class="hint" id="eggNote"></span></div></div>
+    <p class="hint" id="eggMsg"></p>
+    <details><summary>Drop rates</summary><p class="hint" id="eggOdds"></p></details>
+    <div class="row"><span class="lbl">Kart paint</span><div class="karts" id="paints"></div></div>
+    <button type="button" class="btn" id="eggBack">Back to menu</button>
+    <p class="hint">Coins and hatched items are saved on this device. Earn coins by racing: 100 for 1st down to 15 for 6th, plus 25 extra for a win. No real money, ever.</p>
+  </div>
+</div>
 <div id="pause" class="overlay" hidden>
   <div class="card"><h2 class="logo" style="font-size:44px">Paused</h2>
     <div class="btnrow"><button type="button" class="big" id="resume">Resume</button><button type="button" class="btn" id="quit">Quit to menu</button></div></div>
@@ -205,13 +240,17 @@ const CHARS=[
  {name:'Waddles',color:0xff9f43,kart:0x3ddc84,acc:0x795548,eye:0x5d4037,beak:0xffd54f,extra:'goggles'},
  {name:'Hoshi',color:0xfff1f8,kart:0xff6fb5,acc:0x7ad7ff,eye:0x00acc1,beak:0xffb347,extra:'twintails',lock:'podium'},
  {name:'Kage',color:0x3a3348,kart:0x1b1035,acc:0xe63946,eye:0xffd23f,beak:0xff8c1a,extra:'ninja',lock:'lakewin'},
- {name:'Kiko',color:0xff8a3d,kart:0xfff7ec,acc:0xffffff,eye:0xc62828,beak:0xffd54f,extra:'fox',lock:'allstages'}];
+ {name:'Kiko',color:0xff8a3d,kart:0xfff7ec,acc:0xffffff,eye:0xc62828,beak:0xffd54f,extra:'fox',lock:'allstages'},
+ {name:'Robo',color:0xc9d1e0,kart:0x5a6b8c,acc:0xff3b30,eye:0x18e0ff,beak:0x9aa0b5,extra:'antenna',lock:'egg'},
+ {name:'King',color:0xffe066,kart:0x7b1fa2,acc:0xffc93c,eye:0x4a148c,beak:0xff8c1a,extra:'crown',lock:'egg'},
+ {name:'Neon',color:0xff7ad9,kart:0x111133,acc:0x18e0ff,eye:0xffffff,beak:0xffe14d,extra:'visor',lock:'egg'}];
+const PAINTS=[{name:'Duck colours',c:null},{name:'Sunset Gold',c:0xffb300},{name:'Neon Pink',c:0xff3fa4},{name:'Cyber Teal',c:0x18e0ff},{name:'Midnight',c:0x2b2140},{name:'Sakura Pink',c:0xffb7d5},{name:'Lime Rush',c:0x7cff6b},{name:'Ruby Red',c:0xd50000}];
 const KARTS=[
  {name:'Classic',style:'std',max:1,acc:1,turn:1,off:0.5,note:'Balanced'},
  {name:'Sakura Cruiser',style:'cruiser',max:0.97,acc:1.25,turn:1.02,off:0.5,note:'Quick off the line',lock:'finish'},
  {name:'Shinkansen',style:'bullet',max:1.08,acc:0.95,turn:0.9,off:0.45,note:'Top speed, wide turns',lock:'win'},
  {name:'Mochi Buggy',style:'buggy',max:0.98,acc:1.05,turn:1.12,off:0.75,note:'Grips corners and grass',lock:'podium3'}];
-const LOCKTEXT={podium:'Finish top 3 on any stage',lakewin:'Win a race on Lake (fast)',allstages:'Win on all 3 stages',finish:'Finish any race',win:'Win any race',podium3:'Get 3 podium finishes'};
+const LOCKTEXT={egg:'Hatch it from a Duck Egg',podium:'Finish top 3 on any stage',lakewin:'Win a race on Lake (fast)',allstages:'Win on all 3 stages',finish:'Finish any race',win:'Win any race',podium3:'Get 3 podium finishes'};
 const STAGES=[
  {name:'Shibuya Neon',sub:'Night city · live bus traffic · fly between skyscrapers',theme:'neon',
   cp:[[-60,0],[60,0],[140,0],[172,32],[172,108],[140,140],[62,140],[30,172],[30,238],[0,270],[-120,270],[-152,238],[-152,152],[-122,120],[-92,88],[-92,32]],
@@ -222,9 +261,10 @@ const STAGES=[
  {name:'Tokyo Bay Tower',sub:'Sunset harbour · crane cargo, rising tide and a sky base flight',theme:'bay',
   cp:[[-40,0],[80,0],[180,10],[250,60],[270,140],[220,200],[150,190],[110,140],[50,130],[10,180],[-40,240],[-130,240],[-200,190],[-210,100],[-160,30]],
   ramp:[-75,240],sky:110,pads:[[40,0,0],[230,190,4]],boxes:[[130,5],[268,110],[40,140],[-190,150]],crane:[[-205,135]],flood:[[180,10]]}];
-let save={finished:0,podiums:0,wins:0,lakeWin:false,stageWins:[false,false,false]};
+let save={finished:0,podiums:0,wins:0,lakeWin:false,stageWins:[false,false,false],coins:150,owned:[],paints:[0],paint:0};
 try{const s=JSON.parse(localStorage.getItem('quackstar-save')||'null');if(s)save=Object.assign(save,s);}catch(e){}
 function storeSave(){try{localStorage.setItem('quackstar-save',JSON.stringify(save));}catch(e){}}
+function isOpen(x){return !x.lock||unlocked(x.lock)||(save.owned||[]).includes(x.name);}
 function unlocked(cond){if(!cond)return true;switch(cond){case'podium':return save.podiums>0;case'lakewin':return save.lakeWin;case'allstages':return save.stageWins.every(Boolean);case'finish':return save.finished>0;case'win':return save.wins>0;case'podium3':return save.podiums>=3;}return false;}
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -542,15 +582,16 @@ function makeFlood(i){const len=40,pos=[],idx=[];for(let k=0;k<=len;k++){const j
   slow(r){return this.level>0.2&&(r.idx-this.i+N)%N<this.len&&Math.abs(r.lat)<HW+4&&!r.air;},collide(){}};}
 
 /* ---------- karts ---------- */
-function makeKart(ch,kt){
+function makeKart(ch,kt,paint){
+ const kc=paint!=null?paint:ch.kart;
  const root=new THREE.Group(),body=new THREE.Group();root.add(body);
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.9,20),shadowMat);shadow.rotation.x=-Math.PI/2;shadow.scale.set(1,1.35,1);root.add(shadow);
- const st=(kt||KARTS[0]).style,K=toon(ch.kart),D=toon(0x2b2140),lift=st==='buggy'?0.45:0,wr=st==='buggy'?0.85:0.58;
+ const st=(kt||KARTS[0]).style,K=toon(kc),D=toon(0x2b2140),lift=st==='buggy'?0.45:0,wr=st==='buggy'?0.85:0.58;
  if(st==='std'){add(body,GEO.box,outlineMat,0,0.75,0,2.62,0.72,3.72);add(body,GEO.box,K,0,0.75,0,2.5,0.6,3.6);add(body,GEO.box,K,0,0.62,2.0,2.1,0.42,0.9);add(body,GEO.box,D,0,0.5,2.5,2.4,0.3,0.25);}
- if(st==='cruiser'){outlined(body,GEO.sph,ch.kart,0,0.85,0.1,1.45,0.6,2.3);add(body,GEO.sph,toon(0xfff7ec),0,0.62,0.1,1.5,0.18,2.35);for(const[x,z]of[[-0.5,1.4],[0.45,1.7],[0,1.1]])add(body,GEO.low,new THREE.MeshBasicMaterial({color:0xffc9e0}),x,1.33,z,0.28,0.05,0.28);}
+ if(st==='cruiser'){outlined(body,GEO.sph,kc,0,0.85,0.1,1.45,0.6,2.3);add(body,GEO.sph,toon(0xfff7ec),0,0.62,0.1,1.5,0.18,2.35);for(const[x,z]of[[-0.5,1.4],[0.45,1.7],[0,1.1]])add(body,GEO.low,new THREE.MeshBasicMaterial({color:0xffc9e0}),x,1.33,z,0.28,0.05,0.28);}
  if(st==='bullet'){outlined(body,GEO.box,0xfafafa,0,0.8,-0.4,2.3,0.65,3.2);outlined(body,GEO.sph,0xfafafa,0,0.78,1.3,1.15,0.6,2.1);add(body,GEO.box,K,0,0.66,-0.4,2.36,0.16,3.22);add(body,GEO.sph,K,0,0.66,1.3,1.2,0.12,2.15);add(body,GEO.sph,new THREE.MeshBasicMaterial({color:0x7fe7ff}),0,1.0,2.4,0.45,0.16,0.5);}
  if(st==='buggy'){add(body,GEO.box,outlineMat,0,0.75+lift,0,2.12,0.62,3.12);add(body,GEO.box,K,0,0.75+lift,0,2.0,0.5,3.0);add(body,GEO.box,D,0,0.6+lift,1.7,2.2,0.3,0.3);const rb=add(body,GEO.torus,toon(ch.acc),0,1.2+lift,-0.9,1.2,1.2,1.2);}
- if(st!=='bullet')add(body,GEO.box,toon(ch.acc),0,1.75+lift,-1.85,2.7,0.14,0.7);else add(body,GEO.box,toon(ch.kart),0,1.45,-1.9,0.14,0.9,0.9);
+ if(st!=='bullet')add(body,GEO.box,toon(ch.acc),0,1.75+lift,-1.85,2.7,0.14,0.7);else add(body,GEO.box,toon(kc),0,1.45,-1.9,0.14,0.9,0.9);
  if(st!=='bullet')for(const s of[-1,1])add(body,GEO.box,D,s*0.8,1.35+lift,-1.8,0.14,0.7,0.2);
  for(const s of[-1,1]){const p=add(body,GEO.cyl,toon(0x9aa0b5),s*0.5,0.85+lift,-1.95,0.16,0.5,0.16);p.rotation.x=Math.PI/2;}
  const wx=st==='buggy'?1.45:1.3;
@@ -574,11 +615,14 @@ function makeKart(ch,kt){
  if(ch.extra==='twintails'){for(const s of[-1,1]){const t=add(duck,GEO.sph,A,s*0.88,1.3,0.05,0.26,0.78,0.26);t.rotation.z=s*0.25;add(duck,GEO.low,toon(0xff6fb5),s*0.74,1.98,0.15,0.15,0.15,0.15);}}
  if(ch.extra==='ninja'){const t=add(duck,GEO.torus,A,0,1.92,0.35,0.76,0.76,0.76);t.rotation.x=Math.PI/2;flap=add(duck,GEO.box,A,0.25,1.9,-0.55,0.16,0.1,0.85);}
  if(ch.extra==='fox'){for(const s of[-1,1]){const e=outlined(duck,GEO.cone,ch.color,s*0.4,2.3,0.25,0.24,0.6,0.18);e.rotation.z=-s*0.3;}const tl=outlined(duck,GEO.cone,ch.color,0,0.75,-1.3,0.5,1.7,0.5);tl.rotation.x=-1.95;add(duck,GEO.sph,whiteMat,0,0.45,-2.05,0.3,0.3,0.3);}
+ if(ch.extra==='antenna'){add(duck,GEO.cyl,toon(0x9aa0b5),0,2.55,0.3,0.06,0.8,0.06);add(duck,GEO.low,new THREE.MeshBasicMaterial({color:0xff3b30}),0,2.98,0.3,0.16,0.16,0.16);for(const s2 of[-1,1])add(duck,GEO.cyl,toon(0x9aa0b5),s2*0.78,1.65,0.35,0.16,0.12,0.16).rotation.z=Math.PI/2;}
+ if(ch.extra==='crown'){add(duck,GEO.cyl,toon(0xffc93c),0,2.25,0.3,0.42,0.22,0.42);for(let k=0;k<5;k++){const a2=k/5*TAU;add(duck,GEO.cone,toon(0xffc93c),Math.cos(a2)*0.36,2.48,0.3+Math.sin(a2)*0.36,0.1,0.3,0.1);}add(duck,GEO.low,new THREE.MeshBasicMaterial({color:0xe53935}),0,2.25,0.74,0.08,0.08,0.05);}
+ if(ch.extra==='visor'){add(duck,GEO.box,new THREE.MeshBasicMaterial({color:0x18e0ff,transparent:true,opacity:0.75}),0,1.72,1.02,1.0,0.22,0.12);}
  const flameMat=new THREE.MeshBasicMaterial({color:0xffa31a,transparent:true,opacity:0.9});const flames=[];
  for(const s of[-1,1]){const f=add(body,GEO.cone,flameMat,s*0.5,0.85+lift,-2.6,0.3,1.2,0.3);f.rotation.x=-Math.PI/2;f.visible=false;flames.push(f);}
- const wings=new THREE.Group();wings.position.set(0,0.95+lift,-0.1);body.add(wings);add(wings,GEO.box,outlineMat,0,0,0,8.2,0.3,1.95);add(wings,GEO.box,toon(ch.acc===0xffffff?ch.kart:ch.acc),0,0,0,8,0.18,1.8);
- for(const s of[-1,1]){add(wings,GEO.box,toon(ch.kart),s*3.95,0.45,-0.3,0.2,0.9,1.3);const e=add(wings,GEO.cyl,toon(0x9aa0b5),s*2.2,-0.35,0.1,0.35,1.6,0.35);e.rotation.x=Math.PI/2;add(wings,GEO.low,new THREE.MeshBasicMaterial({color:0x7fe7ff}),s*2.2,-0.35,-0.75,0.3,0.3,0.12);}
- wings.scale.x=0.01;wings.visible=false;const tail=add(body,GEO.box,toon(ch.kart),0,2.0+lift,-1.95,0.16,1.5,1.0);tail.visible=false;
+ const wings=new THREE.Group();wings.position.set(0,0.95+lift,-0.1);body.add(wings);add(wings,GEO.box,outlineMat,0,0,0,8.2,0.3,1.95);add(wings,GEO.box,toon(ch.acc===0xffffff?kc:ch.acc),0,0,0,8,0.18,1.8);
+ for(const s of[-1,1]){add(wings,GEO.box,toon(kc),s*3.95,0.45,-0.3,0.2,0.9,1.3);const e=add(wings,GEO.cyl,toon(0x9aa0b5),s*2.2,-0.35,0.1,0.35,1.6,0.35);e.rotation.x=Math.PI/2;add(wings,GEO.low,new THREE.MeshBasicMaterial({color:0x7fe7ff}),s*2.2,-0.35,-0.75,0.3,0.3,0.12);}
+ wings.scale.x=0.01;wings.visible=false;const tail=add(body,GEO.box,toon(kc),0,2.0+lift,-1.95,0.16,1.5,1.0);tail.visible=false;
  const sparkMat=new THREE.MeshBasicMaterial({color:0x4fc3ff});const sparks=[];for(const s of[-1,1]){const k=add(body,GEO.low,sparkMat,s*1.4,0.3,-1.6,0.32,0.32,0.32);k.visible=false;sparks.push(k);}
  const shield=add(root,GEO.sph,new THREE.MeshBasicMaterial({color:0x7fe7ff,transparent:true,opacity:0.28,depthWrite:false}),0,1.5,0,2.7,2.5,3.1);shield.visible=false;
  return{root,body,shadow,wheels,flames,sparks,sparkMat,shield,flap,wings,tail};
@@ -706,9 +750,9 @@ const hudOf=r=>r.human?huds[r.pid]:null;
 const ord=n=>n===1?'st':n===2?'nd':n===3?'rd':'th';
 function fmt(t){const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2);}
 
-function makeRacer(ci,slot,human,pid,ki){
+function makeRacer(ci,slot,human,pid,ki,pa){
  const row=Math.floor(slot/2),col=slot%2,idx=(N-8-row*8)%N,lat=(col?4.8:-4.8)+(row%2?1.2:-1.2);
- const kt=KARTS[ki||0],m=makeKart(CHARS[ci],kt);scene.add(m.root);const h=headAt(idx);
+ const pi=pa!=null?pa:(human&&pid===0?save.paint|0:0),kt=KARTS[ki||0],m=makeKart(CHARS[ci],kt,(PAINTS[pi]||PAINTS[0]).c);scene.add(m.root);const h=headAt(idx);
  return{ci,ch:CHARS[ci],kt,m,human,pid,x:PX[idx]+SX[idx]*lat,z:PZ[idx]+SZ[idx]*lat,y:0,vy:0,h,camH:h,speed:0,idx,lap:0,frac:0,lat,prog:idx,
   item:null,count:0,roul:0,boost:0,spin:0,spinVis:0,shield:0,shrink:0,drifting:false,driftDir:0,driftT:0,hopDrift:false,air:false,rampAir:false,trick:false,trickT:0,onRamp:false,
   finished:false,finishTime:0,place:slot+1,gasStart:null,prevGas:false,prevDrift:false,prevItem:false,finalShown:false,yawVis:0,sparkLvl:0,mode:'car',alt:0,bank:0,pitchVis:0,tf:0,trickCD:0,rollT:0,camY:0,
@@ -734,10 +778,11 @@ let prevState='race';
 function resumeGame(){if(NET.inRace){$('pause').hidden=true;return;}if(state!=='paused')return;state=prevState;$('pause').hidden=true;last=performance.now();layout();}
 function showResults(){
  state='results';stopEngines();$('touch').hidden=true;
- const before=[...CHARS,...KARTS].map(x=>unlocked(x.lock));const bestH=Math.min(...humans.map(h=>h.place));
+ const before=[...CHARS,...KARTS].map(x=>isOpen(x));const bestH=Math.min(...humans.map(h=>h.place));
  save.finished++;if(bestH<=3)save.podiums++;if(bestH===1){save.wins++;save.stageWins[stageIdx]=true;if(classIdx===2)save.lakeWin=true;}storeSave();
- const fresh=[...CHARS,...KARTS].filter((x,i)=>!before[i]&&unlocked(x.lock)).map(x=>x.name);
- $('unlockMsg').hidden=!fresh.length;$('unlockMsg').textContent=fresh.length?'New unlock: '+fresh.join(', ')+'!':'';if(fresh.length)setTimeout(()=>sfx('finish'),400);
+ const COINS=[100,70,50,35,25,15],earned=humans.reduce((a,h)=>a+(COINS[h.place-1]||10),0)+(bestH===1?25:0);save.coins=(save.coins|0)+earned;storeSave();
+ const fresh=[...CHARS,...KARTS].filter((x,i)=>!before[i]&&isOpen(x)).map(x=>x.name);
+ $('unlockMsg').hidden=false;$('unlockMsg').textContent=`+${earned} Quack Coins (you have ${save.coins})`+(fresh.length?' · New unlock: '+fresh.join(', ')+'!':'');if(fresh.length)setTimeout(()=>sfx('finish'),400);
  refreshMenu();const onl=NET.inRace;netEndRace();$('again').textContent=onl?'Back to lobby':'Race again';$('nextStage').hidden=onl;$('results').dataset.online=onl?'1':'';
  const arr=racers.slice().sort((a,b)=>a.place-b.place);
  const best=Math.min(...humans.map(h=>h.place));$('resTitle').textContent=best===1?'You won!':`You placed ${best}${ord(best)}`;
@@ -994,7 +1039,7 @@ function startOnlineRace(race){
  clearRace();if(st!==stageIdx||!world)buildStage(st);hazards.forEach(h=>{if(h.t0!==undefined)h.t=h.t0;});
  numPlayers=1;NET.inRace=true;const host=amHost();
  const ci=v=>clamp(num(v)|0,0,CHARS.length-1),ki=v=>clamp(num(v)|0,0,KARTS.length-1);
- race.order.slice(0,6).forEach((e,k)=>{if(!e)return;const mine=e.p===NET.me;const r=makeRacer(ci(e.ci),5-k,mine,mine?0:-1,ki(e.ki));r.netId=String(e.p);if(!mine){r.remote=true;r.remoteHuman=true;}r.nm=String(e.nm||'Racer').slice(0,14);racers.push(r);if(mine)humans[0]=r;});
+ race.order.slice(0,6).forEach((e,k)=>{if(!e)return;const mine=e.p===NET.me;const r=makeRacer(ci(e.ci),5-k,mine,mine?0:-1,ki(e.ki),clamp(num(e.pa)|0,0,PAINTS.length-1));r.netId=String(e.p);if(!mine){r.remote=true;r.remoteHuman=true;}r.nm=String(e.nm||'Racer').slice(0,14);racers.push(r);if(mine)humans[0]=r;});
  (Array.isArray(race.cpus)?race.cpus:[]).slice(0,6-Math.min(6,race.order.length)).forEach((c,j)=>{const r=makeRacer(ci(c&&c.ci),j,false,-1,ki(c&&c.ki));r.netId='cpu'+j;if(!host)r.remote=true;racers.push(r);});
  raceTime=0;finishCount=0;endTimer=0;finalLap=false;tempoMul=1;state='countdown';countdown=4;lastCount=5;
  ['menu','results','pause','online'].forEach(id=>$(id).hidden=true);stopEngines();engines.push(makeEngine());$('touch').hidden=!touchUsed;document.body.classList.toggle('touch',touchUsed);
@@ -1059,7 +1104,7 @@ async function joinRoom(code,isHost){
  $('onStatus').textContent='Joining…';
  try{if(NET.R){try{await NET.R.leave();}catch(_){}}const R=await NET.room.join(code,isHost);NET.R=R;NET.code=code;NET.nm=($('onName').value||'Racer').trim().slice(0,14)||'Racer';
   try{localStorage.setItem('quackstar-name',NET.nm);}catch(_){}
-  await R.presence({v:1,nm:NET.nm,ci:pick[0],ki:pickKart[0],host:!!isHost});
+  await R.presence({v:1,nm:NET.nm,ci:pick[0],ki:pickKart[0],pa:save.paint|0,host:!!isHost});
   R.onPeers(onRoomPeers,e=>{$('onStatus').textContent='Lost the room connection. Leave and join again.';});
   $('onStatus').textContent=isHost?'Room created. Share the code so others can join.':'Joined. Waiting for the host to start.';renderLobby();
  }catch(e){const c=e&&e.code;$('onStatus').textContent=c==='not_permitted'?'Online rooms are not available for your account here.':c==='no_room'?'No room with that code is open. Check the code with the host.':c==='room_taken'?'That room code is already in use. Create a new room.':c==='network'||c==='timeout'?'Could not reach the online server. Check your internet and try again.':'Could not join that room. Try again in a moment.';}
@@ -1067,7 +1112,7 @@ async function joinRoom(code,isHost){
 async function leaveRoom(){netEndRace();if(NET.R){try{await NET.R.leave();}catch(_){}}NET.R=null;NET.peers=[];NET.code='';renderLobby();$('onStatus').textContent='Create a room or join one with a code.';}
 function hostStart(){
  if(!amHost()||!NET.R)return;const ps=NET.peers.filter(p=>p.kind==='viewer'&&p.presence&&p.presence.v===1).slice(0,6);
- const order=ps.map(p=>({p:p.peer,ci:clamp(num(p.presence.ci)|0,0,CHARS.length-1),ki:clamp(num(p.presence.ki)|0,0,KARTS.length-1),nm:String(p.presence.nm||'Racer').slice(0,14)}));
+ const order=ps.map(p=>({p:p.peer,ci:clamp(num(p.presence.ci)|0,0,CHARS.length-1),ki:clamp(num(p.presence.ki)|0,0,KARTS.length-1),pa:clamp(num(p.presence.pa)|0,0,PAINTS.length-1),nm:String(p.presence.nm||'Racer').slice(0,14)}));
  const used=order.map(o=>o.ci),free=CHARS.map((_,i)=>i).filter(i=>!used.includes(i)).sort(()=>Math.random()-.5);
  const cpus=$('onCpu').checked?Array.from({length:Math.max(0,6-order.length)},(_,j)=>({ci:free[j%free.length]||0,ki:Math.floor(Math.random()*KARTS.length)})):[];
  NET.R.presence({race:{id:Date.now()%1e9,st:stageIdx,cl:classIdx,order,cpus}}).catch(()=>{});
@@ -1097,6 +1142,41 @@ function showToast(t){const el=$('toast');el.textContent=t;el.hidden=false;clear
 if(window.QS_VERSION&&/^https?:$/.test(location.protocol)){
  const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(v&&v.version&&v.version!==window.QS_VERSION){updateReady=true;if(state!=='menu'&&state!=='results')showToast('Update downloaded. It installs after this race.');}}).catch(()=>{});
  setTimeout(check,8000);setInterval(check,60000);setInterval(applyUpdateIfIdle,1000);}
+
+/* ---------- egg shop (earned coins only) ---------- */
+const EGGS={duck:{cost:150,pool:()=>CHARS.filter(c=>c.lock).map(c=>({kind:'duck',name:c.name,rar:'Epic',w:1,col:c.head||c.color}))},
+ kart:{cost:100,pool:()=>[...KARTS.filter(k=>k.lock).map(k=>({kind:'kart',name:k.name,rar:'Rare',w:4})),...PAINTS.slice(1).map((p,i)=>({kind:'paint',name:p.name,rar:'Common',w:3,idx:i+1,col:p.c}))]}};
+const REFUND={Epic:75,Rare:50,Common:30};
+function hasItem(it){if(it.kind==='paint')return (save.paints||[]).includes(it.idx);const x=[...CHARS,...KARTS].find(o=>o.name===it.name);return x?isOpen(x):false;}
+function eggOdds(){return Object.entries(EGGS).map(([k,e])=>{const pool=e.pool(),tot=pool.reduce((a,b)=>a+b.w,0);return (k==='duck'?'Duck Egg: ':'Kart Egg: ')+pool.map(p=>`${p.name} ${(p.w/tot*100).toFixed(1)}%`).join(', ');}).join('. ')+'. Duplicates give coins back (Epic 75, Rare 50, Common 30).';}
+let hatching=false;
+function hatch(kind){
+ if(hatching)return;const e=EGGS[kind];audioInit();
+ if((save.coins|0)<e.cost){$('eggMsg').textContent=`You need ${e.cost-(save.coins|0)} more coins. Race to earn more.`;return;}
+ const pool=e.pool(),tot=pool.reduce((a,b)=>a+b.w,0);let r=Math.random()*tot,it=pool[0];for(const p of pool){r-=p.w;if(r<=0){it=p;break;}}
+ save.coins-=e.cost;const dup=hasItem(it);
+ if(dup)save.coins+=REFUND[it.rar];else if(it.kind==='paint'){save.paints=[...(save.paints||[0]),it.idx];}else save.owned=[...(save.owned||[]),it.name];
+ storeSave();hatching=true;$('eggMsg').textContent='';
+ const big=$('eggBig'),st=$('eggStage');st.hidden=false;$('eggReveal').hidden=true;big.hidden=false;big.className='eggbig';
+ const src=document.querySelector(kind==='duck'?'#eggDuck .eggart':'#eggKart .eggart');big.style.cssText=src.getAttribute('style');
+ requestAnimationFrame(()=>big.classList.add('shake'));[0,300,600,900,1150].forEach(t=>setTimeout(()=>sfx('beep'),t));
+ setTimeout(()=>{big.classList.remove('shake');big.classList.add('pop');sfx('box');},1400);
+ setTimeout(()=>{big.hidden=true;$('eggReveal').hidden=false;const rr=$('eggRar');rr.textContent=it.rar.toUpperCase();rr.className='rar '+it.rar;$('eggName').textContent=it.name;
+  $('eggNote').textContent=dup?`Already yours, so you get ${REFUND[it.rar]} coins back.`:it.kind==='duck'?'New duck! Pick it on the main menu.':it.kind==='kart'?'New kart! Pick it on the main menu.':'New paint job! Pick it below.';
+  sfx(dup?'item':'finish');hatching=false;refreshMenu();},1800);
+ refreshMenu();
+}
+function refreshShop(){
+ $('eggCoins').textContent=save.coins|0;$('coinLine').textContent=(save.coins|0)+' coins';$('eggOdds').textContent=eggOdds();
+ $('eggDuck').disabled=hatching;$('eggKart').disabled=hatching;
+ const pc=$('paints');if(pc.childElementCount!==PAINTS.length){pc.textContent='';PAINTS.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='pt'+i;b.addEventListener('click',()=>{if(!(save.paints||[0]).includes(i)){$('eggMsg').textContent=p.name+' is locked: hatch it from a Kart Egg.';return;}save.paint=i;storeSave();refreshMenu();if(NET.R&&!NET.inRace)NET.R.presence({pa:i}).catch(()=>{});});pc.appendChild(b);});}
+ PAINTS.forEach((p,i)=>{const b=$('pt'+i),ok=i===0||(save.paints||[0]).includes(i);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&(save.paint|0)===i);
+  b.innerHTML=`<span class="pswatch" style="--c:${p.c==null?'linear-gradient(90deg,#ff4f5e,#b04cff,#2a9df4)':hex(p.c)}"></span>${ok?p.name:'???'}${ok?'':'<span class="lk">🔒 egg</span>'}`;});
+}
+$('shop-btn').addEventListener('click',()=>{audioInit();$('menu').hidden=true;$('eggs').hidden=false;$('eggStage').hidden=true;$('eggMsg').textContent='';refreshMenu();});
+$('eggBack').addEventListener('click',()=>{if(hatching)return;$('eggs').hidden=true;$('menu').hidden=false;});
+$('eggDuck').addEventListener('click',()=>hatch('duck'));$('eggKart').addEventListener('click',()=>hatch('kart'));
+
 /* ---------- menu ---------- */
 const STAGEBG=['linear-gradient(135deg,#2a0f5c,#d0218a)','linear-gradient(135deg,#ff8fb8,#58b84f)','linear-gradient(135deg,#ff8a4c,#2a66c9)'];
 STAGES.forEach((st,i)=>{const b=document.createElement('button');b.type='button';b.className='stage';b.id='st'+i;b.style.setProperty('--bg',STAGEBG[i]);b.innerHTML=`${st.name}<small>${st.sub}</small>`;b.addEventListener('click',()=>{audioInit();setStage(i);});$('stages').appendChild(b);});
@@ -1104,21 +1184,21 @@ CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b
 KARTS.forEach((k,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='kt'+i;b.addEventListener('click',()=>{audioInit();choose('kart',i);});$('karts').appendChild(b);});
 let pickTurn=0,kartTurn=0,lockNote='';
 function choose(kind,i){const item=kind==='duck'?CHARS[i]:KARTS[i];
- if(!unlocked(item.lock)){lockNote=`${item.name} is locked: ${LOCKTEXT[item.lock]}.`;refreshMenu();return;}lockNote='';
+ if(!isOpen(item)){lockNote=`${item.name} is locked: ${LOCKTEXT[item.lock]}${item.lock==='egg'?'':', or hatch it from an egg'}.`;refreshMenu();return;}lockNote='';
  if(kind==='duck'){if(numPlayers===2&&pickTurn===1){pick[1]=i;pickTurn=0;}else{pick[0]=i;if(numPlayers===2)pickTurn=1;}}
  else{if(numPlayers===2&&kartTurn===1){pickKart[1]=i;kartTurn=0;}else{pickKart[0]=i;if(numPlayers===2)kartTurn=1;}}refreshMenu();}
-function cycleChar(p,d){let i=pick[p];for(let n=0;n<CHARS.length;n++){i=(i+d+CHARS.length)%CHARS.length;if(unlocked(CHARS[i].lock))break;}pick[p]=i;refreshMenu();}
-function cycleKart(p,d){let i=pickKart[p];for(let n=0;n<KARTS.length;n++){i=(i+d+KARTS.length)%KARTS.length;if(unlocked(KARTS[i].lock))break;}pickKart[p]=i;refreshMenu();}
+function cycleChar(p,d){let i=pick[p];for(let n=0;n<CHARS.length;n++){i=(i+d+CHARS.length)%CHARS.length;if(isOpen(CHARS[i]))break;}pick[p]=i;refreshMenu();}
+function cycleKart(p,d){let i=pickKart[p];for(let n=0;n<KARTS.length;n++){i=(i+d+KARTS.length)%KARTS.length;if(isOpen(KARTS[i]))break;}pickKart[p]=i;refreshMenu();}
 function setPlayers(n){numPlayers=n;pickTurn=0;kartTurn=0;if(n===2&&pick[1]===pick[0])pick[1]=(pick[0]+1)%6;refreshMenu();}
 function setClass(i){classIdx=i;CLS=CLASSES[i];refreshMenu();}
 function setStage(i){if(i===stageIdx&&world){refreshMenu();return;}clearRace();buildStage(i);setupRace(true);refreshMenu();}
-function refreshMenu(){if(NET.R&&!NET.inRace)NET.R.presence({ci:pick[0],ki:pickKart[0]}).catch(()=>{});if(NET.R)renderLobby();
+function refreshMenu(){refreshShop();if(NET.R&&!NET.inRace)NET.R.presence({ci:pick[0],ki:pickKart[0]}).catch(()=>{});if(NET.R)renderLobby();
  $('pl1').classList.toggle('on',numPlayers===1);$('pl2').classList.toggle('on',numPlayers===2);
  [0,1,2].forEach(i=>$('cl'+i).classList.toggle('on',classIdx===i));
  STAGES.forEach((_,i)=>$('st'+i).classList.toggle('on',stageIdx===i));
- CHARS.forEach((c,i)=>{const b=$('ch'+i),ok=unlocked(c.lock);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&pick[0]===i);b.classList.toggle('p2on',ok&&numPlayers===2&&pick[1]===i);
+ CHARS.forEach((c,i)=>{const b=$('ch'+i),ok=isOpen(c);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&pick[0]===i);b.classList.toggle('p2on',ok&&numPlayers===2&&pick[1]===i);
   b.innerHTML=`<span class="face" style="--c:${hex(c.head||c.color)};--k:${hex(c.kart)}"><i></i><i></i><em></em></span>${ok?c.name:'???'}${ok?'':'<span class="lk">🔒 locked</span>'}`;});
- KARTS.forEach((k,i)=>{const b=$('kt'+i),ok=unlocked(k.lock);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&pickKart[0]===i);b.classList.toggle('p2on',ok&&numPlayers===2&&pickKart[1]===i);
+ KARTS.forEach((k,i)=>{const b=$('kt'+i),ok=isOpen(k);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&pickKart[0]===i);b.classList.toggle('p2on',ok&&numPlayers===2&&pickKart[1]===i);
   b.innerHTML=`<span class="kicon" style="--c:${['#ff4f5e','#ff9cc6','#f4f4f4','#3ddc84'][i]}"></span>${k.name}<span class="${ok?'':'lk'}">${ok?k.note:'🔒 locked'}</span>`;});
  $('pickLbl').textContent=numPlayers===2?'Ducks':'Your duck';$('kartLbl').textContent=numPlayers===2?'Karts':'Kart';
  $('pickHint').textContent=lockNote||(numPlayers===2?`Yellow = P1 (${CHARS[pick[0]].name}), pink = P2 (${CHARS[pick[1]].name}). Next tap picks for P${pickTurn+1}.`:`Racing as ${CHARS[pick[0]].name}.`);
