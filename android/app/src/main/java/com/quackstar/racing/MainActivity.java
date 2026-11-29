@@ -1,6 +1,14 @@
 package com.quackstar.racing;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONObject;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -44,6 +52,42 @@ public class MainActivity extends Activity {
         String site = BuildConfig.SITE_URL;
         web.loadUrl(site.isEmpty() ? "file:///android_asset/index.html" : site);
         web.requestFocus();
+        checkForAppUpdate(site);
+    }
+
+    /** Asks the website which app version is newest; offers to download it if this one is older. */
+    private void checkForAppUpdate(final String site) {
+        if (site.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(site + "app-version.json?t=" + System.currentTimeMillis()).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setUseCaches(false);
+                if (c.getResponseCode() != 200) return;
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
+                    String line;
+                    while ((line = r.readLine()) != null) sb.append(line);
+                }
+                JSONObject j = new JSONObject(sb.toString());
+                final int latest = j.optInt("versionCode", 0);
+                final String url = j.optString("url", "");
+                if (latest > BuildConfig.VERSION_CODE && url.startsWith("https://")) {
+                    runOnUiThread(() -> {
+                        if (isFinishing()) return;
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("App update available")
+                                .setMessage("A new version of Quackstar Racing is ready. Download it, then open the file to install. Your unlocks are kept.")
+                                .setPositiveButton("Update", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))))
+                                .setNegativeButton("Later", null)
+                                .show();
+                    });
+                }
+            } catch (Exception ignored) {
+                // No internet or bad response: just keep playing
+            }
+        }).start();
     }
 
     @Override
