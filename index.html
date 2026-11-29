@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#1b1035"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><script>window.QS_VERSION='20261129210846';</script><title>Quackstar Racing</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#1b1035"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><script>window.QS_VERSION='20261129211019';</script><title>Quackstar Racing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
 <style>
@@ -155,7 +155,7 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     <p class="hint" id="pickHint">Tap a duck to pick it.</p>
     <div class="row"><span class="lbl" id="kartLbl">Kart</span><div class="karts" id="karts"></div></div>
     <p class="hint" id="kartHint"></p>
-    <div class="btnrow"><button type="button" class="big" id="go">Start race</button><button type="button" class="btn" id="online-btn">Online race</button><button type="button" class="btn eggbtn" id="cloud-btn">Cloud save<small id="cloudLine">off</small></button><button type="button" class="btn eggbtn" id="shop-btn">Egg Shop<small id="coinLine">150 coins</small></button></div>
+    <div class="btnrow"><button type="button" class="big" id="go">Start race</button><button type="button" class="btn" id="online-btn">Online race</button><button type="button" class="btn eggbtn" id="cloud-btn">Account<small id="cloudLine">sign in</small></button><button type="button" class="btn eggbtn" id="shop-btn">Egg Shop<small id="coinLine">150 coins</small></button></div>
     <p class="hint" id="padinfo">Controllers: none connected. Press any button on a controller to wake it up.</p>
     <details>
       <summary>Controls &amp; tricks</summary>
@@ -208,7 +208,7 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
   </div>
 </div>
 <div id="cloud" class="overlay" hidden>
-  <div class="card"><h2 class="logo" style="font-size:42px">Cloud save</h2>
+  <div class="card"><h2 class="logo" style="font-size:42px">Account</h2>
     <p class="hint" id="clStatus"></p>
     <div id="clOut" class="ongrid">
       <label class="lbl" for="clEmail">Email</label><input id="clEmail" type="email" placeholder="you@example.com" autocomplete="email">
@@ -217,6 +217,8 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     </div>
     <div id="clIn" class="ongrid" hidden>
       <p class="coins">Signed in as <b id="clWho"></b></p>
+      <div class="row"><label class="lbl" for="clName">Racer name</label><input id="clName" maxlength="14" placeholder="Racer" autocomplete="nickname"><button type="button" class="btn" id="clNameSave">Save name</button></div>
+      <p class="hint" id="clStats"></p>
       <div class="btnrow"><button type="button" class="big" id="clSync">Sync now</button><button type="button" class="btn" id="clOutBtn">Sign out</button></div>
     </div>
     <button type="button" class="btn" id="clBack">Back to menu</button>
@@ -1231,7 +1233,7 @@ $('eggDuck').addEventListener('click',()=>hatch('duck'));$('eggKart').addEventLi
 const CLOUD={sb:null,user:null,timer:null,last:0,busy:false};
 function mergeSaves(a,b){const u=(x,y)=>[...new Set([...(x||[]),...(y||[])])];return{...a,...b,
  finished:Math.max(a.finished|0,b.finished|0),podiums:Math.max(a.podiums|0,b.podiums|0),wins:Math.max(a.wins|0,b.wins|0),lakeWin:!!(a.lakeWin||b.lakeWin),
- stageWins:[0,1,2].map(i=>!!((a.stageWins||[])[i]||(b.stageWins||[])[i])),coins:Math.max(a.coins|0,b.coins|0),owned:u(a.owned,b.owned),paints:u(a.paints||[0],b.paints||[0]),paint:a.paint|0};}
+ name:a.name||b.name||'',stageWins:[0,1,2].map(i=>!!((a.stageWins||[])[i]||(b.stageWins||[])[i])),coins:Math.max(a.coins|0,b.coins|0),owned:u(a.owned,b.owned),paints:u(a.paints||[0],b.paints||[0]),paint:a.paint|0};}
 async function cloudPull(){if(!CLOUD.sb||!CLOUD.user)return;const{data,error}=await CLOUD.sb.from('saves').select('data').eq('user_id',CLOUD.user.id).maybeSingle();if(error)throw error;
  if(data&&data.data&&typeof data.data==='object'){save=mergeSaves(save,data.data);try{localStorage.setItem('quackstar-save',JSON.stringify(save));}catch(_){}refreshMenu();}}
 async function cloudPush(){if(!CLOUD.sb||!CLOUD.user)return;const{error}=await CLOUD.sb.from('saves').upsert({user_id:CLOUD.user.id,data:save,updated_at:new Date().toISOString()});if(error)throw error;CLOUD.last=Date.now();renderCloud();}
@@ -1239,8 +1241,9 @@ function cloudSoon(){if(!CLOUD.user)return;clearTimeout(CLOUD.timer);CLOUD.timer
 function renderCloud(){
  const on=!!CLOUD.sb;$('cloud-btn').hidden=!on;if(!on)return;
  $('cloudLine').textContent=CLOUD.user?(CLOUD.last?'saved '+new Date(CLOUD.last).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'signed in'):'off';
- $('clOut').hidden=!!CLOUD.user;$('clIn').hidden=!CLOUD.user;if(CLOUD.user)$('clWho').textContent=CLOUD.user.email||'player';}
-async function cloudSignedIn(user){CLOUD.user=user;renderCloud();try{await cloudPull();await cloudPush();$('clStatus').textContent='Progress synced.';}catch(e){$('clStatus').textContent='Signed in, but syncing failed. Check your connection and press Sync now.';}}
+ $('clOut').hidden=!!CLOUD.user;$('clIn').hidden=!CLOUD.user;if(CLOUD.user){$('clWho').textContent=CLOUD.user.email||'player';if(document.activeElement!==$('clName'))$('clName').value=save.name||'';
+  const owned=CHARS.filter(isOpen).length,karts=KARTS.filter(isOpen).length;$('clStats').textContent=`${save.finished|0} races · ${save.wins|0} wins · ${save.podiums|0} podiums · ${save.coins|0} coins · ${owned}/${CHARS.length} ducks · ${karts}/${KARTS.length} karts · ${(save.paints||[0]).length}/${PAINTS.length} paints`;}}
+async function cloudSignedIn(user){CLOUD.user=user;renderCloud();try{await cloudPull();if(save.name&&$('onName'))$('onName').value=save.name;await cloudPush();$('clStatus').textContent='Progress synced.';}catch(e){$('clStatus').textContent='Signed in, but syncing failed. Check your connection and press Sync now.';}}
 if(window.QS_SUPA&&window.supabase&&window.QS_SUPA.url){
  try{CLOUD.sb=window.supabase.createClient(window.QS_SUPA.url,window.QS_SUPA.key,{auth:{persistSession:true,storageKey:'quackstar-auth',detectSessionInUrl:false}});
   CLOUD.sb.auth.getSession().then(({data})=>{if(data&&data.session)cloudSignedIn(data.session.user);});
@@ -1248,6 +1251,7 @@ if(window.QS_SUPA&&window.supabase&&window.QS_SUPA.url){
  }catch(e){CLOUD.sb=null;}}
 const _store=storeSave;storeSave=function(){_store();cloudSoon();};
 $('cloud-btn').addEventListener('click',()=>{$('menu').hidden=true;$('cloud').hidden=false;$('clStatus').textContent=CLOUD.user?'Your progress saves automatically.':'Sign in with your email. We send you a 6-digit code, no password needed.';renderCloud();});
+$('clNameSave').addEventListener('click',()=>{const n=$('clName').value.trim().slice(0,14);save.name=n;storeSave();if(n){try{localStorage.setItem('quackstar-name',n);}catch(_){}$('onName').value=n;}$('clStatus').textContent=n?'Name saved. It shows in online races.':'Name cleared.';renderCloud();});
 $('clBack').addEventListener('click',()=>{$('cloud').hidden=true;$('menu').hidden=false;});
 $('clSend').addEventListener('click',async()=>{const email=$('clEmail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('clStatus').textContent='Type a valid email address first.';return;}
  $('clSend').disabled=true;$('clStatus').textContent='Sending your code…';const{error}=await CLOUD.sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});$('clSend').disabled=false;
