@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -31,6 +32,11 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame()) view.loadUrl("file:///android_asset/index.html");
+            }
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest req, WebResourceResponse res) {
+                // Website missing or down (e.g. a 404 page): play the copy built into the app instead
+                if (req.isForMainFrame() && res.getStatusCode() >= 400) view.loadUrl("file:///android_asset/index.html");
             }
         });
         web.setSystemUiVisibility(IMMERSIVE);
