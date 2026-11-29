@@ -1,0 +1,52 @@
+name: Publish website and Android app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir site && cp index.html version.json manifest.json icon-192.png icon-512.png site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Bundle offline copy of the game
+        run: cp index.html android/app/src/main/assets/index.html
+      - name: Build APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon -PsiteUrl="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk quackstar-racing.apk
+      - name: Publish APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Quackstar Racing (latest)
+          body: Download quackstar-racing.apk on your Android phone and open it to install. The app loads the latest version of the game from the website, so it updates itself.
+          files: quackstar-racing.apk
+          make_latest: true
