@@ -19,7 +19,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir site && cp index.html version.json manifest.json icon-192.png icon-512.png site/
+      - run: mkdir site && cp index.html version.json manifest.json icon-192.png icon-512.png site/ && (cp supabase.js 591.supabase.js site/ 2>/dev/null || true)
       - name: Tell installed apps which version is newest
         run: echo '{"versionCode":${{ github.run_number }},"url":"https://github.com/${{ github.repository }}/releases/download/latest/quackstar-racing.apk"}' > site/app-version.json
       - uses: actions/configure-pages@v5

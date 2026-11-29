@@ -154,7 +154,7 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     <p class="hint" id="pickHint">Tap a duck to pick it.</p>
     <div class="row"><span class="lbl" id="kartLbl">Kart</span><div class="karts" id="karts"></div></div>
     <p class="hint" id="kartHint"></p>
-    <div class="btnrow"><button type="button" class="big" id="go">Start race</button><button type="button" class="btn" id="online-btn">Online race</button><button type="button" class="btn eggbtn" id="shop-btn">Egg Shop<small id="coinLine">150 coins</small></button></div>
+    <div class="btnrow"><button type="button" class="big" id="go">Start race</button><button type="button" class="btn" id="online-btn">Online race</button><button type="button" class="btn eggbtn" id="cloud-btn">Cloud save<small id="cloudLine">off</small></button><button type="button" class="btn eggbtn" id="shop-btn">Egg Shop<small id="coinLine">150 coins</small></button></div>
     <p class="hint" id="padinfo">Controllers: none connected. Press any button on a controller to wake it up.</p>
     <details>
       <summary>Controls &amp; tricks</summary>
@@ -206,6 +206,22 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     <p class="hint">Coins and hatched items are saved on this device. Earn coins by racing: 100 for 1st down to 15 for 6th, plus 25 extra for a win. No real money, ever.</p>
   </div>
 </div>
+<div id="cloud" class="overlay" hidden>
+  <div class="card"><h2 class="logo" style="font-size:42px">Cloud save</h2>
+    <p class="hint" id="clStatus"></p>
+    <div id="clOut" class="ongrid">
+      <label class="lbl" for="clEmail">Email</label><input id="clEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      <button type="button" class="big" id="clSend">Send me a code</button>
+      <div class="row" id="clCodeRow" hidden><input id="clCode" inputmode="numeric" maxlength="8" placeholder="6-digit code" autocomplete="one-time-code"><button type="button" class="btn" id="clVerify">Sign in</button></div>
+    </div>
+    <div id="clIn" class="ongrid" hidden>
+      <p class="coins">Signed in as <b id="clWho"></b></p>
+      <div class="btnrow"><button type="button" class="big" id="clSync">Sync now</button><button type="button" class="btn" id="clOutBtn">Sign out</button></div>
+    </div>
+    <button type="button" class="btn" id="clBack">Back to menu</button>
+    <p class="hint">Sign in on each device with the same email and your coins, eggs and unlocks follow you between phone, PC, the website and the app. It saves automatically after every race and egg.</p>
+  </div>
+</div>
 <div id="pause" class="overlay" hidden>
   <div class="card"><h2 class="logo" style="font-size:44px">Paused</h2>
     <div class="btnrow"><button type="button" class="big" id="resume">Resume</button><button type="button" class="btn" id="quit">Quit to menu</button></div></div>
@@ -243,7 +259,15 @@ const CHARS=[
  {name:'Kiko',color:0xff8a3d,kart:0xfff7ec,acc:0xffffff,eye:0xc62828,beak:0xffd54f,extra:'fox',lock:'allstages'},
  {name:'Robo',color:0xc9d1e0,kart:0x5a6b8c,acc:0xff3b30,eye:0x18e0ff,beak:0x9aa0b5,extra:'antenna',lock:'egg'},
  {name:'King',color:0xffe066,kart:0x7b1fa2,acc:0xffc93c,eye:0x4a148c,beak:0xff8c1a,extra:'crown',lock:'egg'},
- {name:'Neon',color:0xff7ad9,kart:0x111133,acc:0x18e0ff,eye:0xffffff,beak:0xffe14d,extra:'visor',lock:'egg'}];
+ {name:'Neon',color:0xff7ad9,kart:0x111133,acc:0x18e0ff,eye:0xffffff,beak:0xffe14d,extra:'visor',lock:'egg'},
+ {name:'Mochi',color:0xfff4f7,kart:0xffb7d5,acc:0xff8fb1,eye:0x6d4c41,beak:0xffb347,extra:'bun'},
+ {name:'Ume',color:0xc2185b,kart:0xfff7ec,acc:0xffffff,eye:0x311b92,beak:0xffc93c,extra:'flower'},
+ {name:'Matcha',color:0x8bc34a,kart:0x33691e,acc:0x2e7d32,eye:0x1b5e20,beak:0xffb300,extra:'leaf'},
+ {name:'Sushi',color:0x263238,head:0xfafafa,kart:0xff7043,acc:0xff7043,eye:0x263238,beak:0xffa726,extra:'headband'},
+ {name:'Taro',color:0x9575cd,kart:0xffe0b2,acc:0x5e35b1,eye:0x4527a0,beak:0xffb74d,extra:'beanie',lock:'egg'},
+ {name:'Shogun',color:0x1a237e,kart:0xb71c1c,acc:0xffc107,eye:0xffc107,beak:0xff8f00,extra:'kabuto',lock:'egg'},
+ {name:'Pixel',color:0x00e676,kart:0x212121,acc:0xff3fa4,eye:0x111111,beak:0xffea00,extra:'headphones',lock:'egg'},
+ {name:'Bolt',color:0xffeb3b,kart:0x212121,acc:0x212121,eye:0x0d47a1,beak:0xff6f00,extra:'lightning',lock:'egg'}];
 const PAINTS=[{name:'Duck colours',c:null},{name:'Sunset Gold',c:0xffb300},{name:'Neon Pink',c:0xff3fa4},{name:'Cyber Teal',c:0x18e0ff},{name:'Midnight',c:0x2b2140},{name:'Sakura Pink',c:0xffb7d5},{name:'Lime Rush',c:0x7cff6b},{name:'Ruby Red',c:0xd50000}];
 const KARTS=[
  {name:'Classic',style:'std',max:1,acc:1,turn:1,off:0.5,note:'Balanced'},
@@ -615,6 +639,14 @@ function makeKart(ch,kt,paint){
  if(ch.extra==='twintails'){for(const s of[-1,1]){const t=add(duck,GEO.sph,A,s*0.88,1.3,0.05,0.26,0.78,0.26);t.rotation.z=s*0.25;add(duck,GEO.low,toon(0xff6fb5),s*0.74,1.98,0.15,0.15,0.15,0.15);}}
  if(ch.extra==='ninja'){const t=add(duck,GEO.torus,A,0,1.92,0.35,0.76,0.76,0.76);t.rotation.x=Math.PI/2;flap=add(duck,GEO.box,A,0.25,1.9,-0.55,0.16,0.1,0.85);}
  if(ch.extra==='fox'){for(const s of[-1,1]){const e=outlined(duck,GEO.cone,ch.color,s*0.4,2.3,0.25,0.24,0.6,0.18);e.rotation.z=-s*0.3;}const tl=outlined(duck,GEO.cone,ch.color,0,0.75,-1.3,0.5,1.7,0.5);tl.rotation.x=-1.95;add(duck,GEO.sph,whiteMat,0,0.45,-2.05,0.3,0.3,0.3);}
+ if(ch.extra==='bun'){add(duck,GEO.sph,A,0,2.4,-0.05,0.32,0.3,0.32);add(duck,GEO.torus,toon(0xffffff),0,2.22,-0.05,0.26,0.26,0.26).rotation.x=Math.PI/2;}
+ if(ch.extra==='flower'){const fx=0.5,fy=2.12,fz=0.55;for(let k=0;k<5;k++){const a2=k/5*TAU;add(duck,GEO.low,A,fx+Math.cos(a2)*0.16,fy+Math.sin(a2)*0.16,fz,0.12,0.12,0.06);}add(duck,GEO.low,toon(0xffc93c),fx,fy,fz+0.04,0.08,0.08,0.05);}
+ if(ch.extra==='leaf'){add(duck,GEO.cyl,toon(0x5d4037),0,2.42,0.3,0.04,0.3,0.04);const l1=add(duck,GEO.sph,A,0.18,2.6,0.3,0.24,0.06,0.12);l1.rotation.z=0.5;const l2=add(duck,GEO.sph,A,-0.18,2.58,0.3,0.22,0.06,0.11);l2.rotation.z=-0.5;}
+ if(ch.extra==='headband'){const t=add(duck,GEO.torus,A,0,1.95,0.35,0.76,0.76,0.76);t.rotation.x=Math.PI/2;add(duck,GEO.box,toon(0xffffff),0,1.97,1.08,0.3,0.14,0.06);flap=add(duck,GEO.box,A,0.22,1.92,-0.5,0.14,0.08,0.7);}
+ if(ch.extra==='beanie'){add(duck,GEO.sph,A,0,2.02,0.33,0.8,0.5,0.8);add(duck,GEO.cyl,toon(0xffffff),0,1.92,0.33,0.8,0.14,0.8);add(duck,GEO.low,toon(0xffffff),0,2.5,0.33,0.18,0.18,0.18);}
+ if(ch.extra==='kabuto'){add(duck,GEO.sph,toon(0x263238),0,2.0,0.3,0.82,0.48,0.82);add(duck,GEO.cyl,toon(0x263238),0,1.82,0.3,0.95,0.08,0.95);for(const s2 of[-1,1]){const h=add(duck,GEO.cone,A,s2*0.32,2.55,0.85,0.08,0.7,0.06);h.rotation.z=-s2*0.45;}add(duck,GEO.low,A,0,2.2,1.05,0.14,0.14,0.06);}
+ if(ch.extra==='headphones'){add(duck,GEO.torus,A,0,1.6,0.35,0.8,0.8,0.8);for(const s2 of[-1,1])add(duck,GEO.cyl,toon(0x212121),s2*0.8,1.62,0.35,0.26,0.16,0.26).rotation.z=Math.PI/2;}
+ if(ch.extra==='lightning'){for(let k=0;k<3;k++){const c2=add(duck,GEO.cone,A,(k-1)*0.2,2.4+Math.abs(k-1)*-0.05,0.25,0.1,0.55,0.1);c2.rotation.z=(k-1)*-0.5;}}
  if(ch.extra==='antenna'){add(duck,GEO.cyl,toon(0x9aa0b5),0,2.55,0.3,0.06,0.8,0.06);add(duck,GEO.low,new THREE.MeshBasicMaterial({color:0xff3b30}),0,2.98,0.3,0.16,0.16,0.16);for(const s2 of[-1,1])add(duck,GEO.cyl,toon(0x9aa0b5),s2*0.78,1.65,0.35,0.16,0.12,0.16).rotation.z=Math.PI/2;}
  if(ch.extra==='crown'){add(duck,GEO.cyl,toon(0xffc93c),0,2.25,0.3,0.42,0.22,0.42);for(let k=0;k<5;k++){const a2=k/5*TAU;add(duck,GEO.cone,toon(0xffc93c),Math.cos(a2)*0.36,2.48,0.3+Math.sin(a2)*0.36,0.1,0.3,0.1);}add(duck,GEO.low,new THREE.MeshBasicMaterial({color:0xe53935}),0,2.25,0.74,0.08,0.08,0.05);}
  if(ch.extra==='visor'){add(duck,GEO.box,new THREE.MeshBasicMaterial({color:0x18e0ff,transparent:true,opacity:0.75}),0,1.72,1.02,1.0,0.22,0.12);}
@@ -1177,10 +1209,44 @@ $('shop-btn').addEventListener('click',()=>{audioInit();$('menu').hidden=true;$(
 $('eggBack').addEventListener('click',()=>{if(hatching)return;$('eggs').hidden=true;$('menu').hidden=false;});
 $('eggDuck').addEventListener('click',()=>hatch('duck'));$('eggKart').addEventListener('click',()=>hatch('kart'));
 
+
+/* ---------- cloud save (Supabase; website and app builds only) ---------- */
+const CLOUD={sb:null,user:null,timer:null,last:0,busy:false};
+function mergeSaves(a,b){const u=(x,y)=>[...new Set([...(x||[]),...(y||[])])];return{...a,...b,
+ finished:Math.max(a.finished|0,b.finished|0),podiums:Math.max(a.podiums|0,b.podiums|0),wins:Math.max(a.wins|0,b.wins|0),lakeWin:!!(a.lakeWin||b.lakeWin),
+ stageWins:[0,1,2].map(i=>!!((a.stageWins||[])[i]||(b.stageWins||[])[i])),coins:Math.max(a.coins|0,b.coins|0),owned:u(a.owned,b.owned),paints:u(a.paints||[0],b.paints||[0]),paint:a.paint|0};}
+async function cloudPull(){if(!CLOUD.sb||!CLOUD.user)return;const{data,error}=await CLOUD.sb.from('saves').select('data').eq('user_id',CLOUD.user.id).maybeSingle();if(error)throw error;
+ if(data&&data.data&&typeof data.data==='object'){save=mergeSaves(save,data.data);try{localStorage.setItem('quackstar-save',JSON.stringify(save));}catch(_){}refreshMenu();}}
+async function cloudPush(){if(!CLOUD.sb||!CLOUD.user)return;const{error}=await CLOUD.sb.from('saves').upsert({user_id:CLOUD.user.id,data:save,updated_at:new Date().toISOString()});if(error)throw error;CLOUD.last=Date.now();renderCloud();}
+function cloudSoon(){if(!CLOUD.user)return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>cloudPush().catch(()=>{$('cloudLine').textContent='save failed, retrying';cloudSoon();}),2000);}
+function renderCloud(){
+ const on=!!CLOUD.sb;$('cloud-btn').hidden=!on;if(!on)return;
+ $('cloudLine').textContent=CLOUD.user?(CLOUD.last?'saved '+new Date(CLOUD.last).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'signed in'):'off';
+ $('clOut').hidden=!!CLOUD.user;$('clIn').hidden=!CLOUD.user;if(CLOUD.user)$('clWho').textContent=CLOUD.user.email||'player';}
+async function cloudSignedIn(user){CLOUD.user=user;renderCloud();try{await cloudPull();await cloudPush();$('clStatus').textContent='Progress synced.';}catch(e){$('clStatus').textContent='Signed in, but syncing failed. Check your connection and press Sync now.';}}
+if(window.QS_SUPA&&window.supabase&&window.QS_SUPA.url){
+ try{CLOUD.sb=window.supabase.createClient(window.QS_SUPA.url,window.QS_SUPA.key,{auth:{persistSession:true,storageKey:'quackstar-auth',detectSessionInUrl:false}});
+  CLOUD.sb.auth.getSession().then(({data})=>{if(data&&data.session)cloudSignedIn(data.session.user);});
+  CLOUD.sb.auth.onAuthStateChange((ev,sess)=>{if(ev==='SIGNED_OUT'){CLOUD.user=null;renderCloud();}});
+ }catch(e){CLOUD.sb=null;}}
+const _store=storeSave;storeSave=function(){_store();cloudSoon();};
+$('cloud-btn').addEventListener('click',()=>{$('menu').hidden=true;$('cloud').hidden=false;$('clStatus').textContent=CLOUD.user?'Your progress saves automatically.':'Sign in with your email. We send you a 6-digit code, no password needed.';renderCloud();});
+$('clBack').addEventListener('click',()=>{$('cloud').hidden=true;$('menu').hidden=false;});
+$('clSend').addEventListener('click',async()=>{const email=$('clEmail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('clStatus').textContent='Type a valid email address first.';return;}
+ $('clSend').disabled=true;$('clStatus').textContent='Sending your code…';const{error}=await CLOUD.sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});$('clSend').disabled=false;
+ if(error){$('clStatus').textContent=/rate|seconds/i.test(error.message)?'Too many tries. Wait a minute, then send again.':'Could not send the code. Check the email and try again.';return;}
+ $('clCodeRow').hidden=false;$('clStatus').textContent='Check your email (and spam) for the 6-digit code, then type it here.';$('clCode').focus();});
+$('clVerify').addEventListener('click',async()=>{const email=$('clEmail').value.trim(),token=$('clCode').value.trim();if(!/^\d{6,8}$/.test(token)){$('clStatus').textContent='Type the code from the email.';return;}
+ $('clVerify').disabled=true;const{data,error}=await CLOUD.sb.auth.verifyOtp({email,token,type:'email'});$('clVerify').disabled=false;
+ if(error||!data||!data.user){$('clStatus').textContent='That code did not work. Check it, or send a new one.';return;}$('clCodeRow').hidden=true;$('clCode').value='';await cloudSignedIn(data.user);});
+$('clSync').addEventListener('click',async()=>{$('clStatus').textContent='Syncing…';try{await cloudPull();await cloudPush();$('clStatus').textContent='Progress synced.';}catch(e){$('clStatus').textContent='Sync failed. Check your connection and try again.';}});
+$('clOutBtn').addEventListener('click',async()=>{try{await CLOUD.sb.auth.signOut();}catch(_){}CLOUD.user=null;renderCloud();$('clStatus').textContent='Signed out. Your progress stays on this device too.';});
+renderCloud();
+
 /* ---------- menu ---------- */
 const STAGEBG=['linear-gradient(135deg,#2a0f5c,#d0218a)','linear-gradient(135deg,#ff8fb8,#58b84f)','linear-gradient(135deg,#ff8a4c,#2a66c9)'];
 STAGES.forEach((st,i)=>{const b=document.createElement('button');b.type='button';b.className='stage';b.id='st'+i;b.style.setProperty('--bg',STAGEBG[i]);b.innerHTML=`${st.name}<small>${st.sub}</small>`;b.addEventListener('click',()=>{audioInit();setStage(i);});$('stages').appendChild(b);});
-CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='ch'+i;b.addEventListener('click',()=>{audioInit();choose('duck',i);});$('chars').appendChild(b);});
+CHARS.map((c,i)=>[c,i]).sort((x,y)=>(x[0].lock?1:0)-(y[0].lock?1:0)).forEach(([c,i])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='ch'+i;b.addEventListener('click',()=>{audioInit();choose('duck',i);});$('chars').appendChild(b);});
 KARTS.forEach((k,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='kt'+i;b.addEventListener('click',()=>{audioInit();choose('kart',i);});$('karts').appendChild(b);});
 let pickTurn=0,kartTurn=0,lockNote='';
 function choose(kind,i){const item=kind==='duck'?CHARS[i]:KARTS[i];
