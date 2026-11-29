@@ -90,6 +90,18 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .rar{font:400 14px var(--display);letter-spacing:.12em;padding:2px 10px;border-radius:10px;border:2px solid var(--ink)}
 .rar.Mythic{background:conic-gradient(#ffd54f,#ff9ad5,#9be7ff,#c3a6ff,#ffd54f);color:var(--ink)}.rar.Legendary{background:linear-gradient(135deg,#fff3a8,#ffc107 50%,#b8860b);color:var(--ink)}.rar.Epic{background:#b04cff}.rar.Rare{background:#2a9df4}.rar.Common{background:#3ddc84;color:var(--ink)}
 .rname{font:400 30px var(--display);color:var(--sun)}
+.eggstage{position:relative;--tc:#fff;transition:background .4s}
+.eggstage.tier-Common{--tc:#3ddc84}.eggstage.tier-Rare{--tc:#2a9df4}.eggstage.tier-Epic{--tc:#b04cff}.eggstage.tier-Legendary{--tc:#ffc107}
+.eggstage.charge{background:radial-gradient(circle,color-mix(in srgb,var(--tc) 55%,transparent),transparent 70%)}
+.eggstage.charge .eggbig{box-shadow:0 0 30px 12px var(--tc)}
+.eggstage.tier-Rare.charge::before,.eggstage.tier-Epic.charge::before,.eggstage.tier-Legendary.charge::before{content:"";position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;
+ background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--tc) 70%,transparent) 0 8deg,transparent 8deg 24deg);mask:radial-gradient(circle,#000 20%,transparent 70%);-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);animation:spin 3s linear infinite}
+.eggstage.tier-Epic.charge::before,.eggstage.tier-Legendary.charge::before{animation-duration:1.4s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.conf{position:absolute;left:50%;top:45%;width:10px;height:10px;margin:-5px;border-radius:2px;background:var(--c);pointer-events:none;animation:fly 1.1s cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.card.jolt{animation:jolt .45s}@keyframes jolt{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(3px,-2px)}}
+@media (prefers-reduced-motion:reduce){.eggstage::before,.conf,.card.jolt{animation:none!important}}
 .pswatch{width:56px;height:20px;border-radius:8px;border:3px solid var(--ink);background:var(--c)}
 @media (prefers-reduced-motion:reduce){.eggbig.shake,.eggbig.pop,.reveal{animation:none}}
 .comm{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:10px;max-width:min(560px,92vw);pointer-events:none}
@@ -210,6 +222,7 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     <p class="coins"><span class="coin"></span><b id="eggCoins">0</b> Quack Coins</p>
     <div class="eggrow">
       <button type="button" class="egg" id="eggDuck"><span class="eggart" style="--e1:#ffd23f;--e2:#ff4f9a"></span><b>Duck Egg</b><small>150 coins · a random duck</small></button>
+      <button type="button" class="egg" id="eggWear"><span class="eggart" style="--e1:#b04cff;--e2:#ffe14d"></span><b>Outfit Egg</b><small>120 coins · a random outfit</small></button>
       <button type="button" class="egg" id="eggKart"><span class="eggart" style="--e1:#18c3b0;--e2:#ffc93c"></span><b>Kart Egg</b><small>100 coins · a kart or paint job</small></button>
     </div>
     <div id="eggStage" class="eggstage" hidden><span class="eggbig" id="eggBig"></span><div class="reveal" id="eggReveal" hidden><span class="rar" id="eggRar"></span><span class="rname" id="eggName"></span><span class="hint" id="eggNote"></span></div></div>
@@ -247,7 +260,7 @@ kbd{font:800 11px var(--body);background:var(--ink);color:var(--cream);border-ra
     <h3 class="lbl" style="margin:6px 0 0">Duck outfit</h3><div id="wsWear" class="ongrid"></div>
     <p class="hint" id="wsMsg"></p>
     <button type="button" class="btn" id="wsBack">Back to menu</button>
-    <p class="hint">Tap a part to wear it. Locked parts show their price: tap twice to buy. Body changes how the kart drives, like the matching kart. Paint is picked in the Egg Shop.</p>
+    <p class="hint">Tap a part to wear it. Locked parts show their price: tap twice to buy. Outfits come from Outfit Eggs in the Egg Shop. Body changes how the kart drives, like the matching kart. Paint is picked in the Egg Shop.</p>
   </div>
 </div>
 <div id="cine" class="cine" hidden><canvas id="cineCanvas"></canvas><div id="cineFlash" class="cineflash"></div>
@@ -1451,12 +1464,12 @@ function cineInit(){if(CINE)return CINE;const c=$('cineCanvas');let r;try{r=new 
  for(let k=0;k<jet.n;k++)jet.p[k*3+1]=-99;for(let k=0;k<splash.n;k++)splash.p[k*3+1]=-99;for(let k=0;k<spark.n;k++)spark.p[k*3+1]=-99;
  return CINE={r,sc,cam,pl,glow,ring,water,jet,splash,spark,duck:null,t:0,run:false,done:null,boomed:false};}
 function cineSize(){const c=CINE;const w=innerWidth,h=innerHeight;c.r.setSize(w,h,false);c.cam.aspect=w/h;c.cam.updateProjectionMatrix();}
-function playLegendary(ch,label,done){
+function playLegendary(ch,label,done,outfit,title){
  const c=cineInit();if(c.fail){done&&done();return;}
  $('cine').hidden=false;$('cineFlash').style.transition='none';$('cineFlash').style.opacity='0';cineSize();c.t=0;c.boomed=false;c.done=done;c.run=true;
- if(c.duck){c.sc.remove(c.duck);}const m=makeKart(ch,KARTS[0],null,null);const duck=m.duck;
+ if(c.duck){c.sc.remove(c.duck);}const m=makeKart(ch,KARTS[0],null,null,outfit||null);const duck=m.duck;
  const holder=new THREE.Group();duck.parent&&duck.parent.remove(duck);duck.position.set(0,0,0);holder.add(duck);holder.scale.setScalar(1.6);holder.position.set(0,-3,0);c.sc.add(holder);c.duck=holder;
- $('cineRar').textContent=label;$('cineRar').className='rar '+(label==='MYTHIC'?'Mythic':'Legendary');$('cineName').textContent=ch.name;$('cineTitle').classList.remove('on');
+ $('cineRar').textContent=label;$('cineRar').className='rar '+(label==='MYTHIC'?'Mythic':'Legendary');$('cineName').textContent=title||ch.name;$('cineTitle').classList.remove('on');
  [0,250,500].forEach(t=>setTimeout(()=>sfx('beep'),t));
  let last=performance.now();
  const step=now=>{if(!c.run)return;const dt=Math.min(0.05,(now-last)/1000);last=now;c.t+=dt;const t=c.t;SKIN_T.value+=dt;
@@ -1486,31 +1499,36 @@ function cineEnd(){if(!CINE||!CINE.run)return;CINE.run=false;$('cine').hidden=tr
 /* ---------- egg shop (earned coins only) ---------- */
 const EGGS={duck:{cost:150,pool:()=>CHARS.filter(c=>c.lock&&c.lock!=='collectall').map(c=>({kind:'duck',name:c.name,rar:c.skin?'Legendary':'Epic',w:c.skin?0.25:1,col:c.head||c.color}))},
  kart:{cost:100,pool:()=>[...KARTS.filter(k=>k.lock).map(k=>({kind:'kart',name:k.name,rar:'Rare',w:4})),...PAINTS.slice(1).map((p,i)=>({kind:'paint',name:p.name,rar:'Common',w:3,idx:i+1,col:p.c}))]}};
+EGGS.wear={cost:120,pool:()=>{const out=[];for(const cat in OUTFITS)for(const [id,name,cost] of OUTFITS[cat].opts){if(!cost)continue;const rar=cost<=80?'Common':cost<=140?'Rare':cost<=200?'Epic':'Legendary';out.push({kind:'wear',cat,id,name,rar,w:{Common:6,Rare:4,Epic:2,Legendary:0.6}[rar]});}return out;}};
 const REFUND={Legendary:150,Epic:75,Rare:50,Common:30};
-function hasItem(it){if(it.kind==='paint')return (save.paints||[]).includes(it.idx);const x=[...CHARS,...KARTS].find(o=>o.name===it.name);return x?isOpen(x):false;}
-function eggOdds(){return Object.entries(EGGS).map(([k,e])=>{const pool=e.pool(),tot=pool.reduce((a,b)=>a+b.w,0);return (k==='duck'?'Duck Egg: ':'Kart Egg: ')+pool.map(p=>`${p.name} ${(p.w/tot*100).toFixed(1)}%`).join(', ');}).join('. ')+'. Duplicates give coins back (Legendary 150, Epic 75, Rare 50, Common 30). Collect every regular duck to earn the Mythic Prism King.';}
+function hasItem(it){if(it.kind==='wear')return ownsWear(it.cat,it.id);if(it.kind==='paint')return (save.paints||[]).includes(it.idx);const x=[...CHARS,...KARTS].find(o=>o.name===it.name);return x?isOpen(x):false;}
+function eggOdds(){return Object.entries(EGGS).map(([k,e])=>{const pool=e.pool(),tot=pool.reduce((a,b)=>a+b.w,0);return ({duck:'Duck Egg: ',kart:'Kart Egg: ',wear:'Outfit Egg: '})[k]+pool.map(p=>`${p.name} ${(p.w/tot*100).toFixed(1)}%`).join(', ');}).join('. ')+'. Duplicates give coins back (Legendary 150, Epic 75, Rare 50, Common 30). Collect every regular duck to earn the Mythic Prism King.';}
 let hatching=false;
 function hatch(kind){
  if(hatching)return;const e=EGGS[kind];audioInit();
  if((save.coins|0)<e.cost){$('eggMsg').textContent=`You need ${e.cost-(save.coins|0)} more coins. Race to earn more.`;return;}
  const pool=e.pool(),tot=pool.reduce((a,b)=>a+b.w,0);let r=Math.random()*tot,it=pool[0];for(const p of pool){r-=p.w;if(r<=0){it=p;break;}}
  save.coins-=e.cost;const dup=hasItem(it);
- if(dup)save.coins+=REFUND[it.rar];else if(it.kind==='paint'){save.paints=[...(save.paints||[0]),it.idx];}else save.owned=[...(save.owned||[]),it.name];
+ if(dup)save.coins+=REFUND[it.rar];else if(it.kind==='wear'){save.wear=[...(save.wear||[]),it.cat+':'+it.id];}else if(it.kind==='paint'){save.paints=[...(save.paints||[0]),it.idx];}else save.owned=[...(save.owned||[]),it.name];
  storeSave();hatching=true;$('eggMsg').textContent='';
  const big=$('eggBig'),st=$('eggStage');st.hidden=false;$('eggReveal').hidden=true;big.hidden=false;big.className='eggbig';
- const src=document.querySelector(kind==='duck'?'#eggDuck .eggart':'#eggKart .eggart');big.style.cssText=src.getAttribute('style');
- requestAnimationFrame(()=>big.classList.add('shake'));[0,300,600,900,1150].forEach(t=>setTimeout(()=>sfx('beep'),t));
- setTimeout(()=>{big.classList.remove('shake');big.classList.add('pop');sfx('box');},1400);
+ const src=document.querySelector({duck:'#eggDuck .eggart',kart:'#eggKart .eggart',wear:'#eggWear .eggart'}[kind]);big.style.cssText=src.getAttribute('style');
+ const tier=it.rar,TT={Common:1100,Rare:1700,Epic:2300,Legendary:2600}[tier]||1400;st.className='eggstage tier-'+tier;
+ requestAnimationFrame(()=>big.classList.add('shake'));for(let t=0;t<TT-200;t+=tier==='Common'?300:240)setTimeout(()=>sfx('beep'),t);
+ setTimeout(()=>{st.classList.add('charge');if(tier!=='Common')sfx('ring');if(tier==='Epic'||tier==='Legendary')sfx('trick');},Math.max(300,TT-800));
+ setTimeout(()=>{big.classList.remove('shake');big.classList.add('pop');sfx('box');eggBurst(st,tier);if(tier==='Epic'||tier==='Legendary'){sfx('impact');const cd=st.closest('.card');cd.classList.remove('jolt');void cd.offsetWidth;cd.classList.add('jolt');}},TT);
  const reveal=()=>{big.hidden=true;$('eggReveal').hidden=false;const rr=$('eggRar');rr.textContent=it.rar.toUpperCase();rr.className='rar '+it.rar;$('eggName').textContent=it.name;
-  $('eggNote').textContent=dup?`Already yours, so you get ${REFUND[it.rar]} coins back.`:it.kind==='duck'?'New duck! Pick it on the main menu.':it.kind==='kart'?'New kart! Pick it on the main menu.':'New paint job! Pick it below.';
+  $('eggNote').textContent=dup?`Already yours, so you get ${REFUND[it.rar]} coins back.`:it.kind==='duck'?'New duck! Pick it on the main menu.':it.kind==='kart'?'New kart! Pick it on the main menu.':it.kind==='wear'?'New outfit! Wear it in the Workshop.':'New paint job! Pick it below.';
   const pk=CHARS.find(c=>c.lock==='collectall');let prism=false;if(pk&&!save.prismShown&&isOpen(pk)){save.prismShown=true;storeSave();prism=true;$('eggNote').textContent+=' You collected every duck: Prism King unlocked!';}
-  sfx(dup?'item':'finish');hatching=false;refreshMenu();if(prism)setTimeout(()=>playLegendary(pk,'MYTHIC'),900);};
- setTimeout(()=>{const ch=CHARS.find(c=>c.name===it.name);if(it.rar==='Legendary'&&!dup&&ch){big.hidden=true;playLegendary(ch,'LEGENDARY',reveal);}else reveal();},1800);
+  sfx(dup?'item':(it.rar==='Common'?'item':'finish'));hatching=false;refreshMenu();if(prism)setTimeout(()=>playLegendary(pk,'MYTHIC'),900);};
+ setTimeout(()=>{const ch=CHARS.find(c=>c.name===it.name);if(it.rar==='Legendary'&&!dup&&it.kind==='duck'&&ch){big.hidden=true;playLegendary(ch,'LEGENDARY',reveal);}else if(it.rar==='Legendary'&&!dup&&it.kind==='wear'){big.hidden=true;playLegendary(CHARS[pick[0]],'LEGENDARY',reveal,{[it.cat]:it.id},it.name);}else reveal();},TT+450);
  refreshMenu();
 }
+function eggBurst(st,tier){const n={Common:14,Rare:26,Epic:40,Legendary:60}[tier]||14,cols={Common:['#3ddc84','#fff7ec'],Rare:['#2a9df4','#9be7ff','#ffffff'],Epic:['#b04cff','#ff4f9a','#ffe14d'],Legendary:['#ffc107','#fff3a8','#ffffff']}[tier]||['#fff'];
+ for(let k=0;k<n;k++){const sp=document.createElement('span');sp.className='conf';const a=Math.random()*TAU,d=60+Math.random()*(tier==='Common'?70:150);sp.style.setProperty('--x',Math.cos(a)*d+'px');sp.style.setProperty('--y',Math.sin(a)*d+'px');sp.style.setProperty('--c',cols[k%cols.length]);sp.style.setProperty('--r',(Math.random()*720-360)+'deg');st.appendChild(sp);setTimeout(()=>sp.remove(),1300);}}
 function refreshShop(){
  $('eggCoins').textContent=save.coins|0;$('coinLine').textContent=(save.coins|0)+' coins';$('eggOdds').textContent=eggOdds();
- $('eggDuck').disabled=hatching;$('eggKart').disabled=hatching;
+ $('eggDuck').disabled=hatching;$('eggWear').disabled=hatching;$('eggKart').disabled=hatching;
  const pc=$('paints');if(pc.childElementCount!==PAINTS.length){pc.textContent='';PAINTS.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='pt'+i;b.addEventListener('click',()=>{if(!(save.paints||[0]).includes(i)){$('eggMsg').textContent=p.name+' is locked: hatch it from a Kart Egg.';return;}save.paint=i;storeSave();refreshMenu();if(NET.R&&!NET.inRace)NET.R.presence({pa:i}).catch(()=>{});});pc.appendChild(b);});}
  PAINTS.forEach((p,i)=>{const b=$('pt'+i),ok=i===0||(save.paints||[0]).includes(i);b.classList.toggle('locked',!ok);b.classList.toggle('on',ok&&(save.paint|0)===i);
   b.innerHTML=`<span class="pswatch" style="--c:${p.c==null?'linear-gradient(90deg,#ff4f5e,#b04cff,#2a9df4)':hex(p.c)}"></span>${ok?p.name:'???'}${ok?'':'<span class="lk">🔒 egg</span>'}`;});
@@ -1518,7 +1536,7 @@ function refreshShop(){
 $('cine').addEventListener('click',()=>{if(CINE&&CINE.t>1.8)cineEnd();});addEventListener('keydown',e=>{if(!$('cine').hidden&&CINE&&CINE.t>1.8&&(e.code==='Enter'||e.code==='Space'||e.code==='Escape'))cineEnd();});addEventListener('resize',()=>{if(CINE&&CINE.run)cineSize();});
 $('shop-btn').addEventListener('click',()=>{audioInit();$('menu').hidden=true;$('eggs').hidden=false;$('eggStage').hidden=true;$('eggMsg').textContent='';refreshMenu();});
 $('eggBack').addEventListener('click',()=>{if(hatching)return;$('eggs').hidden=true;$('menu').hidden=false;});
-$('eggDuck').addEventListener('click',()=>hatch('duck'));$('eggKart').addEventListener('click',()=>hatch('kart'));
+$('eggDuck').addEventListener('click',()=>hatch('duck'));$('eggWear').addEventListener('click',()=>hatch('wear'));$('eggKart').addEventListener('click',()=>hatch('kart'));
 
 
 /* ---------- cloud save (Supabase; website and app builds only) ---------- */
@@ -1584,13 +1602,11 @@ function refreshWorkshop(){
  const wb=$('wsWear');if(!wb.childElementCount){for(const cat in OUTFITS){const row=document.createElement('div');row.className='row';const l=document.createElement('span');l.className='lbl';l.textContent=OUTFITS[cat].label;const g=document.createElement('div');g.className='karts';
    OUTFITS[cat].opts.forEach(([id])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='wo-'+cat+'-'+id;b.addEventListener('click',()=>woPick(cat,id));g.appendChild(b);});row.append(l,g);wb.appendChild(row);}}
  const of=cleanOutfit(save.outfit);for(const cat in OUTFITS)OUTFITS[cat].opts.forEach(([id,name,cost])=>{const b=$('wo-'+cat+'-'+id),owned=ownsWear(cat,id);b.classList.toggle('on',of[cat]===id);b.classList.toggle('locked',!owned);
-  b.innerHTML=`${name}<span class="${owned?'':'lk'}">${of[cat]===id?'wearing':owned?'owned':cost+' coins'}</span>`;});
+  const rr=cost<=80?'Common':cost<=140?'Rare':cost<=200?'Epic':'Legendary';b.innerHTML=`${name}<span class="${owned?'':'lk'}">${of[cat]===id?'wearing':owned?'owned':'🔒 '+rr}</span>`;});
  if($('workshop').hidden===false)wsRefreshModel();}
 function woPick(cat,id){const opt=OUTFITS[cat].opts.find(x=>x[0]===id);if(!opt)return;
- if(!ownsWear(cat,id)){const key='wear:'+cat+':'+id;if(wsPending!==key){wsPending=key;$('wsMsg').textContent=`Tap ${opt[1]} again to buy it for ${opt[2]} coins.`;return;}
-  if((save.coins|0)<opt[2]){$('wsMsg').textContent=`You need ${opt[2]-(save.coins|0)} more coins. Race to earn more.`;wsPending='';return;}
-  save.coins-=opt[2];save.wear=[...(save.wear||[]),cat+':'+id];sfx('box');$('wsMsg').textContent=`Bought ${opt[1]}!`;}
- else $('wsMsg').textContent='';wsPending='';save.outfit={...cleanOutfit(save.outfit),[cat]:id};storeSave();refreshMenu();
+ if(!ownsWear(cat,id)){$('wsMsg').textContent=`${opt[1]} comes from Outfit Eggs in the Egg Shop.`;return;}
+ $('wsMsg').textContent='';wsPending='';save.outfit={...cleanOutfit(save.outfit),[cat]:id};storeSave();refreshMenu();
  if(NET.R&&!NET.inRace)NET.R.presence({of:cleanOutfit(save.outfit)}).catch(()=>{});}
 function wsPick(cat,id){const opt=PARTS[cat].opts.find(x=>x[0]===id);if(!opt)return;
  if(!ownsPart(cat,id)){const key=cat+':'+id;if(wsPending!==key){wsPending=key;$('wsMsg').textContent=`Tap ${opt[1]} again to buy it for ${opt[2]} coins.`;return;}
