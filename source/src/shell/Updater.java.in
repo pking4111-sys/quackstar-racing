@@ -1,0 +1,60 @@
+package com.ringbreakers.watch;
+
+import android.content.Context;
+import android.net.*;
+import java.io.*;
+import java.net.*;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Looks for a newer game on the internet and keeps it once it has arrived whole. */
+final class Updater implements Runnable {
+  static final int APP=1; // goes up only when a game needs something new from the app itself
+  /** Places to look, best first: a repository of its own, or a branch called ringbreakers in one of the others. Each holds latest.txt, which names the newest game. */
+  private static final String HUB="https://raw.githubusercontent.com/pking4111-sys/";
+  static String[] FROM={HUB+"ringbreakers/HEAD/watch/",HUB+"quackstar-racing/ringbreakers/watch/",HUB+"daddy-pixels/ringbreakers/watch/"};
+  interface Post { void arrived(int version,boolean asked); }
+  private final Context c; private final Shelf shelf; private final Post post; private volatile boolean busy,asked; private long tried; volatile int state;
+
+  Updater(Context c,Shelf s,Post p){this.c=c;shelf=s;post=p;}
+  /** Looks now if someone asked, otherwise at most every quarter of an hour. */
+  void check(boolean ask){
+    final long n=System.currentTimeMillis();asked|=ask;if(busy||!ask&&n-tried<14*60000L&&n>tried)return;tried=n;busy=true;state=Host.CHECKING;final Thread t=new Thread(this,"updates");t.setPriority(Thread.MIN_PRIORITY);t.start();
+  }
+  @Override public void run(){
+    int r;try{r=look(null);}catch(Exception e){r=Host.OFFLINE;}
+    // the watch often keeps Wi-Fi off, so ask for it, but not too often
+    final long n=System.currentTimeMillis();if(r==Host.OFFLINE&&(asked||Math.abs(n-shelf.p.getLong("wifi",0))>60*60000L)){shelf.p.edit().putLong("wifi",n).commit();r=overWifi();}
+    final boolean a=asked;asked=false;state=r;busy=false;if(r==Host.READY)post.arrived(shelf.newest(),a);
+  }
+  private int overWifi(){
+    final ConnectivityManager m=(ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);if(m==null)return Host.OFFLINE;final BlockingQueue<Network> got=new LinkedBlockingQueue<Network>();
+    final ConnectivityManager.NetworkCallback cb=new ConnectivityManager.NetworkCallback(){@Override public void onAvailable(Network n){got.offer(n);}};
+    try{
+      m.requestNetwork(new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),cb);
+      try{final Network w=got.poll(25,TimeUnit.SECONDS);return w==null?Host.OFFLINE:look(w);}finally{m.unregisterNetworkCallback(cb);}
+    }catch(Exception e){return Host.OFFLINE;}
+  }
+  private int look(Network w)throws IOException{
+    for(String base:FROM){
+      final byte[] b=get(base+"latest.txt?"+System.currentTimeMillis()/60000,w,20000);if(b==null)continue;
+      final HashMap<String,String> m=new HashMap<String,String>();for(String l:new String(b,"UTF-8").split("\r?\n")){final int i=l.indexOf('=');if(i>0)m.put(l.substring(0,i).trim(),l.substring(i+1).trim());}
+      final int v,need;try{v=Integer.parseInt(m.get("version"));need=m.containsKey("app")?Integer.parseInt(m.get("app")):1;}catch(NumberFormatException e){return Host.BROKEN;}
+      if(v<=shelf.newest())return Host.FRESH;if(need>APP)return Host.NEEDS_PC;state=Host.GETTING;final String f=m.get("file"),sum=m.get("sha256");if(f==null||sum==null||f.contains("/"))return Host.BROKEN;
+      final byte[] jar=get(base+f,w,8000000);if(jar==null||!sum.equalsIgnoreCase(sha(jar)))return Host.BROKEN;final String notes=m.get("notes");return shelf.put(v,jar,notes==null?"":notes)?Host.READY:Host.BROKEN;
+    }
+    return Host.FRESH;
+  }
+  /** The file at an address; null when there is none. */
+  private static byte[] get(String u,Network w,int most)throws IOException{
+    final URL a=new URL(u);final HttpURLConnection h=(HttpURLConnection)(w==null?a.openConnection():w.openConnection(a));
+    try{
+      h.setConnectTimeout(9000);h.setReadTimeout(15000);h.setUseCaches(false);h.setRequestProperty("Cache-Control","no-cache");final int k=h.getResponseCode();if(k==404||k==410)return null;if(k!=200)throw new IOException("answer "+k);
+      final byte[] b=Shelf.all(h.getInputStream());if(b.length>most)throw new IOException("too big");return b;
+    }finally{h.disconnect();}
+  }
+  static String sha(byte[] b){
+    try{final StringBuilder s=new StringBuilder();for(byte x:MessageDigest.getInstance("SHA-256").digest(b)){s.append(Character.forDigit(x>>4&15,16)).append(Character.forDigit(x&15,16));}return s.toString();}catch(java.security.NoSuchAlgorithmException e){return "";}
+  }
+}

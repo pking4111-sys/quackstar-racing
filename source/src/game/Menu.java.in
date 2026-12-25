@@ -1,0 +1,381 @@
+package com.ringbreakers.game;
+
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReferenceArray;
+import static com.ringbreakers.game.Data.*;
+
+/** The menus. A page is laid out afresh every frame, one row after another, so nothing can go stale. */
+abstract class Menu extends Crystal {
+  static final int HUB=1,TEAM=2,HERO=3,SUMMON=4,RES=5,DUO=6,RUSH=7,GEAR=8,MIS=9,GIFT=10,STAGES=11,SET=12,AWAY=13,ASK=14,NEWS=15,WIPE=16,EVENTS=17,FUS=18;
+  private static final int[][] HUE={null,{0xff4a2340,0xff3d1c35},{0xff8c2c22,0xff7a241c},null,{0xff4e2b88,0xff43247a},{0xff4e2b88,0xff43247a},{0xff8a2a60,0xff782253},{0xff7a1230,0xff690e28},{0xff2c4e7a,0xff24436c},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff17655f,0xff115752},{0xff403652,0xff372e48},{0xff7a1230,0xff690e28},{0xff6a2a8a,0xff5c2478}};
+  private static final int[] RING={TEAM,STAGES,GEAR,MIS,SET,GIFT,EVENTS,SUMMON},RINGC={0xffe23b22,0xfff08a24,0xff3f7fd0,0xff1fa79c,0xff7c6f92,0xffe0529a,0xffb3163f,0xff8a4be0},RINGI={I_TEAM,I_FLAG,I_GEAR,I_MIS,I_COG,I_GIFT,I_SKULL,I_STAR};
+  private static final String[] RINGN={"Team","Stages","Gear","Missions","Settings","Gift","Events","Summon"};
+  static final int PLUM=0xff4f3a69,GREY=0xff5a4768,DUSK=0xff6d5580,DARK=0xff2a1200,COIN=GOLD,GEM=0xffff8ad0,MEDAL=0xffffa653,SCRL=0xfff6e5bd,SOFT=0xffd9cbe0;
+
+  // what a press does
+  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_SAVER=23,DO_LAMP=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32;
+  /** Stand-ins for a colour: the frames of Cosmic fighters and fusions run through several. */
+  static final int RAINBOW=1,TWOTONE=2; private static Pen.Grad rainbow,twotone;
+  /** The medal of each boss is an icon of its own colour. */
+  private static int coin(int boss){return I_MEDAL+100*(1+WORLDS[boss].type);}
+  private static final class Hit { float x0,y0,x1,y1; int what,a; }
+
+  int pg,arg,lf; float pgT; Got[] got; int awayMin; double awayCoins; int awayGems,awayMed,awayBoss; String asked="",askWho="",newsText="";
+  private float scroll,high,vel,want; private boolean drag,held; private float sx,sy,lx,ly; private long t0; private final float[] vy=new float[4]; private final long[] vt=new long[4]; private int vi;
+  private final Hit[] hits=new Hit[64]; private int nh,what,whatA; // what the finger is on
+  private int[] mine=new int[0]; private float stale;
+
+  // the page being laid out
+  private float cy,K,X0,Y0; private int nr; private boolean flat;
+  private Pen.Img paper; private int paperKey; private Pen.Grad fadeTop,fadeLow;
+  private final AtomicReferenceArray<Pen.Img> art=new AtomicReferenceArray<Pen.Img>(N*5+15); // portraits, then bosses, then views
+  private final HashMap<String,String[]> folds=new HashMap<String,String[]>();
+  Actor la; private int laId=-1; private float lb; private final ArrayList<float[]> lr=new ArrayList<float[]>();
+
+  abstract void act(int what,int a);
+  abstract boolean back();
+  abstract void drawArena(float dt);
+  /** Lines about this build for the bottom of the settings page. */
+  abstract String about();
+  abstract String checking();
+  boolean buzzOn=true,saver; int lamp=1;
+  static final String[] LAMP={"1 min","5 min","Always"};
+
+  /* ---------- opening and closing ---------- */
+  void show(int p,int a){
+    if(p==HERO&&(pg!=HERO||arg!=a)){lf=maxForm(a);live(a,lf);}if(p==SUMMON&&pg!=SUMMON)laId=-1;
+    if(pg!=p||p==HERO&&arg!=a||p==RES){scroll=vel=want=0;pgT=0;}pg=p;arg=a;held=down=false;refresh();
+  }
+  void shut(){pg=0;la=null;laId=-1;held=down=false;}
+  void live(int id,int f){la=new Actor(look(id,f),0,1,1);laId=id;lf=f;lb=0;}
+  void poke(int q){if(la!=null){pose(la,q,.08);lb=.5;}}
+  void glee(int q){lr.add(new float[]{0});poke(q);}
+  void refresh(){
+    int k=0;final Integer[] o=new Integer[N];for(int i=0;i<N;i++)if(own[i]!=null)o[k++]=i;Arrays.sort(o,0,k,new Comparator<Integer>(){public int compare(Integer a,Integer b){return Double.compare(power(b),power(a));}});
+    mine=new int[k];for(int i=0;i<k;i++)mine[i]=o[i];stale=.5;
+  }
+  int beside(int id,int d){for(int i=0;i<mine.length;i++)if(mine[i]==id)return mine[(i+d+mine.length)%mine.length];return id;}
+
+  /* ---------- fingers ---------- */
+  void press(float x,float y,long t){
+    sx=lx=x;sy=ly=y;t0=t;drag=false;held=true;vel=want=0;vi=0;vy[0]=y;vt[0]=t;what=0;for(int i=nh-1;i>=0;i--){final Hit h=hits[i];if(x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1){what=h.what;whatA=h.a;break;}}
+  }
+  void slide(float x,float y,long t){
+    if(!held)return;if(!drag&&Math.hypot(x-sx,y-sy)>16){drag=true;what=0;ly=y;}if(drag&&Math.abs(y-sy)>=Math.abs(x-sx)*.6)scroll-=y-ly;lx=x;ly=y;vi=(vi+1)%4;vy[vi]=y;vt[vi]=t;
+  }
+  /** Lets go; true when a button was pressed. */
+  boolean lift(float x,float y,long t){
+    if(!held)return false;held=false;if(drag){
+      if(x-sx>80&&Math.abs(y-sy)<70&&t-t0<600){back();return true;}
+      int o=vi;for(int i=1;i<4;i++){final int j=(vi+4-i)%4;if(vt[j]<=vt[vi]&&vt[vi]-vt[j]<100&&vt[j]>0)o=j;}final long d=vt[vi]-vt[o];if(d>0&&t-vt[vi]<60)vel=cl((vy[o]-vy[vi])*1000f/d,-2600,2600);return false;}
+    if(what==0)return false;final int w=what;what=0;act(w,whatA);return true;
+  }
+  void drop(){held=drag=false;what=0;}
+  void spin(float clicks){want+=clicks*92;vel=0;}
+  boolean moving(){return held||drag||Math.abs(vel)>4||Math.abs(want)>.5||pgT<.6;}
+
+  void menuTick(float dt){
+    pgT+=dt;if((stale-=dt)<0)refresh();
+    if(!held){scroll+=vel*dt;vel*=(float)Math.exp(-dt*3.4);if(Math.abs(want)>.3){final float s=want*Math.min(1,dt*17);scroll+=s;want-=s;}
+      if(scroll<0){scroll-=scroll*Math.min(1,dt*15);vel*=.8;want=Math.max(0,want);}else if(scroll>high){scroll+=(high-scroll)*Math.min(1,dt*15);vel*=.8;want=Math.min(0,want);}}
+    else scroll=cl(scroll,-60,high+60);
+    if(pg==SUMMON){final int c=legend((int)(T/3.2));if(la==null||laId!=c){live(c,0);la.fl=.16;poke(POWER);}}
+    if(la!=null){if(lb>0&&(lb-=dt)<=0)pose(la,IDLE,.16);stepA(la,dt);}for(int i=lr.size()-1;i>=0;i--)if((lr.get(i)[0]+=dt)>.6)lr.remove(i);
+  }
+  /** The fighters on show at the crystal: the rarest first. */
+  private static int legend(int k){int c=0;for(Fighter f:FIGHTERS)if(f.rare>1&&f.rare<FUSED)c++;k=k*7%c;for(int r=COSMIC;r>1;r--)for(int i=0;i<N;i++)if(FIGHTERS[i].rare==r&&k--==0)return i;return 0;}
+
+  /* ---------- pictures that are painted once ---------- */
+  /** f 0 to 3 are the forms, 4 is the outline of someone not met yet. */
+  Pen.Img tile(int id,int f){return art(id*5+f);}
+  private Pen.Img art(int k){final Pen.Img g=art.get(k);return g!=null?g:paint(k);}
+  private synchronized Pen.Img paint(int k){
+    if(art.get(k)!=null)return art.get(k);final Pen.Img g;
+    if(k<N*5){final int id=k/5,f=k%5;final Pen c=sheet(136,true);card(c,id,f==4);bust(c,look(id,f==4?0:f),f==4?0xff150b1a:0);g=c.img();}
+    else if(k<N*5+5){final int t=WORLDS[k-N*5].top;final Pen c=sheet(136,true);c.fill=t;c.fillRect(0,0,208,208);beams(c,shade(t,-.28));bust(c,WORLDS[k-N*5].form[0],0);g=c.img();}
+    else if(k<N*5+10){final Pen c=sheet(272,false);c.translate(208,0);bust(c,WORLDS[k-N*5-5].form[0],0);g=c.img();}
+    else{final Pen c=Pen.off(344,112);c.begin();c.roundPath(0,0,344,112,24);c.clip();for(Pen.Img b:bg(k-N*5-10))c.image(b,208,150,344,112,0,0,344,112);c.shader=Pen.grad(0,0,0x301a0f18,0,112,0xc01a0f18);c.fillRect(0,0,344,112);g=c.img();}
+    art.set(k,g);return g;
+  }
+  private static Pen sheet(int w,boolean round){final Pen c=Pen.off(w,136);if(round){c.begin();c.roundPath(0,0,136,136,30);c.clip();}c.scale(136/208f,136/208f);return c;}
+  /** A boss, on its world's colour or, with clear, on nothing. */
+  Pen.Img boss(int i,boolean clear){return art(N*5+i+(clear?5:0));}
+  /** A strip of a world, for the stages page. */
+  Pen.Img view(int i){return art(N*5+10+i);}
+  private void paper(){
+    final int[] h=pg==HERO?new int[]{shade(TCOL[FIGHTERS[arg].type],-.62),shade(TCOL[FIGHTERS[arg].type],-.69)}:HUE[pg];
+    if(paper==null||paperKey!=h[0]){
+      paperKey=h[0];final Pen c=Pen.off(480,480);c.fill=h[0];c.fillRect(0,0,480,480);c.fill=h[1];c.begin();for(int i=0;i<18;i++){final float a=(5+i*20-90)*PI/180;c.moveTo(240,230);c.lineTo(240+cos(a)*400,230+sin(a)*400);c.lineTo(240+cos(a+PI/18)*400,230+sin(a+PI/18)*400);c.close();}c.fill();
+      c.shader=Pen.radial(240,230,346,new int[]{0x001a0f18,0x001a0f18,INK,INK},new float[]{0,.36,.73,1});c.fillRect(0,0,480,480);paper=c.img();
+    }
+    X.image(paper,0,0,480,480);
+  }
+
+  /* ---------- the parts of a page ---------- */
+  /** Starts a row h tall; false means it is off the screen and needs no drawing. Ends with X.restore(). */
+  private boolean row(float h,float gap){
+    final float m=cy-scroll+h/2;final int n=nr++;cy+=h+gap;if(m+h/2<-12||m-h/2>492)return false;
+    final float d=Math.abs(m/240-1),q=cl((pgT-Math.min(n,7)*.026)/.26,0,1);K=flat||h>190?1:d<.52?1:Math.max(.6,Math.round((1-(d-.52)*.66)*50)/50f);X0=240;Y0=m+(1-ease(OUT3,q))*44;X.save();X.translate(X0,Y0);X.scale(K,K);return true;
+  }
+  /** Makes part of the current row pressable; true while a finger is on it. */
+  private boolean hit(float x,float y,float w,float h,int k,int a){
+    if(nh<hits.length){Hit q=hits[nh];if(q==null)q=hits[nh]=new Hit();nh++;q.x0=X0+x*K;q.y0=Y0+y*K;q.x1=X0+(x+w)*K;q.y1=Y0+(y+h)*K;q.what=k;q.a=a;}
+    return held&&what==k&&whatA==a;
+  }
+  private void sink(boolean in,float x,float y){X.save();X.translate(x,y);if(in)X.scale(.95,.95);}
+  private void say(String s,float x,float y,int font,float z,int c,boolean mid){X.font(font,z);X.center=mid;X.fill=c;X.text(s,x,y);}
+  /** Text that shrinks to fit w. */
+  private float fit(String s,int font,float z,float w){X.font(font,z);final float q=X.measure(s);return q>w?z*w/q:z;}
+  private String[] fold(String s,int font,float z,float w){
+    final String k=s+"|"+font+(int)z+"|"+(int)w;String[] r=folds.get(k);if(r!=null)return r;if(folds.size()>160)folds.clear();
+    final ArrayList<String> l=new ArrayList<String>();X.font(font,z);for(String part:s.split("\n")){String c="";for(String word:part.split(" ")){while(X.measure(word)>w&&word.length()>4){int m=word.length()-1;while(m>3&&X.measure(word.substring(0,m))>w)m--;if(c.length()>0){l.add(c);c="";}l.add(word.substring(0,m));word=word.substring(m);}final String t=c.length()==0?word:c+" "+word;if(c.length()>0&&X.measure(t)>w){l.add(c);c=word;}else c=t;}l.add(c);}
+    r=l.toArray(new String[0]);folds.put(k,r);return r;
+  }
+  private void title(int ic,String s){
+    if(!row(58,8))return;X.font(0,49);final float w=X.measure(s),g=ic>=0?50:0;if(ic>=0)icon(ic,-(w+g)/2+20,2,43,CRM);txt(s,g/2,0,49,CRM,false);X.restore();
+  }
+  private void head(String s){cy+=10;if(row(46,4)){txt(s,0,0,38,CRM,false);X.restore();}}
+  private void para(String s,int c){for(String l:fold(s,1,26,336))if(row(32,0)){lab(l,0,0,26,c);X.restore();}cy+=10;}
+  /** A wide button. ci and cost are a price on the right; off means it can't be used now. */
+  private void button(String t,String sub,int ic,int col,int ci,String cost,boolean on,int k,int a){
+    final float h=sub!=null?88:80;if(!row(h,12))return;button(-172,-h/2,344,h,t,sub,ic,col,ci,cost,on,k,a);X.restore();
+  }
+  private void button(float x,float y,float w,float h,String t,String sub,int ic,int col,int ci,String cost,boolean on,int k,int a){
+    final boolean in=on&&hit(x,y-4,w,h+8,k,a);final int tc=!on?0xffa596ad:lum(col)>150?DARK:CRM;if(!on)col=mix(col,0xff33253a,.68);sink(in,x+w/2,y+h/2);plate(-w/2,-h/2,w,h,27,col);
+    float l=-w/2+(ic>=0?70:26),r=w/2-22;if(ic>=0)icon(ic,-w/2+42,-3,42,on?tc==DARK?CRM:CRM:0xffa596ad);
+    if(cost!=null){X.font(1,29);final float q=X.measure(cost);say(cost,r-q,-2,1,29,tc,false);icon(ci%100,r-q-20,-3,33,on?ci==I_COIN&&col==GOLD?0xfffff4b8:tint(ci):mix(tint(ci),0xff33253a,.5));r-=q+44;}
+    final boolean mid=ic<0&&cost==null;final float cx=mid?0:l,z=fit(t,1,31,r-l);if(sub==null)say(t,cx,-3,1,z,tc,mid);else{say(t,cx,-17,1,z,tc,mid);say(sub,cx,16,2,fit(sub,2,25,r-l),on?mix(tc,col,.12):tc,mid);}X.restore();
+  }
+  /** A square button for two or three in a line: words on top, price or note below. */
+  private void half(float x,float w,float h,String t,int ci,String note,int col,boolean on,int k,int a){
+    final boolean in=on&&hit(x-w/2-4,-h/2-4,w+8,h+8,k,a);final int tc=!on?0xffa596ad:lum(col)>150?DARK:CRM;if(!on)col=mix(col,0xff33253a,.68);sink(in,x,0);plate(-w/2,-h/2,w,h,25,col);
+    if(note==null)say(t,0,-3,1,fit(t,1,31,w-18),tc,true);
+    else{say(t,0,-21,1,fit(t,1,30,w-20),tc,true);if(ci<0)say(note,0,14,2,fit(note,2,26,w-20),tc,true);else{X.font(1,29);final float q=X.measure(note);icon(ci%100,-q/2,13,32,on?ci==I_COIN&&col==GOLD?0xfffff4b8:tint(ci):mix(tint(ci),0xff33253a,.5));say(note,-q/2+20,14,1,29,tc,false);}}X.restore();
+  }
+  private static int lum(int c){return c==RAINBOW||c==TWOTONE?200:((c>>16&255)*3+(c>>8&255)*6+(c&255))/10;}
+  private static int tint(int i){return i>=100?TCOL[i/100-1]:i==I_COIN?COIN:i==I_GEM?GEM:i==I_MEDAL?MEDAL:i==I_SCRL?SCRL:i==I_SWORD?0xffd5e6ff:i==I_HEART?0xffff8080:CRM;}
+  private void panel(float h){X.fill=0xd91a0f18;X.round(-172,-h/2,344,h,26);}
+  private void bar(float x,float y,float w,float f){X.fill=INK;X.round(x-3,y-3,w+6,22,11);X.fill=0xff574566;X.round(x,y,w,16,8);if(f>.03){X.fill=0xffffbe2e;X.round(x,y,Math.max(16,w*Math.min(1,f)),16,8);X.fill=0xffffe88a;X.round(x+5,y+2.5,Math.max(6,w*Math.min(1,f)-10),5,2.5);}}
+  /** The colour of a rarity's frames and labels. */
+  static int rim(int rare){return rare==COSMIC?RAINBOW:rare==FUSED?TWOTONE:RCOL[rare];}
+  private void paintWith(int c){
+    if(c==RAINBOW){if(rainbow==null)rainbow=Pen.band(110,0xffff9ad8,0xffffd98a,0xff9affc0,0xff8ad0ff,0xffcda0ff);X.shader=rainbow;}else if(c==TWOTONE){if(twotone==null)twotone=Pen.band(90,0xffffb06a,0xffff9ad8,0xff8ad8ff);X.shader=twotone;}else X.fill=c;
+  }
+  private void pips(float x,float y,int n,int m,float r){for(int i=0;i<m;i++)ball(X,x+i*(r*2+5),y,r,i<n?GOLD:0xff574566,0);}
+
+  // chips gather until tags() lays them out in centred lines
+  private final ArrayList<Object[]> chips=new ArrayList<Object[]>();
+  private void tag(int ic,String s,int col){chips.add(new Object[]{ic,s,col});}
+  private void tags(){
+    int i=0;while(i<chips.size()){
+      float w=-8;int j=i;X.font(1,25);while(j<chips.size()){final Object[] c=chips.get(j);final float q=X.measure((String)c[1])+((Integer)c[0]>=0?54:28)+8;if(j>i&&w+q>358)break;w+=q;j++;}
+      if(row(40,7)){float x=-w/2;for(int k=i;k<j;k++){final Object[] c=chips.get(k);final int ic=(Integer)c[0],col=(Integer)c[2],tc=lum(col)>120?INK:CRM;X.font(1,25);final float q=X.measure((String)c[1])+(ic>=0?54:28);X.fill=INK;X.round(x-3,-22,q+6,44,22);paintWith(col);X.round(x,-19,q,38,19);X.shader=null;if(ic>=0)icon(ic%100,x+22,0,29,tc==INK&&ic<5?CRM:tint(ic));say((String)c[1],x+(ic>=0?40:14),-1,1,25,tc,false);x+=q+8;}X.restore();}
+      i=j;}
+    chips.clear();cy+=4;
+  }
+  /** A framed portrait. rc is the frame colour; rank and level show for fighters the player has. */
+  private void frame(Pen.Img g,float x,float y,float z,int rc){X.fill=INK;X.round(x-z/2-7,y-z/2-7,z+14,z+14,z*.26+5);paintWith(rc);X.round(x-z/2-4,y-z/2-4,z+8,z+8,z*.25+2);X.shader=null;X.image(g,x-z/2,y-z/2,z,z);}
+  private void port(int id,int f,float x,float y,float z,int rc){
+    final Own o=own[id];frame(tile(id,o==null?4:f),x,y,z,rc!=0?rc:o==null?DUSK:RKC[o.aw]);final int t=FIGHTERS[id].type;
+    if(o!=null&&rc==0){X.fill=0xc81a0f18;X.round(x-z/2+4,y+z/2-28,z-8,25,11);say("Lv "+o.lv+(o.z>0?" Z"+o.z:""),x-z/2+11,y+z/2-16,1,20,CRM,false);
+      X.font(0,24);final float w=X.measure(RANK[o.aw])+16;X.fill=INK;X.round(x-z/2-12,y-z/2-15,w+6,31,11);X.fill=RKC[o.aw];X.round(x-z/2-9,y-z/2-12,w,25,9);say(RANK[o.aw],x-z/2-9+w/2,y-z/2,0,24,INK,true);}
+    ball(X,x+z/2-3,y+z/2-4,18,INK,0);ball(X,x+z/2-3,y+z/2-4,14.5,TCOL[t],0);icon(t,x+z/2-3,y+z/2-4,21,CRM);
+  }
+  private void name(String s,float x,float y,float w){X.save();X.translate(x,y);lab(s,0,0,fit(s,1,25,w),CRM);X.restore();}
+
+  /* ---------- the frame around every page ---------- */
+  void drawMenu(float dt){
+    nh=0;paper();if(pg==HUB){hub(dt);return;}
+    nr=0;flat=false;cy=pg==HERO||pg==SUMMON?46:pg==GIFT||pg==AWAY&&awayMed==0||pg==ASK||pg==NEWS||pg==WIPE?88:72;final float c0=cy;
+    switch(pg){case TEAM:team();break;case HERO:hero();break;case SUMMON:summon();break;case RES:results();break;case DUO:duos();break;case RUSH:rush();break;case GEAR:gears();break;case MIS:missions();break;case GIFT:gift();break;case STAGES:stages();break;case SET:settings();break;case AWAY:welcome();break;case ASK:ask();break;case NEWS:whatsNew();break;case WIPE:wipe();break;case EVENTS:events();break;case FUS:fusions();break;default:}
+    final float total=cy-c0;high=total<330?0:Math.max(0,cy+92-480);
+    if(fadeTop==null){fadeTop=Pen.grad(0,62,INK,0,106,0x001a0f18);fadeLow=Pen.grad(0,384,0x001a0f18,0,440,INK);}
+    X.shader=fadeTop;X.alpha=cl(scroll/26,0,1);X.fillRect(0,0,480,106);X.alpha=1;X.shader=fadeLow;X.fillRect(0,384,480,96);X.shader=null;purse();
+    if(high>0){X.roundCap=true;X.line=0xb01a0f18;X.width=12;X.sweep(240,240,227,-.31,.31);final float s=cl(480/(high+480),.16,1)*.62,a=-.31+(.62-s)*cl(scroll/high,0,1);X.line=CRM;X.width=6;X.sweep(240,240,227,a,a+s);X.roundCap=false;}
+    K=1;X0=240;Y0=446;final boolean in=hit(-62,-34,124,70,DO_BACK,0);X.save();X.translate(240,444);if(in)X.scale(.9,.9);ball(X,0,0,28,INK,0);ball(X,0,0,24.5,0xff3a2a50,0);ball(X,0,-2,22.5,0xff55406f,0);icon(I_BACK,-1,-1,28,CRM);X.restore();
+  }
+  private void purse(){
+    final int[] ic={I_COIN,I_GEM,I_MEDAL,I_SCRL};final String[] v={fmt(Math.floor(coins)),fmt(gems),fmt(med),fmt(scr)};X.font(1,22);final float[] w=new float[4];float sum=0;for(int i=0;i<4;i++){w[i]=(X.measure(v[i])+26)/216;sum+=w[i];}final float gap=.06;float a=-(sum+gap*3)/2;
+    for(int i=0;i<4;i++){X.save();X.translate(240,240);X.rotate(a+w[i]/2);final float x=-w[i]*108;icon(ic[i],x+11,-215,23,tint(ic[i]));X.font(1,22);X.center=false;X.line=INK;X.width=5;X.outline(v[i],x+26,-214);X.fill=CRM;X.text(v[i],x+26,-214);X.restore();a+=w[i]+gap;}
+  }
+  boolean mark(int p){
+    if(p==TEAM){for(int i=0;i<N;i++)if(canAwaken(i)||canZenith(i))return true;return fusable();}if(p==SUMMON)return gems>=50;if(p==GIFT)return day!=today();if(p==MIS){for(int i=0;i<COUNTS;i++)if(done(i))return true;}return false;
+  }
+  private boolean fusable(){for(int i=0;i<FUSES.length;i++)if(canFuse(i))return true;return false;}
+  @Override boolean news(){return mark(TEAM)||mark(SUMMON)||mark(GIFT)||mark(MIS);}
+
+  /* ---------- pages ---------- */
+  private void hub(float dt){
+    K=1;
+    for(int k=0;k<8;k++){
+      final float a=(k-2)*PI/4,x=240+cos(a)*169,y=236+sin(a)*169,q=ease(BACK,cl((pgT-k*.022)/.3,0,1));if(q<=0)continue;X0=x;Y0=y;final boolean in=hit(-56,-50,112,106,DO_PAGE,RING[k]);X.save();X.translate(x,y);final float z=q*(in?.9:1);X.scale(z,z);
+      ball(X,0,-10,40,INK,0);ball(X,0,-10,36,mix(RINGC[k],INK,.32),0);ball(X,0,-13,33.5,RINGC[k],0);X.alpha=.4;X.fill=WHITE;X.round(-16,-42,32,5,2.5);X.alpha=1;icon(RINGI[k],0,-12,43,CRM);if(mark(RING[k]))dot(28,-38);lab(RINGN[k],0,39,24,CRM);X.restore();
+    }
+    // the fight goes on in the middle
+    X0=Y0=240;final boolean in=hit(-104,-104,208,212,DO_CLOSE,0);final float q=ease(BACK,cl(pgT/.3,0,1))*(in?.96:1);X.save();X.translate(240,240);X.scale(q,q);ball(X,0,0,102,INK,0);ball(X,0,0,98.5,GOLD,0);ball(X,0,0,94,INK,0);
+    X.save();X.begin();X.arc(0,0,92,0,7);X.clip();X.scale(184/252f,184/252f);X.translate(-240,-210);drawArena(dt);X.restore();
+    plate(-54,56,108,44,22,GOLD);say("Fight",0,75,0,32,DARK,true);X.restore();
+  }
+
+  private void team(){
+    title(I_TEAM,"Team");
+    if(row(202,4)){for(int k=0;k<3;k++){final int id=team[k];final float x=k==0?0:k==1?-120:120,z=k==0?118:94,y=k==0?-2:14;final boolean in=hit(x-z/2-8,-101,z+16,202,DO_HERO,id);X.save();X.translate(x,0);if(in)X.scale(.95,.95);if(k==0)icon(I_CROWN,0,y-z/2-19,40,GOLD);port(id,maxForm(id),0,y,z,0);name(FIGHTERS[id].name,0,y+z/2+25,114);X.restore();}X.restore();}
+    double p=0;for(int id:team)p+=power(id);final int t=FIGHTERS[team[0]].type;tag(I_SWORD,"Power "+fmt(p),PLUM);tag(t,TYPE[t]+" +15%",TCOL[t]);tag(mixed()?I_CHECK:-1,"3 types +10%",mixed()?PLUM:0xff3a2c44);tags();
+    final Object[] pr=pair();button("Team-up supers",pr!=null?pr[2]+" is active":"No pair active yet",I_DUO,0xffe0529a,-1,null,true,DO_PAGE,DUO);
+    int made=0;for(int[] q:FUSES)if(own[q[2]]!=null)made++;final float at=cy;button("Fusion",fusable()?"A pair is ready":made+" of "+FUSES.length+" discovered",I_SWAP,0xff8a4be0,-1,null,true,DO_PAGE,FUS);if(fusable()&&at-scroll>-60&&at-scroll<480){X.save();X.translate(240,at-scroll+44);dot(166*K,-40*K);X.restore();}
+    head("Links");int on=0;for(int i=0;i<LINK.length;i++)if(sharers(i)>1)shared[on++]=i;if(on==0)para("None shared. Teammates with the same link make each other stronger.",SOFT);else links(shared,on,true);
+    head("Fighters "+mine.length+" of "+N);final int[] all=new int[N];int k=0;for(int i:mine)all[k++]=i;for(int r=COSMIC;r>=0;r--)for(int i=0;i<N;i++)if(own[i]==null&&FIGHTERS[i].rare==r)all[k++]=i;
+    for(int i=0;i<k;i+=3)if(row(142,8)){for(int j=0;j<3&&i+j<k;j++){final int id=all[i+j];final float x=(j-1)*118;final boolean in=own[id]!=null&&hit(x-58,-71,116,142,DO_HERO,id);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(id,maxForm(id),0,-14,94,0);if(canAwaken(id)||canZenith(id))dot(44,-60);name(FIGHTERS[id].name,0,55,112);X.restore();}X.restore();}
+  }
+
+  private final int[] shared=new int[LINK.length];
+  private static String linkText(int k,int times){final float v=LINKV[k]*times;return (v>0?"+":"")+(v==Math.round(v)?""+Math.round(v):""+Math.round(v*10)/10f)+LINKU[k]+" "+LINKT[k];}
+  /** Link skills, one line each. A tick marks the ones that two or more teammates share. */
+  private void links(int[] k,int m,boolean total){
+    final float h=18+m*60;if(!row(h,10))return;panel(h);
+    for(int i=0;i<m;i++){final int c=sharers(k[i]);final boolean on=c>1;final float y=-h/2+39+i*60;say(LINK[k[i]],-152,y-13,1,27,on?CRM:0xffa596ad,false);say(linkText(k[i],total?c-1:1),-152,y+15,2,25,on?SOFT:0xff8c8290,false);if(on)icon(I_CHECK,132,y,28,GOLD);}X.restore();
+  }
+
+  private void figure(float h,boolean portal){
+    if(!row(h,2))return;final float u=h/122*(la==null||portal?1:Math.min(1,1.08/la.l.sz)),n=T;hit(-120,-h/2,240,h,DO_POKE,0);X.save();X.translate(0,h*.43);X.scale(u,u);
+    if(portal){
+      for(int j=0;j<3;j++){X.save();X.translate(0,-54);X.rotate(calm?j*2:n*(j%2!=0?-1.1:.8)+j*2);X.roundCap=true;X.line=INK;X.width=8-j;X.sweep(0,0,60-j*9,0,4.5);X.line=j==0?GEM:j==1?GOLD:0xffb48bff;X.width=4.5-j;X.sweep(0,0,60-j*9,0,4.5);X.restore();}
+    }
+    if(la!=null){
+      X.fill=0x66000000;X.oval(0,3,42,7,false);
+      for(float[] r:lr){final float q=r[0]/.6;X.alpha=1-q;X.line=0xffffe88a;X.width=6*(1-q)+1;X.oval(0,3-q*70,30+q*46,(30+q*46)*.24,true);X.alpha=1;}
+      if(lf>0&&!portal)flame(la.l.a,lf>1?1.15:.85,n);body(X,la.l,la.p,n,la.fl>0?WHITE:0,la.cx,la.cy);
+    }
+    X.restore();
+    if(portal&&laId>=0){X.save();X.translate(128,30);final Fighter f=FIGHTERS[laId];txt(RAR[f.rare],-6,-14,26,RCOL[f.rare],false);txt(f.name,-6,17,fit(f.name,0,34,124),CRM,false);X.restore();}
+    else if(!portal&&mine.length>1)for(int d=-1;d<2;d+=2){final boolean in=hit(d*160-46,-34,92,110,DO_NEXT,d);sink(in,d*162,18);ball(X,0,0,30,INK,0);ball(X,0,0,26.5,0xff3a2a50,0);ball(X,0,-2,24.5,0xff55406f,0);if(d>0)X.scale(-1,1);icon(I_BACK,-1,-1,31,CRM);X.restore();}
+    X.restore();
+  }
+  private void flame(int c,float a,float t){
+    for(int j=0;j<2;j++){final float z=j==0?1:.72,h=108*a;X.alpha=.45;X.fill=j==0?c:shade(c,.45);X.begin();X.moveTo(-26*z,5);for(int i=0;i<=8;i++){final float q=i/4f-1,e=(1-q*q*.75)*h*z*(1+.16*sin(t*11+i*2.4));X.quad((q-.1)*44*z,-e*.7,q*38*z,-e-(i%2!=0?0:16*a));}X.quad(34*z,-8,26*z,5);X.fill();}X.alpha=1;
+  }
+
+  private void hero(){
+    final int id=arg;final Fighter f=FIGHTERS[id];final Own o=own[id];final int mf=maxForm(id),cap=CAP[o.aw];figure(214,false);
+    if(row(56,0)){txt(f.name,0,0,58,CRM,false);X.restore();}if(lf>0&&row(32,2)){lab(f.form[lf].name,0,0,27,TCOL[f.type]);X.restore();}
+    tag(-1,RANK[o.aw],RKC[o.aw]);tag(f.type,TYPE[f.type],TCOL[f.type]);tag(-1,RAR[f.rare],rim(f.rare));tags();
+    if(row(158,12)){
+      panel(158);say("Level "+o.lv,-152,-54,1,30,CRM,false);X.font(2,26);final String c="of "+cap;say(c,152-X.measure(c),-54,2,26,SOFT,false);bar(-152,-32,304,o.lv/(float)cap);
+      icon(I_SWORD,-136,11,34,tint(I_SWORD));say(fmt(atk(id)),-112,12,1,34,CRM,false);icon(I_HEART,24,11,34,tint(I_HEART));say(fmt(hpOf(id)),48,12,1,34,CRM,false);say("Bond, +"+o.st*10+"% stats",-152,54,2,25,SOFT,false);pips(76,54,o.st,5,7);X.restore();
+    }
+    if(o.lv>=cap){
+      if(o.aw<4)button("Awaken to "+RANK[o.aw+1],new String[]{"First transformation","Level cap goes to 60","Second transformation","Ultimate attack"}[o.aw],I_UP,RED,I_MEDAL,med+"/"+MED[o.aw],med>=MED[o.aw],DO_AWAKEN,0);else para("Fully trained.",CRM);
+    }else if(row(96,12)){
+      final int k=levels(id);final boolean two=k>1;half(two?-88:0,two?164:344,92,"Train",I_COIN,fmt(tcost(o.lv)),GOLD,coins>=tcost(o.lv),DO_TRAIN,1);if(two)half(88,164,92,"Train max",-1,"+"+k+" levels",GOLD,true,DO_TRAIN,99);X.restore();
+    }
+    zenith(id,f,o);int at=-1;for(int i=0;i<3;i++)if(team[i]==id)at=i;
+    if(at<0){head("Swap into team");if(row(146,8)){for(int i=0;i<3;i++){final float x=(i-1)*118;final boolean in=hit(x-58,-73,116,146,DO_PUT,i);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(team[i],maxForm(team[i]),0,-14,94,0);name(FIGHTERS[team[i]].name,0,55,112);X.restore();}X.restore();}}
+    else if(at>0)button("Make team leader",null,I_CROWN,PLUM,-1,null,true,DO_LEAD,0);else{tag(I_CROWN,"Team leader",PLUM);tags();}
+    head("Links");links(f.links,3,false);
+    head("Forms");if(row(124,8)){for(int i=0;i<4;i++){final float x=(i-1.5)*87;final boolean in=hit(x-43,-62,86,124,DO_FORM,i);X.save();X.translate(x,0);if(in)X.scale(.95,.95);frame(tile(id,i),0,-16,68,i==lf?GOLD:DUSK);if(i>mf){X.fill=0xa81a0f18;X.round(-34,-50,68,68,16);icon(I_LOCK,0,-16,36,CRM);}name(i==0?"Base":i<=mf?"x"+FM[i]:i==3?"Zenith 3":"At "+RANK[i==1?1:3],0,42,84);X.restore();}X.restore();}
+    head("Skills");skill(I_STAR,0xfff08a24,f.sup,"Super attack, fires when ki is full",true,-1,0,-1);skill(I_VOLT,RED,f.ult,o.aw<4?"Ultimate, opens at LR":o.z>6?"Ultimate, every second super":"Ultimate, every third super",o.aw>=4,-1,0,-1);
+    for(int i=0;i<5;i++){final boolean u=o.lv>=SKL[i];final int k=f.skills[i],l=o.sl[i];skill(SKI[k],0xff3f7fd0,SKN[k],u?skillText(k,l):"Learned at level "+SKL[i],u,u?l:-1,l<5?l*2:0,i);}
+  }
+  /** The climb past the usual limit: seven steps, paid for with one boss's medals. */
+  private void zenith(int id,Fighter f,Own o){
+    final int z=o.z,m=ZCAP[o.aw],i=WB[f.type];final String b=WORLDS[i].boss;head("Zenith awakening");
+    final String t=z>6?"Nothing left above this one.":o.aw<2?"Opens at SSR. Uses "+b+" medals from the trials in Events.":z>=m?"Zenith "+(z+1)+" needs "+RANK[o.aw+1]+".":"Next: +25% attack and health"+(z==2?", and the "+f.form[3].name+" form.":z==6?", and the ultimate every second super.":".");
+    final String[] l=fold(t,2,25,306);final float h=62+l.length*28;if(row(h,12)){panel(h);say(z>0?"Zenith "+z:"Not started",-152,-h/2+29,1,30,CRM,false);pips(26,-h/2+29,z,7,7.5);for(int k=0;k<l.length;k++)say(l[k],-152,-h/2+61+k*28,2,25,SOFT,false);X.restore();}
+    if(z<m)button("Zenith "+(z+1),b,I_STAR,RED,coin(i),bm[i]+"/"+ZC[z],bm[i]>=ZC[z],DO_ZENITH,0);
+  }
+  /** One skill; the whole card is the button when it can be ranked up. */
+  private void skill(int ic,int col,String t,String d,boolean open,int rank,int cost,int i){
+    final boolean up=rank>0&&cost>0;final String[] l=fold(d,2,25,up?168:252);final float h=Math.max(up?112:84,58+l.length*28+(rank>0?22:0));if(!row(h,10))return;final boolean can=up&&scr>=cost,in=can&&hit(-172,-h/2,344,h,DO_SKILL,i);if(in)X.scale(.96,.96);panel(h);
+    disc(-134,0,25,open?col:GREY,open?ic:I_LOCK,1.3);float y=-h/2+29;say(t,-94,y,1,fit(t,1,29,up?170:252),open?CRM:0xffa596ad,false);y+=31;for(String s:l){say(s,-94,y,2,25,open?SOFT:0xffa596ad,false);y+=28;}if(rank>0)pips(-88,y-1,rank,5,7);
+    if(up){final int c=can?PLUM:0xff3a2c44;X.save();X.translate(124,0);plate(-42,-40,84,80,20,c);say("Rank up",0,-20,1,21,can?CRM:0xffa596ad,true);icon(I_SCRL,-14,13,31,can?SCRL:0xff8c8290);say(""+cost,8,14,1,29,can?CRM:0xffa596ad,false);X.restore();}X.restore();
+  }
+
+  private void summon(){
+    figure(204,true);if(row(54,6)){txt("Summon",0,0,54,CRM,false);X.restore();}
+    if(row(100,12)){half(-88,164,96,"Summon 1",I_GEM,"50",GOLD,gems>=50,DO_PULL,1);half(88,164,96,"Summon 10",I_GEM,"450",GOLD,gems>=450,DO_PULL,10);X.restore();}
+    if(n[PULLS]==0)para("Your first summon is always an Epic or better.",GOLD);else if(row(140,12)){panel(140);sure("Sure Legend",-49,20-pity,pity/20f);sure("Sure Mythic",15,60-pity2,pity2/60f);X.restore();}
+    for(int r=COSMIC;r>=0;r--)tag(-1,RAR[r]+" "+(ODDS[r]==Math.round(ODDS[r])?""+Math.round(ODDS[r]):""+ODDS[r])+"%",rim(r));tags();para("Crystals can crack into something rarer, so don't give up on a blue one.",CRM);para("Gems only come from playing. A repeat fighter raises their bond for +10% stats.",SOFT);
+  }
+  private void sure(String t,float y,int left,float f){say(t,-152,y,1,28,CRM,false);final String s="within "+left;X.font(2,26);say(s,152-X.measure(s),y,2,26,SOFT,false);bar(-152,y+20,304,f);}
+  private void results(){
+    title(I_STAR,"Summoned");if(got==null)return;for(int i=0;i<got.length;i+=3)if(row(172,8)){final int m=Math.min(3,got.length-i);for(int j=0;j<m;j++){final Got g=got[i+j];final float x=(j-(m-1)/2f)*118;final boolean in=hit(x-58,-86,116,172,DO_HERO,g.id);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(g.id,0,0,-28,94,rim(FIGHTERS[g.id].rare));if(g.fresh)dot(44,-74);name(FIGHTERS[g.id].name,0,41,112);name(g.fresh?"New!":g.t.startsWith("Bond")?g.t.substring(0,6)+" of 5":g.t.substring(10),0,68,112);X.restore();}X.restore();}
+    button("Summon 10 more",null,-1,GOLD,I_GEM,"450",gems>=450,DO_PULL,10);
+  }
+  private void duos(){
+    title(I_DUO,"Team-ups");para("Put a pair in your team. When their link fills, they attack together.",CRM);final Object[] on=pair();
+    for(int pass=0;pass<3;pass++)for(int i=0;i<PAIRS.length;i++){
+      final Object[] p=PAIRS[i];final int a=(Integer)p[0],b=(Integer)p[1];final boolean has=own[a]!=null&&own[b]!=null;if((p==on?0:has?1:2)!=pass||!row(118,10))continue;
+      final boolean in=pass==1&&hit(-172,-59,344,118,DO_PAIR,i);if(in)X.scale(.96,.96);panel(118);frame(tile(a,own[a]==null?4:0),-124,0,72,TCOL[FIGHTERS[a].type]);X.save();X.translate(124,0);X.scale(-1,1);frame(tile(b,own[b]==null?4:0),0,0,72,TCOL[FIGHTERS[b].type]);X.restore();
+      final String s=(String)p[2],w=FIGHTERS[a].name+" and "+FIGHTERS[b].name;final float y=pass==2?-14:-32;say(s,0,y,0,fit(s,0,32,158),CRM,true);say(w,0,y+28,2,fit(w,2,23,158),SOFT,true);
+      if(pass==0){X.fill=GEM;X.round(-52,15,104,36,18);icon(I_CHECK,-32,33,25,CRM);say("Active",-15,32,1,25,INK,false);}else if(pass==1){plate(-60,14,120,38,17,PLUM);say("Use pair",0,30,1,25,CRM,true);}X.restore();
+    }
+  }
+  private void events(){
+    title(I_SKULL,"Events");button("Boss rush",max>10?"Rush "+tier+", for medals":"Opens after stage 10",I_SKULL,RED,-1,null,true,DO_PAGE,RUSH);head("Awakening trials");
+    if(max<=10){skill(I_LOCK,GREY,"No trials yet","Beat the stage 10 boss to open them",false,-1,0,-1);return;}para("Each boss drops its own medals for Zenith awakening. Every new level pays double.",CRM);
+    for(int i=0;i<5;i++)if(row(204,12)){
+      final World w=WORLDS[i];final int b=tr[i];panel(204);frame(boss(i,false),-124,-54,70,w.top);say(w.boss,-76,-82,1,fit(w.boss,1,30,134),CRM,false);say("For "+TYPE[w.type]+" fighters",-76,-52,2,fit("For "+TYPE[w.type]+" fighters",2,25,226),SOFT,false);say(b>0?"Level "+b+" cleared":"Not cleared yet",-76,-24,2,25,b>0?GOLD:0xffa596ad,false);
+      final String s=fmt(bm[i]);X.font(1,28);final float q=X.measure(s);say(s,152-q,-82,1,28,CRM,false);icon(I_MEDAL,152-q-19,-83,31,TCOL[w.type]);
+      X.save();X.translate(0,48);Y0+=48*K;if(b>0){half(-79,150,80,"Climb",-1,"from level "+(b+1),GOLD,true,DO_CLIMB,i);half(79,150,80,"Repeat",coin(i),"+"+trialPay(b),PLUM,true,DO_REPEAT,i);}else half(0,308,80,"Climb",-1,"from level 1",GOLD,true,DO_CLIMB,i);Y0-=48*K;X.restore();X.restore();
+    }
+  }
+  private void fusions(){
+    title(I_SWAP,"Fusion");para("Two fighters at SSR can become a third. You keep all three, and the first two fuse in battle when their link fills.",CRM);
+    for(int pass=0;pass<3;pass++)for(int i=0;i<FUSES.length;i++){
+      final int[] q=FUSES[i];final boolean own_=own[q[2]]!=null,ripe=ripe(q[0])&&ripe(q[1]);if((own_?1:ripe?0:2)!=pass)continue;
+      final String t=own_?"Team up the first two to see it in battle.":ripe?null:(!ripe(q[0])?FIGHTERS[q[0]].name:"")+(!ripe(q[0])&&!ripe(q[1])?" and ":"")+(!ripe(q[1])?FIGHTERS[q[1]].name:"")+" must reach SSR";final String[] l=t==null?new String[0]:fold(t,2,25,300);
+      final float h=172+(t==null?86:l.length*28);if(!row(h,12))continue;final float y=-h/2+66;final boolean in=own_&&hit(-172,-h/2,344,h,DO_HERO,q[2]);if(in)X.scale(.96,.96);panel(h);
+      for(int j=0;j<2;j++)frame(tile(q[j],own[q[j]]==null?4:0),-124+j*100,y,70,TCOL[FIGHTERS[q[j]].type]);say("+",-74,y,0,38,CRM,true);say("=",28,y,0,38,CRM,true);if(own_)port(q[2],maxForm(q[2]),94,y,92,TWOTONE);else frame(tile(q[2],4),94,y,92,DUSK);
+      txt(own_?FIGHTERS[q[2]].name:"???",0,y+76,36,own_?GOLD:CRM,false);for(int j=0;j<l.length;j++)say(l[j],0,y+110+j*28,2,25,SOFT,true);if(t==null)button(-152,y+98,304,76,"Fuse",null,-1,GOLD,I_SCRL,scr+"/"+FCOST,scr>=FCOST,DO_FUSE,i);X.restore();
+    }
+  }
+  private void rush(){
+    title(I_SKULL,"Boss rush");if(row(76,10)){for(int i=0;i<5;i++)frame(boss(i,false),(i-2)*68,0,54,WORLDS[i].top);X.restore();}
+    if(max<=10){if(row(96,10)){panel(96);icon(I_LOCK,-134,0,44,CRM);int y=-15;for(String s:fold("Beat the stage 10 boss to open boss rush.",1,27,240)){say(s,-98,y,1,27,CRM,false);y+=32;}X.restore();}return;}
+    head("Rush "+tier);para("Five bosses in a row, as tough as stage "+(4+tier*8)+". You heal 30% between fights.",CRM);tag(I_MEDAL,""+(8+tier*4),PLUM);tag(I_GEM,"150",PLUM);tag(I_SCRL,"8",PLUM);tags();button("Start rush "+tier,null,I_SKULL,RED,-1,null,true,DO_RUSH,0);
+  }
+  private void gears(){
+    title(I_GEAR,"Gear");para("The whole team wears your best pieces.",CRM);
+    for(int i=0;i<3;i++){
+      final Gear g=gear[i];if(g==null){skill(I_GEAR+i,GREY,"No "+SLOT[i]+" yet","Stages drop these as you fight",false,-1,0,-1);continue;}
+      final boolean up=g.up<10;final float h=up?204:112;if(!row(h,12))continue;panel(h);final float y=-h/2;X.fill=INK;X.round(-162,y+14,64,64,18);X.fill=GCOL[g.r];X.round(-158,y+18,56,56,15);icon(I_GEAR+i,-130,y+46,42,CRM);
+      say(GEARN[i][g.r],-86,y+31,1,fit(GEARN[i][g.r],1,30,244),CRM,false);say(GEART[i]+" +"+Math.round(gv(i)*(i==2?50:100))+"%",-86,y+62,2,27,SOFT,false);say("Forged",-152,y+94,2,25,SOFT,false);pips(-54,y+94,g.up,10,7);
+      if(up)button(-160,y+114,320,76,"Forge",null,-1,GOLD,I_COIN,fmt(gcost(g)),coins>=gcost(g),DO_FORGE,i);X.restore();
+    }
+  }
+  private void missions(){
+    title(I_MIS,"Missions");for(int pass=0;pass<2;pass++)for(int i=0;i<COUNTS;i++){
+      final boolean ok=done(i);if(ok!=(pass==0))continue;final float h=ok?92:104;if(!row(h,10))continue;final int g=goal(i),v=Math.min(g,n[i]);
+      if(ok){final boolean in=hit(-172,-h/2-4,344,h+8,DO_CLAIM,i);if(in)X.scale(.96,.96);plate(-172,-h/2,344,h,27,GOLD);say(MISN[i],-150,-19,1,fit(MISN[i],1,29,226),DARK,false);say("Tap to claim",-150,16,2,25,mix(DARK,GOLD,.18),false);final String s=""+MISR[i];X.font(1,30);final float w=X.measure(s);say(s,150-w,-3,1,30,DARK,false);icon(I_GEM,150-w-20,-4,35,GEM);}
+      else{panel(h);say(MISN[i],-152,-29,1,fit(MISN[i],1,28,216),CRM,false);final String s=""+MISR[i];X.font(1,28);final float w=X.measure(s);say(s,152-w,-29,1,28,CRM,false);icon(I_GEM,152-w-20,-30,30,GEM);bar(-152,-4,304,v/(float)g);say(v+" of "+g,-152,33,2,25,SOFT,false);}X.restore();
+    }
+  }
+  private void gift(){
+    title(-1,"Daily gift");final boolean ok=day!=today();
+    if(row(118,6)){final float w=(T%1.8)/1.8,a=!ok||calm||w<.6?0:sin((w-.6)*PI*7.5)*.16*(1-(w-.6)*2);X.save();X.rotate(a);if(ok){glow(X,0,0,110,GEM,.7);icon(I_GIFT,0,0,112,GEM);}else icon(I_GIFT,0,0,112,0xff8c5574);X.restore();X.restore();}
+    if(ok){tag(I_GEM,"100",PLUM);tag(I_SCRL,"3",PLUM);tags();button("Open gift",null,-1,GOLD,-1,null,true,DO_GIFT,0);}else{final int h=24-Calendar.getInstance().get(Calendar.HOUR_OF_DAY);para("Opened. The next one is ready at midnight, in "+h+(h>1?" hours.":" hour."),CRM);}
+  }
+  private void stages(){
+    title(I_FLAG,"Stages");final int w=(max-1)/10%5,b=max-(max-1)%10;if(row(120,10)){X.fill=INK;X.round(-176,-60,352,120,28);X.image(view(w),-172,-56,344,112);say(WORLDS[w].name,-154,10,0,38,CRM,false);say("Stage "+max,-154,40,1,27,GOLD,false);X.restore();}
+    if(row(44,10)){for(int i=0;i<10;i++){final float x=-158+i*33.5,y=0;final int c=b+i<max?GOLD:b+i==max?CRM:0xff574566;if(i==9){ball(X,x+12,y,22,INK,0);ball(X,x+12,y,18,b+i==max?RED:c,0);icon(I_SKULL,x+12,y,27,CRM);}else{if(b+i==max)ball(X,x,y,16,RED,0);if(i==4){X.save();X.translate(x,y);X.rotate(PI/4);X.fill=INK;X.round(-12,-12,24,24,5);X.fill=c;X.round(-8.5,-8.5,17,17,3);X.restore();}else{ball(X,x,y,12.5,INK,0);ball(X,x,y,9,c,0);}}}X.restore();}
+    button("Fight stage "+max,null,I_FLAG,GOLD,-1,null,true,DO_STAGE,max);head("Replay bosses");if(max<=10){skill(I_LOCK,GREY,"No bosses yet","Beat the stage 10 boss to replay it",false,-1,0,-1);return;}para("Every win drops medals for awakening.",CRM);
+    int k=0;for(int s=(max-1)/10*10;s>0&&k<10;s-=10,k++)if(row(120,12)){final int i=(s-1)/10%5;final boolean in=hit(-172,-60,344,120,DO_FARM,s);if(in)X.scale(.96,.96);X.fill=INK;X.round(-176,-60,352,120,28);X.image(view(i),-172,-56,344,112);X.image(boss(i,true),-66,-60,232,116);say(WORLDS[i].boss,-154,10,0,fit(WORLDS[i].boss,0,36,206),CRM,false);say("Stage "+s+(farm==s?", repeating":""),-154,40,1,26,farm==s?GOLD:SOFT,false);
+      X.fill=INK;X.round(-159,-47,70,38,19);X.fill=PLUM;X.round(-156,-44,64,32,16);icon(I_MEDAL,-138,-28,25,MEDAL);say(""+(3+s/50),-120,-29,1,24,CRM,false);X.restore();}
+  }
+  private void toggle(String t,String sub,boolean on,int k){
+    if(!row(88,12))return;final boolean in=hit(-172,-48,344,96,k,0);if(in)X.scale(.96,.96);plate(-172,-44,344,88,27,PLUM);say(t,-148,-17,1,30,CRM,false);say(sub,-148,16,2,fit(sub,2,24,214),SOFT,false);X.fill=INK;X.round(78,-24,76,44,22);X.fill=on?0xffffbe2e:0xff2f2140;X.round(82,-20,68,36,18);ball(X,on?132:100,-2,14,CRM,0);X.restore();
+  }
+  private void picks(String[] s,int at,int k){if(!row(80,12))return;final int m=s.length;final float w=(344-(m-1)*12)/m;for(int i=0;i<m;i++)half(-172+w/2+i*(w+12),w,72,s[i],-1,null,i==at?GOLD:PLUM,true,k,i);X.restore();}
+  private void settings(){
+    title(I_COG,"Settings");toggle("Auto train","Spends coins on your team",auto,DO_AUTO);head("Battle speed");picks(new String[]{"1x","2x","3x"},speed-1,DO_SPEED);head("Screen stays on");picks(LAMP,lamp,DO_LAMP);
+    cy+=8;toggle("Save battery","30 frames a second, not 60",saver,DO_SAVER);toggle("Buzz","Summons and buttons",buzzOn,DO_BUZZ);head("Updates");para(checking(),CRM);button("Check for updates",null,I_SWAP,0xff1fa79c,-1,null,true,DO_CHECK,0);cy+=14;button("Start over",null,-1,PLUM,-1,null,true,DO_PAGE,WIPE);para(about(),SOFT);
+  }
+  private void welcome(){
+    title(-1,"Welcome back");para("Your team trained for "+(awayMin>=60?awayMin/60+(awayMin<120?" hour":" hours")+(awayMin%60>0?" "+awayMin%60+" min":""):awayMin+(awayMin==1?" minute":" minutes"))+".",CRM);final String[] v={"+"+fmt(awayCoins),"+"+awayGems,"+"+awayMed};
+    for(int i=0;i<(awayMed>0?3:2);i++)if(row(awayMed>0?50:58,2)){X.font(1,awayMed>0?44:50);final float w=X.measure(v[i]);icon(i==0?I_COIN:i==1?I_GEM:I_MEDAL,-w/2-4,0,54,i==0?COIN:i==1?GEM:TCOL[WORLDS[awayBoss].type]);X.center=false;X.line=INK;X.width=7;X.outline(v[i],-w/2+30,0);X.fill=CRM;X.text(v[i],-w/2+30,0);X.restore();}
+    cy+=10;button("Collect",null,-1,GOLD,-1,null,true,DO_CLOSE,0);
+  }
+  private void ask(){title(-1,"Browser save");para(askWho,CRM);button("Load it",null,-1,GOLD,-1,null,true,DO_LOAD,1);button("Keep this one",null,-1,PLUM,-1,null,true,DO_LOAD,0);}
+  private void whatsNew(){title(I_STAR,"Updated");para(newsText,CRM);button("Play",null,-1,GOLD,-1,null,true,DO_CLOSE,0);}
+  private void wipe(){title(-1,"Start over?");para("This erases every fighter and stage on the watch.",CRM);button("Keep playing",null,-1,GOLD,-1,null,true,DO_PAGE,SET);button("Erase it all",null,-1,RED,-1,null,true,DO_WIPE,0);}
+}

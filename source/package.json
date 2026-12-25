@@ -1,0 +1,7 @@
+{
+  "name": "ringbreakers-watch",
+  "private": true,
+  "dependencies": {
+    "svgpath": "^2.7.3"
+  }
+}

@@ -1,0 +1,80 @@
+package com.ringbreakers.game;
+
+import android.content.*;
+import android.graphics.*;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import com.ringbreakers.watch.Host;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+/** Runs the game in time with the screen, and turns touches, the bezel and the clock into game events. */
+final class GameView extends View implements Choreographer.FrameCallback, Game.Wrist, Fight.Feel {
+  final Game g=new Game(); private final Host host; private final Pen pen=new Pen(); private final SharedPreferences sp; private final Vibrator vib;
+  private boolean on,odd,lit; private long last,mark,touched; private int frames; private float dt; private String shown="";
+
+  GameView(Context c,Host h){
+    super(c);host=h;Pen.fonts(c.getAssets());sp=c.getSharedPreferences("save",0);vib=(Vibrator)c.getSystemService(Context.VIBRATOR_SERVICE);g.calm=Settings.Global.getFloat(c.getContentResolver(),"animator_duration_scale",1)==0;
+    g.fresh();final String c1=sp.getString("code",null),c2=sp.getString("full",null),s=c1!=null&&c2!=null?Rules.join(c1,c2):c1,b=sp.getString("backup",null);if(s!=null&&g.load(s))sp.edit().putString("backup",s).apply();else if(c2==null||!g.load(c2))if(b!=null)g.load(b);
+    g.buzzOn=sp.getBoolean("buzz",true);g.saver=sp.getBoolean("saver",false);g.lamp=sp.getInt("lamp",1);g.trouble=h.crash();if(s==null)g.toast("Tap the fight for extra ki",Data.I_STAR,Base.GOLD);g.wrist=this;g.feel=this;g.begin();setFocusable(true);setFocusableInTouchMode(true);
+    try{View.class.getMethod("setDefaultFocusHighlightEnabled",boolean.class).invoke(this,false);}catch(Exception e){} // no grey veil while the bezel has focus
+    // paint the other worlds and portraits ahead of time so nothing hitches mid-fight
+    final Thread t=new Thread(new Runnable(){public void run(){try{for(int i=0;i<5;i++)g.bg(i);for(int id:g.team)for(int f=0;f<=g.maxForm(id);f++)g.face(id,f);for(int i=0;i<Data.FIGHTERS.length;i++)g.tile(i,g.own[i]==null?4:g.maxForm(i));for(int i=0;i<5;i++)g.view(i);}catch(Throwable e){}}},"painter");t.setPriority(Thread.MIN_PRIORITY);t.start();
+  }
+  void resume(){
+    if(on)return;on=true;last=mark=0;frames=0;touched=SystemClock.uptimeMillis();lamp();final long seen=sp.getLong("seen",0),now=System.currentTimeMillis();if(!g.rest&&seen>0&&now-seen>60000)g.away(now-seen);requestFocus();Choreographer.getInstance().postFrameCallback(this);
+  }
+  void pause(){if(!on)return;on=false;Choreographer.getInstance().removeFrameCallback(this);g.cancel();g.save();}
+  void close(){pause();if(g.script!=null)g.script.stop();}
+  boolean back(){touched=SystemClock.uptimeMillis();final boolean b=g.back();if(b)wake();return b;}
+
+  void tell(String what,String v){
+    if(what.equals("save"))g.offer(v);else if(what.equals("update")){if(v.endsWith("asked"))restart();else{g.ready=true;g.toast("New version ready",Data.I_STAR,Base.GOLD);}}
+    else if(what.equals("news")){g.newsText=v.length()>0?v:Game.NOTES;if(g.pg!=Menu.ASK)g.show(Menu.NEWS,0);}wake();
+  }
+
+  /* ---------- frames ---------- */
+  private final Runnable minute=new Runnable(){public void run(){if(on&&g.rest)doFrame(0);}};
+  // the bezel only talks to a view that has focus, and a view can't take focus before it has a size
+  @Override public void onWindowFocusChanged(boolean has){super.onWindowFocusChanged(has);if(has)requestFocus();}
+  @Override protected void onSizeChanged(int w,int h,int ow,int oh){super.onSizeChanged(w,h,ow,oh);post(new Runnable(){public void run(){requestFocus();}});}
+  @Override public void doFrame(long t){
+    if(!on)return;
+    if(g.rest){clock();removeCallbacks(minute);postDelayed(minute,1000);return;}
+    Choreographer.getInstance().postFrameCallback(this);if(g.saver&&(odd=!odd))return;dt=last==0?0:Math.min(.05,(t-last)/1e9f);last=t;g.update(dt);if(((int)(t>>30)&1)==0)lamp();invalidate();
+  }
+  private void clock(){final String s=new SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(getContext())?"HH:mm":"h:mm",Locale.UK).format(new Date());if(!s.equals(shown)){g.clockText=shown=s;invalidate();}lamp();}
+  private void wake(){last=0;shown="";Choreographer.getInstance().removeFrameCallback(this);if(on)Choreographer.getInstance().postFrameCallback(this);}
+  @Override protected void onDraw(Canvas c){
+    if(getWidth()==0)return;final float k=getWidth()/480f;c.save();c.scale(k,k);pen.frame(c);g.draw(pen,dt);c.restore();final long n=System.nanoTime();frames++;if(mark==0||n-mark>3000000000L){mark=n;frames=0;}else if(n-mark>=1000000000L){g.fps=Math.round(frames*1e9f/(n-mark));frames=0;mark=n;}
+  }
+  /** Keeps the screen on for as long as the player chose since the last touch. */
+  private void lamp(){final boolean l=!g.rest&&(g.lamp==2||g.busy()||SystemClock.uptimeMillis()-touched<(g.lamp==0?60000:300000));if(l!=lit){lit=l;setKeepScreenOn(l);}}
+
+  /* ---------- touch ---------- */
+  @Override public boolean onTouchEvent(MotionEvent e){
+    final float k=480f/getWidth(),x=e.getX()*k,y=e.getY()*k;final long t=e.getEventTime();touched=SystemClock.uptimeMillis();final boolean r=g.rest;
+    switch(e.getActionMasked()){
+      case MotionEvent.ACTION_DOWN:if(g.down(x,y,t))tick(HapticFeedbackConstants.KEYBOARD_TAP);break;case MotionEvent.ACTION_MOVE:g.move(x,y,t);break;
+      case MotionEvent.ACTION_UP:if(g.up(x,y,t))tick(HapticFeedbackConstants.VIRTUAL_KEY);break;case MotionEvent.ACTION_CANCEL:g.cancel();break;default:
+    }
+    if(r!=g.rest)wake();return true;
+  }
+  // 0x400000 is the bezel or crown, axis 26 is how far it turned
+  @Override public boolean onGenericMotionEvent(MotionEvent e){
+    if(e.getAction()!=MotionEvent.ACTION_SCROLL||!e.isFromSource(0x400000))return super.onGenericMotionEvent(e);touched=SystemClock.uptimeMillis();if(g.pg!=0&&g.pq==null)g.spin(-e.getAxisValue(26));return true;
+  }
+  private void tick(int k){if(g.buzzOn)performHapticFeedback(k);}
+
+  /* ---------- what the game asks of the watch ---------- */
+  @Override public void buzz(long... p){if(g.buzzOn&&vib!=null&&on)vib.vibrate(p,-1);}
+  @Override public void store(String code,long now){sp.edit().putString("code",code).putString("full",code).putLong("seen",now).apply();}
+  @Override public void prefs(){sp.edit().putBoolean("buzz",g.buzzOn).putBoolean("saver",g.saver).putInt("lamp",g.lamp).apply();}
+  @Override public void check(){host.check();}
+  @Override public void restart(){post(new Runnable(){public void run(){if(on){g.save();host.restart();}}});}
+  @Override public String status(){
+    switch(host.state()){case Host.CHECKING:return "Looking...";case Host.GETTING:return "A new version is arriving...";case Host.FRESH:return "You have the newest version.";case Host.OFFLINE:return "No internet. Connect the watch to Wi-Fi.";case Host.READY:return "A new version is ready. It starts after this fight.";case Host.BROKEN:return "The new version didn't arrive whole. Try again in a minute.";case Host.NEEDS_PC:return "The next version needs the installer on the PC.";default:return "New versions install by themselves over Wi-Fi.";}
+  }
+  @Override public int number(){return host.version();}
+}

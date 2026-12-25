@@ -1,0 +1,59 @@
+package com.ringbreakers.watch;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.*;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.TextView;
+import dalvik.system.DexClassLoader;
+
+/** Ringbreakers on the wrist: starts the newest game on the shelf and keeps an eye out for a newer one. */
+public final class Main extends Activity implements Host, Updater.Post {
+  private Cartridge game; private Shelf shelf; private Updater updates; private int version; private boolean awake; private final Handler ui=new Handler(Looper.getMainLooper());
+  private static boolean guarded; private static volatile boolean settled; private static Shelf last;
+  private final Runnable calm=new Runnable(){public void run(){settled=true;shelf.steady();shelf.tidy(version);}};
+  private final Runnable look=new Runnable(){public void run(){updates.check(false);ui.postDelayed(this,15*60000L);}};
+
+  @Override protected void onCreate(Bundle b){
+    super.onCreate(null);shelf=last=new Shelf(this);updates=new Updater(getApplicationContext(),shelf,this);guard();load();hand(getIntent());
+  }
+  /** Writes down why the app stopped, and gives up on a new game that stops right away. */
+  private static void guard(){
+    if(guarded)return;guarded=true;final Thread.UncaughtExceptionHandler old=Thread.getDefaultUncaughtExceptionHandler();
+    Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread t,Throwable e){
+      try{final StringBuilder s=new StringBuilder(e.toString());final StackTraceElement[] q=e.getStackTrace();for(int i=0;i<q.length&&i<3;i++)s.append(" at ").append(q[i]);last.p.edit().putString("crash",s.toString()).putInt("strikes",settled?0:2).commit();}catch(Throwable x){}
+      if(old!=null)old.uncaughtException(t,e);}});
+  }
+  private void load(){
+    settled=false;Throwable why=null;
+    for(int i=0;i<4;i++){
+      version=shelf.pick();shelf.trying(version);
+      try{
+        // the built-in game is part of the app, under another name so that it never gets in the way of a newer one
+        final boolean first=version==shelf.own;final ClassLoader app=Main.class.getClassLoader(),l=first?app:new DexClassLoader(shelf.file(version).getPath(),null,null,app);
+        game=(Cartridge)l.loadClass(first?"com.ringbreakers.first.Play":"com.ringbreakers.game.Play").newInstance();
+        final int seen=shelf.p.getInt("seen",0);if(version>seen)shelf.p.edit().putString("crash","").commit();final View v=game.open(this,this);setContentView(v);if(seen!=version){shelf.p.edit().putInt("seen",version).commit();final String n=shelf.p.getString("notes"+version,"");if(seen!=0&&version>seen)game.tell("news",n);}return;
+      }catch(Throwable e){why=e;game=null;if(version==shelf.own)break;shelf.bad(version,true);}
+    }
+    final TextView t=new TextView(this);t.setGravity(Gravity.CENTER);t.setPadding(60,60,60,60);t.setText("Ringbreakers couldn't start.\n"+why);setContentView(t);
+  }
+  /** A save code that came along with the start, from the installer on the PC. Each one is used once. */
+  private void hand(Intent i){
+    final String s=i==null?null:i.getStringExtra("save");if(s==null||game==null||s.equals(shelf.p.getString("used","")))return;shelf.p.edit().putString("used",s).commit();game.tell("save",s);
+  }
+  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);hand(i);}
+  @Override protected void onResume(){super.onResume();awake=true;if(game!=null)game.resume();ui.postDelayed(calm,10000);ui.postDelayed(look,2500);}
+  @Override protected void onPause(){awake=false;ui.removeCallbacks(calm);ui.removeCallbacks(look);if(game!=null)game.pause();shelf.steady();super.onPause();}
+  @Override protected void onDestroy(){if(game!=null)game.close();game=null;super.onDestroy();}
+  @Override public void onBackPressed(){if(game==null||!game.back())moveTaskToBack(true);}
+
+  // a newer game is on the shelf: the running one picks the moment, or it starts next time
+  @Override public void arrived(final int v,final boolean asked){ui.post(new Runnable(){public void run(){if(game!=null)game.tell("update",v+(asked?" asked":""));}});}
+  @Override public int version(){return version;}
+  @Override public int state(){return updates.state;}
+  @Override public void check(){updates.check(true);}
+  @Override public void restart(){ui.post(new Runnable(){public void run(){if(awake)recreate();}});}
+  @Override public boolean install(int v,byte[] jar,String notes){return shelf.put(v,jar,notes);}
+  @Override public String crash(){return shelf.p.getString("crash","");}
+}

@@ -1,0 +1,12 @@
+package com.ringbreakers.game;
+
+/** Everything that decides how a fighter is drawn. A form can change the body too, not just the clothes. */
+final class Look implements Cloneable {
+  String name="";
+  int hs,h,g,g2,a,skin=0xfff0bd92,x;            // hair style, hair, outfit, trim, aura, skin, and something worn
+  int tl,ir,fm;                                 // tail and eye colour (0 = none), and which form this is
+  float bulk=1,sz=1,lg=1,hd=1,hc;               // muscle, size, leg length, head size, hunch
+  float hz=1,hl=1,xs=1;                         // how far hair has swollen, hair has grown, and worn things have opened
+  boolean ev,e,grand,tn,zn;                     // angry eyes, lashes, a last form, shirt gone, sun disc
+  Look copy(){try{return (Look)clone();}catch(CloneNotSupportedException x){throw new AssertionError(x);}}
+}

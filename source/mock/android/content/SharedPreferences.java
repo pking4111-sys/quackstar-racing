@@ -1,0 +1,6 @@
+package android.content;
+import java.util.*;
+public interface SharedPreferences{int getInt(String k,int d);long getLong(String k,long d);boolean getBoolean(String k,boolean d);String getString(String k,String d);Editor edit();
+interface Editor{Editor putInt(String k,int v);Editor putLong(String k,long v);Editor putBoolean(String k,boolean v);Editor putString(String k,String v);void apply();boolean commit();}
+class Mem implements SharedPreferences{public final Map<String,Object> m=Collections.synchronizedMap(new TreeMap<>());public int getInt(String k,int d){return m.containsKey(k)?(Integer)m.get(k):d;}public long getLong(String k,long d){return m.containsKey(k)?(Long)m.get(k):d;}public boolean getBoolean(String k,boolean d){return m.containsKey(k)?(Boolean)m.get(k):d;}public String getString(String k,String d){return m.containsKey(k)?(String)m.get(k):d;}
+public Editor edit(){final Map<String,Object> n=new TreeMap<>();return new Editor(){public Editor putInt(String k,int v){n.put(k,v);return this;}public Editor putLong(String k,long v){n.put(k,v);return this;}public Editor putBoolean(String k,boolean v){n.put(k,v);return this;}public Editor putString(String k,String v){n.put(k,v);return this;}public void apply(){m.putAll(n);}public boolean commit(){m.putAll(n);return true;}};}}}

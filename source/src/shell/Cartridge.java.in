@@ -1,0 +1,16 @@
+package com.ringbreakers.watch;
+
+import android.app.Activity;
+import android.view.View;
+
+/** What a game has to offer. The app stays on the watch; games are swapped in and out behind this. */
+public interface Cartridge {
+  View open(Activity a,Host h);
+  void resume();
+  void pause();
+  /** True when the game used the back button itself. */
+  boolean back();
+  void close();
+  /** "save" with a save code, "update" with a version that just arrived, "news" with what changed. */
+  void tell(String what,String value);
+}

@@ -1,0 +1,53 @@
+package com.ringbreakers.game;
+
+import java.util.ArrayList;
+
+/** Impact frames: for a few hundredths of a second the whole picture turns to ink. */
+abstract class Ink extends Stage {
+  static final int F_HIT=0,F_BURST=1,F_PULSE=2,F_GRIP=3;
+  // how long each picture stays, and which one it is: white paper, black, the aura's colour, or a fist caught in an open hand
+  private static final float[][] STAY={{.05,.05},{.06,.06,.07},{.055},{.06,.27,.05}};
+  private static final int[][] PAGE={{0,1},{0,1,2},{1},{1,3,0}};
+  static final class Flash { int kind,c,seed; float x,y,t,d; Actor a,b; }
+
+  final ArrayList<Actor> act=new ArrayList<Actor>(); float stopT; // who is on stage, and how long the blow holds everyone still
+  Flash flash; float now; private float flashAt=-9; // now runs in real seconds, whatever the battle speed
+
+  void impact(int kind,float x,float y,int c,Actor a,Actor b){
+    if(calm){cam.fl=.18;tw(cam,.3,OUT,CFL,0);return;}if(now-flashAt<(kind==F_GRIP?.3:.6))return;
+    final Flash f=new Flash();flashAt=now;f.kind=kind;f.x=x;f.y=y;f.c=c;f.a=a;f.b=b;f.seed=1+rnd.nextInt(9999);for(float s:STAY[kind])f.d+=s;flash=f;stopT=Math.max(stopT,f.d*.9);
+  }
+  void impact(int kind,float x,float y,int c){impact(kind,x,y,c,null,null);}
+  /** Lets the next impact frame through however soon it comes. */
+  void ready(){flashAt=-9;}
+
+  private long q;private float next(){q=(q*16807+11)%2147483647L;return q/2147483647.0;}
+  private void spikes(float x,float y,float r,int n,int f,int seed){
+    q=seed;X.fill=f;X.begin();for(int i=0;i<n*2;i++){final float a=i*PI/n,k=next(),z=i%2==1?r*.42:r*(.72+.5*k);X.lineTo(x+cos(a)*z,y+sin(a)*z);}X.close();X.fill();
+  }
+  private void speedLines(float x,float y,int f,int n,float r0,int seed){
+    q=seed;X.fill=f;X.begin();for(int j=0;j<n;j++){final float a=(j+next())*2*PI/n,w=.008+next()*.045,z=r0*(1+next()*1.7);X.moveTo(x+cos(a)*z,y+sin(a)*z);X.lineTo(x+cos(a-w)*700,y+sin(a-w)*700);X.lineTo(x+cos(a+w)*700,y+sin(a+w)*700);X.close();}X.fill();
+  }
+  private void shadow(Actor a,float dx,float dy,int m){
+    X.save();X.translate(a.x+dx,GY+a.y+dy);X.scale(a.s*a.f*(1-a.sq*.55),a.s*(1+a.sq));body(X,a.m!=null?a.m.B:a.l,a.p,T,m,a.cx,a.cy+a.wd);X.restore();
+  }
+  void drawInk(){
+    final Flash f=flash;final float[] h=STAY[f.kind];float t=f.t;int i=0;while(i<h.length-1&&t>=h[i])t-=h[i++];final int k=PAGE[f.kind][i],sd=f.seed+i*31;if(k==3){grip(f,t);return;}
+    final int paper=k==0?0xfffffdf6:k==1?0xff140b14:f.c,line=k==0?INK:WHITE,man=k==1?WHITE:INK,rim=k==0?paper:k==1?f.c:WHITE;
+    X.save();X.fill=paper;X.fillRect(0,0,480,480);X.translate(240,GY-40);X.scale(cam.z,cam.z);if(cam.r!=0)X.rotate(cam.r);X.translate(-240-cam.x,-(GY-40)-cam.y);
+    speedLines(f.x,f.y,line,54,95,sd);if(k!=1)spikes(f.x,f.y,130,13,k==0?f.c:INK,sd);spikes(f.x,f.y,k==1?120:96,13,k==1?f.c:WHITE,sd+7);
+    for(int j=0;j<act.size();j++){final Actor a=act.get(j);if(a.al<.5)continue;shadow(a,-3.5,0,rim);shadow(a,3.5,0,rim);shadow(a,0,-3.5,rim);shadow(a,0,3.5,rim);shadow(a,0,0,man);}X.restore();
+  }
+
+  private void bar(float w,int f,float... p){X.begin();X.moveTo(p[0],p[1]);for(int i=2;i<p.length;i+=2)X.lineTo(p[i],p[i+1]);X.line=INK;X.width=w+15;X.stroke();X.line=f;X.width=w;X.stroke();}
+  /** The close-up of a counter: a fist from one side, an open hand from the other. */
+  private void grip(Flash f,float t){
+    final Look a=f.a.l,b=f.b.l;final float j=calm?0:9*Math.max(0,1-t/.27),z=1.22-.22*Math.min(1,t/.06);
+    X.save();X.fill=mix(a.a,INK,.45);X.fillRect(0,0,480,480);X.save();if(f.b.f<0){X.translate(480,0);X.scale(-1,1);}
+    pol(X,mix(b.a,INK,.3),0,0,0,0,285,0,195,480,0,480);speedLines(240,222,CRM,44,150,f.seed);spikes(236,222,212,15,WHITE,f.seed+3);spikes(236,222,160,15,mix(b.a,WHITE,.55),f.seed+5);
+    X.translate(240+(R()-.5)*j,222+(R()-.5)*j);X.scale(z,z);X.translate(-240,-222);X.roundCap=X.roundJoin=true;final int fist=a.g2,arm=a.tn?a.skin:a.g,hand=b.skin,sleeve=b.tn?hand:b.g;
+    bar(92,arm,540,262,352,232);bar(100,shade(arm,-.25),372,236,352,232);bar(70,fist,322,196,322,252);for(int i=0;i<4;i++)bar(23,shade(fist,i%2==1?-.08:.06),262,176+i*31,296,177+i*30);bar(24,shade(fist,.1),276,290,322,276);
+    bar(92,sleeve,-60,300,112,250);bar(100,b.g2,92,256,112,250);bar(64,hand,166,204,166,250);bar(27,hand,172,272,206,300,254,304);for(int i=3;i>=0;i--)bar(25,shade(hand,i%2==1?-.05:.05),176,190+i*24,222,162+i*31,268+(i==1||i==2?14:0),160+i*32);
+    X.restore();X.translate(240,392);X.rotate(-.07);txt("Caught!",0,0,70*(1+.5*Math.max(0,.08-t)/.08),GOLD,false);X.restore();
+  }
+}

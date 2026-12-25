@@ -1,0 +1,202 @@
+package com.ringbreakers.game;
+
+import static com.ringbreakers.game.Data.*;
+
+/** Draws the fighters: heads, hair, bodies, and one look turning into another. */
+abstract class People extends Base {
+  /** One look becoming another over d seconds: k runs from 0 to 1, p is a surge that swells the body and fades. */
+  static final int MK=0,MP=1;
+  static final class Morph implements Props { Look A,B; float k,p,d; public float get(int q){return q==MK?k:p;} public void set(int q,float v){if(q==MK)k=v;else p=v;} }
+
+  boolean calm;
+  float T; // seconds since the game began
+
+  // lean, front arm 1/2, back arm 1/2, front leg 1/2, back leg 1/2 (0 = down, + = forward)
+  static final int IDLE=0,IDLE2=1,DASH=2,P1=3,P2=4,KICK=5,KNEE=6,UP=7,CAST=8,HOLD=9,POWER=10,CROUCH=11,CURL=12,BURST=13,IAI=14,WP=15,WK=16,WU=17,FLY=18,SLIDE=19,CUT=20,DIVE=21,FLOAT=22,OVER=23,HURT=24,KO=25,WIN=26,GUARD=27,CATCH=28;
+  static final float[][] P={
+    {.12,.55,2.1,.1,1.75,.45,-.05,-.3,-.7},{.16,.5,2,.15,1.7,.52,-.12,-.36,-.78},{.85,-1.1,-.9,-1.4,-1.2,1.15,-.3,-.8,-1.4},
+    {.38,1.55,1.6,-.7,1.3,.75,0,-.6,-.85},{.45,-.3,1.7,1.5,1.55,.7,0,-.65,-.9},{-.45,.5,1.6,-.9,-.3,1.75,1.65,-.05,-.2},{.1,.9,2.2,-.6,.4,1.6,-.2,-.3,-.5},
+    {-.15,2.75,2.9,-.5,.2,.3,-.2,-.35,-.5},{.22,1.5,1.55,1.35,1.5,.8,0,-.65,-.75},{-.05,-.5,.7,-.75,.4,.75,-.1,-.6,-.6},{-.12,.75,2,-.75,-2,.65,-.05,-.65,-.15},
+    {.6,-.9,-.6,-1.1,-.7,1.3,-.5,.2,-1.2},{.38,.9,2.6,1,2.7,.75,-.35,-.3,-.9},{-.28,1.85,2.15,-1.85,-2.15,.75,.1,-.8,-.25},{.68,-.2,.9,-.5,1.1,1.3,-.3,-.7,-1.35},
+    {-.14,-.75,.9,.7,1.7,.45,-.3,-.5,-.9},{-.1,.6,1.9,-.5,.5,.95,-.9,-.15,-.3},{.55,-.3,.6,.4,1.4,1.05,-.6,-.2,-1.1},{-1,1.6,1.9,.9,1.4,1.1,.7,.5,-.1},{.4,-.4,.6,.9,1.6,.9,.1,-.5,-1.05},{.55,1.95,1.75,-1.4,-1.2,1.15,-.1,-.9,-1.25},{-.5,1.7,2.3,-1.7,-1.4,1.05,.95,-.2,-1.5},{-.08,.7,.3,-.7,-.3,.5,-.5,-.1,-.9},
+    {-.2,2.9,3.1,2.7,3,.3,-.6,-.2,-1},{-.55,1.1,1.3,.7,.9,.6,.3,-.05,-.5},{-1.5,-2.2,-2.3,-1.9,-1.8,1.35,1.4,1.5,1.55},{-.05,2.8,3,-.3,.9,.2,0,-.2,-.25},{-.05,1,2.7,.8,2.6,.45,-.1,-.5,-.7},{-.18,1.5,1.62,-.95,1.05,.62,-.2,-.78,-.9}};
+
+  static void pol(Pen c,int f,int s,float w,float... p){
+    c.begin();c.moveTo(p[0],p[1]);for(int i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.close();
+    if(f!=0){c.fill=f;c.fill();}if(s!=0){c.line=s;c.width=w;c.stroke();}
+  }
+  static void crv(Pen c,int f,int s,float... p){
+    c.begin();c.moveTo(p[0],p[1]);for(int i=2;i+3<p.length;i+=4)c.quad(p[i],p[i+1],p[i+2],p[i+3]);c.close();c.fill=f;c.fill();if(s!=0){c.line=s;c.width=2;c.stroke();}
+  }
+  static void ball(Pen c,float x,float y,float r,int f,int s){c.fill=f;c.circle(x,y,r);if(s!=0){c.line=s;c.width=2;c.ring(x,y,r);}}
+
+  /** Hair and cloth lean away from movement: cx = forward speed, cy = falling speed. */
+  static void drag(Pen c,float ax,float ay,float cx,float cy,float z){
+    c.translate(ax,ay);c.transform(z*(1+.22*Math.abs(cx)),z*(.42*cx+.55*cy),-z*.75*cx,z*cl(1-.3*Math.abs(cx)-.7*cy,.25,1.3),0,0);c.translate(-ax,-ay);
+  }
+
+  /** Lines with an ink edge, four numbers each. */
+  private static void ln(Pen c,int o,float w,int col,float... q){
+    c.roundCap=true;c.begin();for(int i=0;i<q.length;i+=4){c.moveTo(q[i],q[i+1]);c.lineTo(q[i+2],q[i+3]);}c.line=o;c.width=w+3.4;c.stroke();c.line=col;c.width=w;c.stroke();
+  }
+
+  /** l = look, m = one flat colour for flashes and afterimages (0 = none). */
+  static void head(Pen c,Look l,float t,int m,float cx,float cy){
+    final int h=m!=0?m:l.h,sk=m!=0?m:l.skin,o=m!=0?m:INK,hs=l.hs,horn=m!=0?m:0xfff2e6cc,g2=m!=0?m:l.g2;final float w=sin(t*4)*2.5,w2=cos(t*3.3)*2,hz=l.hz,H=l.hl;
+    c.save();drag(c,-6,-6,cx,cy,hz);
+    switch(hs){
+      case PONY:crv(c,h,o,-7,-10,-24,-19,-36,-4+w,-25,-5,-31,9+w,-19,0,-8,-3);break;
+      case BRAID:for(int i=0;i<6;i++)ball(c,-13-i*2.6-i*i*.25,-1+i*6.4+w*i*.16,4.8-i*.45,i%2==1&&m==0?shade(l.h,-.18):h,o);break;
+      case LONG:case ANTLER:crv(c,h,o,-4,-14,-24,-8,-20,12*H,-23,26*H,-28+w,37*H,-15,36*H,-12+w2,41*H,-5,32*H,-2,16*H,2,2,-4,-14);break;
+      case MANE:
+        crv(c,h,o,9,-10,11,-27,2,-34+w,-1,-24,-12,-33+w2,-13,-23,-26,-26+w,-21,-14,-35,-9+w2,-27,0,-41,20*H+w,-31,20*H,-44,45*H+w2,-31,41*H,-38,70*H+w,-24,55*H,-23,67*H+w2,-14,42*H,-9,20*H,-5,10,-8,6);
+        if(m==0){c.line=shade(l.h,-.22);c.width=2;c.roundCap=true;c.begin();c.moveTo(-14,-8);c.quad(-24,14*H,-30,44*H+w);c.moveTo(-10,0);c.quad(-17,24*H,-22,50*H+w2);c.stroke();}break;
+      case TWIN:crv(c,m!=0?m:shade(l.h,-.14),o,-7,-10,-20,-28,-31,-16+w,-39,4,-33,26*H+w,-31,38*H,-37,50*H+w2,-22,42*H,-21,20*H,-22,0,-15,-4,-11,-2,-7,-10);break;
+      case SWEPT:crv(c,h,o,4,-13,-12,-22,-27,-15+w2,-20,-12,-31,-4+w,-20,-3,-25,7+w,-14,5,-9,7);break;
+      case FLAME:crv(c,h,o,10,-9,14,-28,5,-40+w,1,-27,-9,-37+w2,-9,-26,-24,-30+w,-17,-17,-30,-12+w2,-18,-6,-21,6,-12,6,-8,8);break;
+      case HORNS:crv(c,horn,o,-9,-7,-24,-10,-22,-28,-14,-18,-3,-13);break;
+      case VISOR:crv(c,h,o,-4,-13,-20,-20,-30,-9+w,-21,-6,-29,4+w2,-18,3,-11,9);break;
+      case BRUTE:crv(c,g2,o,-7,-12,-22,-18,-27,-38,-33,-14,-13,-2);break;
+      case IMAGO:for(int i=0;i<2;i++){final float q=i==0?1:.8;crv(c,m!=0?m:i==0?shade(l.g2,-.2):l.g2,o,-2,-13,-20*q,-27*q,-46*q,-25*q+w*q,-25*q,-15*q,-8,-6);}break;
+      case SHARK:crv(c,m!=0?m:shade(l.h,-.18),o,-2,-15,-10,-33,-25,-32+w*.4,-18,-20,-15,-8);break;
+      default:
+    }
+    c.restore();ball(c,0,0,13,sk,o);
+    if(m==0){c.save();c.begin();c.arc(0,0,12,0,7);c.clip();ball(c,-7,5,12,shade(l.skin,-.16),0);ball(c,4,-1,11.5,sk,0);c.restore();}
+    if(m==0&&hs!=HELM&&hs!=BRUTE&&hs!=SHARK&&hs!=VISOR&&hs!=NYMPH){
+      if(l.ev){pol(c,l.a,0,0,2,-2,11,1,10,3.6,3,2.4);pol(c,INK,0,0,1,-5,12,-1,12,-3,2,-8);}
+      else{
+        c.fill=WHITE;c.oval(6,1,3.4,3.9,false);c.fill=INK;c.oval(7.3,1.3,1.9,3.1,false);if(l.ir!=0){c.fill=l.ir;c.oval(7.4,1.7,1.35,2.2,false);}ball(c,8,0,.8,WHITE,0);
+        c.line=INK;c.width=2;if(l.ir!=0)c.seg(1.2,-6,10.8,-2.2);else c.seg(1.5,-4.5,10.5,-2.6);if(l.e)c.seg(3,-1.8,.6,-3.6);
+      }
+      c.line=INK;c.width=1.6;c.seg(5,8.2,10,7.6);
+    }
+    final float fz=1+(hz-1)*.45;c.save();c.scale(fz,fz);
+    if(hs==PONY||hs==BRAID||hs==LONG||hs==BUNS||hs==SWEPT||hs==ANTLER||hs==TWIN){
+      crv(c,h,o,-12.5,5,-17,-13,0,-16.5,12,-16,13,-4,8,-7,6,-3.5,3,-9,-1,-3,-4,-7,-6,-1,-7,3,-8,6);
+      if(hs==PONY)pol(c,g2,o,1.4,-12.6,-5,12.8,-5.8,12.6,-8.6,-11.6,-8.4);
+    }
+    switch(hs){
+      case ANTLER:for(int i=0;i<2;i++){final float d=i==0?-7:1;ln(c,o,3,m!=0?m:i==0?0xffc9b99a:0xfff6ecd4,d,-14,d-7,-27,d-7,-27,d-1,-41,d-7,-27,d-19,-33,d-4.2,-34,d+7,-37);}break;
+      case TWIN:c.save();drag(c,-6,-10,cx*.8,cy*.8,1);crv(c,h,o,-3,-15,-14,-31,-23,-20+w2,-32,-4,-24,20*H+w2,-22,32*H,-27,43*H+w,-12,35*H,-12,12*H,-13,-4,-8,-8,-5,-10,-3,-15);c.restore();ball(c,-9,-13,3.6,g2,o);break;
+      case BUNS:ball(c,-9,-14,6.5,h,o);ball(c,3,-17,6,h,o);break;
+      case HAWK:crv(c,h,o,11,-7,14,-22,4,-24+w2,2,-20,-6,-26+w,-7,-19,-17,-19+w2,-13,-13,-20,-6+w,-13,-6,-13,2,-6,-9,11,-7);break;
+      case ELDER:crv(c,h,o,1,8,8,4,12,6,13,16,6,27+w,0,20,-4,10,-1,8,1,8);crv(c,h,0,2,-6,8,-9,12,-4,8,-5,2,-3,1,-4,2,-6);crv(c,h,o,-13,3,-14,-5,-9,-7,-9,1,-13,3);break;
+      case BOB:crv(c,h,o,-10,14,-21,10+w*.4,-15,-9,-6,-18,8,-15,15,-10,12,1,6,-8,-1,-6,-5,-2,-4,6,-5,13,-10,14);break;
+      case DREADS:
+        for(int i=0;i<5;i++)crv(c,h,o,-12+i*2,-9+i,-21+i*2,-2+w2*.4,-19+i*3.2,13+(i%2)*6+w*.7,-14+i*3.2,16+(i%2)*5+w*.7,-9+i*2.4,-4);
+        crv(c,h,o,-12.5,3,-16,-13,0,-16,12,-16,12.6,-4,5,-9,-2,-6,-6,-3,-8,5);pol(c,g2,o,1.4,-12.6,-4,12.8,-5.6,12.4,-8.8,-11.4,-8);break;
+      case FOX:
+        crv(c,h,o,-12.5,5,-18,-12,0,-16,12,-16,12.8,-4,8,-7,6,-3,3,-9,-1,-3,-4,-7,-6,0,-8,6);
+        for(int q=-9;q<=3;q+=12){pol(c,h,o,2,q-5,-11,q-4,-28+w2*.5,q+7,-14);pol(c,g2,0,0,q-2.5,-14,q-2.4,-22+w2*.5,q+3,-14.6);}break;
+      case HOOD:crv(c,h,o,-10,12,-19,-2,-11,-13,-2,-21,9,-13,15,-8,12,-2,2,-10,0,2,1,9,8,13,-2,17,-10,12);if(!l.ev)crv(c,g2,o,1,5,8,3,13,5,12,12,5,13,1,11,1,5);break;
+      case HORNS:crv(c,h,o,-12.5,4,-16,-12,0,-15.5,11,-15,12.6,-4,4,-9,-3,-3,-6,-1,-8,6);crv(c,horn,o,2,-11,12,-15,13,-30,19,-18,10,-9);break;
+      case FLAME:case MANE:crv(c,h,o,-12.5,4,-15,-12,0,-15,11,-14,12.6,-5,8,-8,6,-2,3,-9,-2,-2,-5,-8,-8,6);break;
+      case HELM:crv(c,h,o,-14,9,-18,-17,1,-18,17,-17,15,3,14,12,6,14,-6,16,-14,9);if(m==0){pol(c,l.a,0,0,1,-3,15,-2,14,3,2,2);pol(c,l.g2,INK,2,-3,-17,3,-27,6,-17);}break;
+      case MASK:crv(c,h,o,-12,8,-18,-14,0,-17,13,-16,13,-5,2,-9,-4,8,-8,10,-12,8);if(m==0)crv(c,l.skin,INK,8,1,20,-1,25,4,16,6,9,7);break;
+      case GRANNY:
+        ball(c,-12,-12,7.5,h,o);if(m==0)ln(c,o,1.4,l.g2,-19,-19,-5,-6);crv(c,h,o,-12.5,5,-17,-11,-1,-16,11,-15.5,12.4,-6,4,-11,-4,-8,-7,-4,-8,5);
+        if(m==0){c.fill=0x66ffffff;c.circle(7,1.4,5.2);c.line=INK;c.width=1.7;c.ring(7,1.4,5.2);c.seg(2,.5,-6,-1);}break;
+      case MONK:if(m==0){ball(c,-3,-7,3.2,0x44ffffff,0);ball(c,8.4,-7.4,2.3,l.a,INK);ball(c,-4.5,2,3,shade(l.skin,-.1),INK);}break;
+      case VISOR:crv(c,h,o,-12.5,6,-17,-12,0,-16,12,-16,13,-4,6,-8,-4,-6,-6,0,-8,6);if(m==0){pol(c,l.a,INK,2,-3,-4.4,14.8,-3.6,15.4,2.6,-2,3.4);pol(c,0xb0ffffff,0,0,1,-2.6,11,-2.2,9,-.4,0,-.8);}break;
+      case NYMPH:
+        ln(c,o,2,h,1,-13,7,-24,7,-24,17,-26+w,-5,-13,-5,-26,-5,-26,4,-32+w2);crv(c,h,o,-13.5,7,-19,-13,0,-17.5,14,-17,13.8,-3,7,-9,-2,-7,-8,-4,-9.5,8);if(m==0){ball(c,7.4,1.4,5.4,l.a,INK);ball(c,9.2,-.6,1.7,WHITE,0);}break;
+      case BRUTE:
+        crv(c,h,o,-15,11,-21,-18,0,-19.5,18,-19,17,1,9,-4,1,-4,-7,-1,-9,12);crv(c,g2,o,4,-13,17,-17,23,-37,29,-14,13,-7);if(m==0)pol(c,l.a,INK,1.4,3,-2,14,.6,13,4,4,3.4);pol(c,g2,o,1.6,5,8.5,15,7,18,15,10,13);break;
+      case IMAGO:crv(c,h,o,-12.5,6,-17,-12,-1,-16,12,-16,12.8,-4,6,-8,0,-6,-6,-4,-8,6);if(m==0)ball(c,9,-9,2.7,l.a,INK);break;
+      case SHARK:
+        crv(c,h,o,-14,9,-20,-13,-3,-17,11,-19,25,-5,14,0,5,1.5,-4,-1,-8,10);
+        if(m==0){pol(c,WHITE,INK,1.2,7,1.4,9.5,5.5,11.5,.9,14,4.5,16,-.3,18.5,2.6,20,-2);pol(c,l.a,INK,1.2,6,-9.5,14,-7,13,-4.5,7,-6);c.line=INK;c.width=1.6;for(int q=-9;q<0;q+=3)c.seg(q,1,q-1,7);}break;
+      default:
+    }
+    c.restore();
+  }
+
+  private static void limb(Pen c,int k,float x,float y,float a1,float a2,float l1,float l2,float w,int c1,int c2,float fist,int fc){
+    final float qx=x+sin(a1)*l1,qy=y+cos(a1)*l1,ex=qx+sin(a2)*l2,ey=qy+cos(a2)*l2;
+    c.roundCap=c.roundJoin=true;c.line=k;c.width=w+4;c.begin();c.moveTo(x,y);c.lineTo(qx,qy);c.lineTo(ex,ey);c.stroke();ball(c,ex,ey,fist+2,k,0);
+    c.width=w;c.line=c2;c.seg(qx,qy,ex,ey);c.line=c1;c.seg(x,y,qx,qy);ball(c,ex,ey,fist,fc,0);
+  }
+  /** Opens a layer for something worn; false means it hasn't grown in yet. */
+  private static boolean worn(Pen c,Look l,float ax,float ay,float dg,float cx,float cy){
+    if(l.xs<.03)return false;c.save();if(dg!=0)drag(c,ax,ay,cx*dg,cy*dg,l.xs);else{c.translate(ax,ay);c.scale(l.xs,l.xs);c.translate(-ax,-ay);}return true;
+  }
+  /** A shape given along (u) and up (v) the leaning torso. */
+  private static void torso(Pen c,int f,int s,float w,float hy,float co,float si,float... p){
+    for(int i=0;i<p.length;i+=2){float u=p[i],v=p[i+1];p[i]=co*u+si*v;p[i+1]=hy+si*u-co*v;}pol(c,f,s,w,p);
+  }
+  /** One bushy tail, pointing back from the hip. */
+  private static void tuft(Pen c,int f,int k,int tip,float w){
+    crv(c,f,k,0,-4,-14,-13,-36,-9+w,-54,-7+w,-66,-22+w*1.5,-60,8+w,-36,10,-14,9,0,4);if(tip!=0)crv(c,tip,0,-49,-7+w,-56,-9+w,-66,-22+w*1.5,-62,w,-54,4+w,-52,-1+w,-49,-7+w);
+  }
+  private static void star(Pen c,float x,float y,float r,int f){
+    c.begin();for(int i=0;i<8;i++){final float q=i*PI/4,s=i%2==1?r*.36:r;c.lineTo(x+cos(q)*s,y+sin(q)*s);}c.close();c.fill=f;c.fill();c.line=INK;c.width=1.3;c.stroke();
+  }
+  /** Six stars circling the waist; half of them pass behind. */
+  private static void stars(Pen c,Look l,float t,float hy,boolean front){
+    for(int i=0;i<6;i++){final float a=t*1.1+i*PI/3;if(sin(a)>0==front)star(c,cos(a)*40*l.xs,hy-22+sin(a)*28*l.xs,(4.6+1.8*sin(t*5+i*2))*l.xs,i%2==1?WHITE:l.a);}
+  }
+
+  /** Drawn at the feet, facing right, about 100 units tall. */
+  static void body(Pen c,Look l,float[] p,float t,int m,float cx,float cy){
+    final int k=m!=0?m:INK,sk=m!=0?m:l.skin,g=m!=0?m:l.g,g2=m!=0?m:l.g2,gd=m!=0?m:shade(l.g,-.28);final float b=l.bulk,LG=l.lg,AL=14*(.5+.5*LG),le=p[0]+l.hc;final boolean bare=l.tn;
+    final float L1=17*(.9+b*.1)*LG,L2=17*LG,f0=cos(p[5])*L1+cos(p[6])*L2,f1=cos(p[7])*L1+cos(p[8])*L2;
+    final float hy=-Math.max(8,Math.max(f0,f1))-3,tl=26*(.85+b*.15),si=sin(le),co=cos(le),sx=si*tl,sy=hy-co*tl,nx=si*(tl+13),ny=hy-co*(tl+13),w=sin(t*5);
+    c.save();if(l.sz!=1)c.scale(l.sz,l.sz);
+    if(l.zn&&m==0&&worn(c,l,sx-5,sy+2,0,0,0)){
+      c.translate(sx-5,sy+2);c.rotate(t*.5);c.roundCap=true;c.begin();c.arc(0,0,32,0,7);for(int i=0;i<12;i++){final float a=i*PI/6,r=i%2==1?42:48;c.moveTo(cos(a)*38,sin(a)*38);c.lineTo(cos(a)*r,sin(a)*r);}
+      c.line=INK;c.width=8.5;c.stroke();c.line=GOLD;c.width=4.4;c.stroke();c.restore();}
+    if(l.x==X_STARS&&m==0&&l.xs>.03)stars(c,l,t,hy,false);
+    if(l.x==X_TAILS&&worn(c,l,0,hy,.4,cx,cy)){for(int i=0;i<6;i++){c.save();c.translate(-2,hy);c.rotate(.95-i*.3+sin(t*2.6+i)*.06);c.scale(.94,.94);tuft(c,m!=0?m:i%2==1?shade(l.h,-.12):l.h,k,m!=0?0:l.g2,0);c.restore();}c.restore();}
+    if(l.tl!=0&&worn(c,l,-2,hy-2,.5,cx,cy)){
+      if(l.hs==FOX){c.translate(-2,hy);tuft(c,m!=0?m:l.tl,k,m!=0?0:WHITE,w*2.5);}else crv(c,m!=0?m:l.tl,k,0,hy-7,-20,hy-5,-30,hy+12+w*2,-37,hy+24+w*2,-53,hy+13+w*5,-43,hy+37+w*3,-26,hy+27+w*2,-11,hy+16,2,hy+5);c.restore();}
+    if(l.x==X_BLADES&&worn(c,l,sx-8,sy+4,.3,cx,cy)){
+      for(int i=-1;i<2;i++){c.save();c.translate(sx-13-Math.abs(i)*3,sy+4+i*7);c.rotate(-1.05-i*.42+sin(t*2+i)*.05);pol(c,m!=0?m:i!=0?shade(l.a,.25):CRM,k,2,-4,2,-4.6,-30,0,-44,4.6,-30,4,2);pol(c,g2,k,1.6,-9,1,9,1,9,6,-9,6);c.restore();}c.restore();}
+    if(l.x==X_FIN&&worn(c,l,sx-4,sy+8,.3,cx,cy)){crv(c,m!=0?m:l.tl!=0?l.tl:l.a,k,sx-1,sy+1,sx-12,sy-20,sx-32,sy-20+w,sx-22,sy-2,sx-24,sy+14,sx-12,sy+16,sx-5,sy+24);c.restore();}
+    if(l.x==X_CAPE&&worn(c,l,sx,sy,1,cx,cy)){crv(c,m!=0?m:shade(l.g,-.35),k,sx-3,sy-3,sx-22,sy+16,sx-30+w*4,hy+27,sx-14,hy+20,sx-7+w*2,hy+30,sx+2,hy+10,sx+4,sy);c.restore();}
+    if(l.x==X_WINGS&&worn(c,l,sx,sy+6,.4,cx,cy)){
+      for(int i=0;i<2;i++){float q=i==0?1:.72;crv(c,m!=0?m:i==0?shade(l.a,-.25):l.a,k,sx-2,sy+4,sx-26*q,sy-34*q-w*3,sx-50*q,sy-32*q-w*6,sx-40*q,sy-18*q,sx-48*q,sy-8-w*4,sx-32*q,sy-2,sx-36*q,sy+12-w*3,sx-16,sy+12,sx-2,sy+14);}
+      c.restore();}
+    if(l.x==X_SCARF&&worn(c,l,sx,sy,.8,cx,cy)){crv(c,g2,k,sx,sy-4,sx-18,sy-10+w*3,sx-36,sy-2+w*6,sx-34,sy+5+w*4,sx-38,sy+9+w*5,sx-18,sy+2,sx,sy+4);c.restore();}
+    final int sd=m!=0?m:shade(l.skin,-.18);limb(c,k,sx-1,sy+3,p[3],p[4],AL,AL,7.4*b,bare?sd:gd,sd,5*b,g2);
+    limb(c,k,-3,hy,p[7],p[8],L1,L2,9*b,gd,gd,5,k);
+    limb(c,k,3,hy,p[5],p[6],L1,L2,9.6*b,g,g,5.4,m!=0?m:0xff3a2a30);
+    final float tw=9.5*b;
+    torso(c,bare?sk:g,k,2.6,hy,co,si,-7*b,-3,-tw-1,tl,-3,tl+4,tw,tl+1,7.5*b,-3);
+    if(m==0){
+      torso(c,bare?shade(l.skin,-.16):gd,0,0,hy,co,si,-6.4*b,-2,-tw,tl-1,-3,tl+2,-2,-2);
+      if(bare){
+        // chest, belly and shorts
+        c.line=shade(l.skin,-.42);c.width=1.8;final float[] q={-1,tl-9,8*b,tl-11,3.4,tl-1,2.6,tl*.3,-1,tl*.52,6.4*b,tl*.5,-1,tl*.34,6*b,tl*.32};
+        for(int i=0;i<16;i+=4)c.seg(co*q[i]+si*q[i+1],hy+si*q[i]-co*q[i+1],co*q[i+2]+si*q[i+3],hy+si*q[i+2]-co*q[i+3]);torso(c,l.g,INK,1.8,hy,co,si,-7.8*b,-3,-8*b,8,-4*b,4,-b,9,3*b,4,8*b,8,8*b,-3);
+      }else torso(c,sk,0,0,hy,co,si,1,tl+3,6,tl+2,3.4,tl-11);
+      if(l.x==X_PLATE&&worn(c,l,si*tl*.6,hy-co*tl*.6,0,0,0)){torso(c,g2,INK,2,hy,co,si,-tw-3,tl-5,-6,tl+6,3,tl+4,-2,tl-8);torso(c,g2,INK,1.6,hy,co,si,-3,9,4,13,8*b,8,3,3);c.restore();}
+    }
+    torso(c,g2,k,1.8,hy,co,si,-7.6*b,-1,-7.8*b,4,8*b,4,8*b,-1);
+    c.save();drag(c,-6,hy,cx,cy,1);pol(c,g2,k,1.6,co*-6*b+si,hy+si*-6*b-co,-15-w*3,hy+11+w,-11-w*2,hy+15);c.restore();
+    c.save();c.translate(nx+1,ny);c.rotate(le*.55);if(l.hd!=1)c.scale(l.hd,l.hd);head(c,l,t,m,cx,cy);c.restore();
+    limb(c,k,sx+1,sy+4,p[1],p[2],AL,AL,8*b,bare?sk:g,sk,5.6*b,g2);
+    if(l.x==X_SCYTHE){final float ex=sx+1+(sin(p[1])+sin(p[2]))*AL,ey=sy+4+(cos(p[1])+cos(p[2]))*AL;if(worn(c,l,ex,ey,0,0,0)){c.translate(ex,ey);c.rotate(-p[2]);crv(c,m!=0?m:0xfff4fff0,k,4,3,-4,14,-9,2,-17,-14,-10,-40,-3,-22,1,-8);c.restore();}}
+    if(l.x==X_HALO&&m==0&&worn(c,l,nx-3,ny-22,0,0,0)){c.translate(nx-3,ny-22+w);c.rotate(-.15);c.line=l.a;c.width=3;c.oval(0,0,17,5,true);c.line=WHITE;c.width=1.2;c.oval(0,0,17,5,true);c.restore();}
+    if(l.x==X_ORBS&&m==0&&l.xs>.03)for(int i=0;i<4;i++){float a=t*2+i*PI/2;ball(c,cos(a)*32*l.xs,hy-10+sin(a)*9,3.6*l.xs,l.a,WHITE);}
+    if(l.x==X_STARS&&m==0&&l.xs>.03)stars(c,l,t,hy,true);
+    c.restore();
+  }
+
+  private static boolean flowing(int hs){return hs==MANE||hs==LONG||hs==TWIN||hs==ANTLER;}
+  private static float between(float a,float b,float k){return a+(b-a)*k;}
+  /** A band of energy climbs the body and leaves the new outfit behind it, while the body itself changes shape and long hair grows. */
+  void morph(Pen X,Morph M,float[] p,float cx,float cy){
+    final Look A=M.A,B=M.B;final float k=M.k,u=M.p,e=seg(k,.04,1),wv=8+seg(k,.06,.86)*150;final boolean grows=flowing(B.hs)&&!flowing(A.hs);
+    final boolean fl=grows?k>.24:calm?k>.52:k>.72||k>.34&&(int)Math.floor((k-.34)*M.d*11)%2==1;final int hot=mix(B.a,WHITE,.45);
+    final Look a=tint(A,hot,.35*seg(k,.05,.5)+.25*u),b=tint(B,hot,.45*sin(seg(k,.3,1)*PI)+.25*u);
+    a.hs=fl?B.hs:A.hs;a.h=k<.4?mix(A.h,hot,k/.4):mix(hot,B.h,seg(k,.74,1));a.hz=(grows?1:fl?.72+.4*seg(k,.34,.8)-.12*seg(k,.85,1):1+.18*seg(k,.1,.4))+.14*u+(calm?0:.05*sin(T*31));
+    a.hl=grows?.12+(B.hl-.12)*seg(k,.24,1)+.12*u:B.hl;a.bulk=between(A.bulk,B.bulk,e)+.17*u;a.sz=between(A.sz,B.sz,e)+.05*u;a.lg=between(A.lg,B.lg,e);a.hd=between(A.hd,B.hd,e);a.hc=between(A.hc,B.hc,e);a.ir=k>.3?B.ir:A.ir;
+    b.hs=a.hs;b.h=a.h;b.hz=a.hz;b.hl=a.hl;b.bulk=a.bulk;b.sz=a.sz;b.lg=a.lg;b.hd=a.hd;b.hc=a.hc;b.ir=a.ir;a.xs=1-seg(k,.08,.4);b.xs=ease(BACK,seg(k,.55,.97));b.zn=false;
+    if(wv<150){X.save();X.clipRect(-190,-340,380,340-wv);body(X,a,p,T,0,cx,cy);X.restore();}
+    X.save();if(wv<150)X.clipRect(-190,-wv,380,wv+40);else X.clipRect(-190,-340,380,400);body(X,b,p,T,0,cx,cy);X.restore();
+    final float top=116*a.sz,q=27*a.bulk*a.sz;if(wv<top){X.save();X.alpha*=cl((top-wv)/22,0,1);X.roundCap=true;X.line=B.a;X.width=9;X.oval(0,-wv,q,6,true);X.line=WHITE;X.width=3.5;X.oval(0,-wv,q,6,true);glow(X,0,-wv,46,B.a,.8);X.restore();}
+  }
+
+  static void glow(Pen X,float x,float y,float r,int col,float a){if(r<=0)return;X.save();X.alpha*=a;X.add=true;X.image(Pen.glow(col),x-r,y-r,r*2,r*2);X.restore();}
+}

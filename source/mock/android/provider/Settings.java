@@ -1,0 +1,2 @@
+package android.provider;
+public class Settings{public static class Global{public static float getFloat(android.content.ContentResolver c,String n,float d){return Float.parseFloat(System.getProperty("anim","1"));}}}

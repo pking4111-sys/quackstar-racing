@@ -1,0 +1,41 @@
+package com.ringbreakers.game;
+
+import java.util.Random;
+
+/** Small maths, colour and timing helpers. */
+abstract class Base {
+  static final float PI=(float)Math.PI;
+  static final int INK=0xff1a0f18, WHITE=0xffffffff, CRM=0xfffff6e6, DIM=0xff4b3859, GOLD=0xffffd23e, RED=0xffe23b22;
+  static final int GY=306; // where feet touch the ground, on a 480 x 480 screen
+  static final Random rnd=new Random();
+  static float R(){return rnd.nextFloat();}
+  static float sin(float a){return (float)Math.sin(a);}
+  static float cos(float a){return (float)Math.cos(a);}
+  static float cl(float v,float a,float b){return v<a?a:v>b?b:v;}
+  static float seg(float k,float a,float b){return cl((k-a)/(b-a),0,1);}
+  static int A(int c,int a){return c&0xffffff|a<<24;}
+
+  // easing curves
+  static final int OUT=0,IN=1,IN3=2,BOTH=3,BACK=4,LIN=5,HOP=6,OUT3=7;
+  static float ease(int e,float x){
+    switch(e){
+      case IN:return x*x;
+      case IN3:return x*x*x;
+      case BOTH:{if(x<.5)return 4*x*x*x;float q=2-2*x;return 1-q*q*q/2;}
+      case BACK:{float q=x-1;return 1+2.7*q*q*q+1.7*q*q;}
+      case LIN:return x;
+      case HOP:return 4*x*(1-x);
+      case OUT3:{float q=1-x;return 1-q*q*q;}
+      default:{float q=1-x;return 1-q*q;}
+    }
+  }
+
+  static int shade(int h,float k){int r=0xff;for(int s=16;s>=0;s-=8){float v=h>>s&255;r=r<<8|(int)cl(Math.round(k<0?v*(1+k):v+(255-v)*k),0,255);}return r;}
+  static int mix(int a,int b,float k){k=cl(k,0,1);int r=0xff;for(int s=16;s>=0;s-=8){float p=a>>s&255,q=b>>s&255;r=r<<8|Math.round(p+(q-p)*k);}return r;}
+  static Look tint(Look l,int c,float k){Look r=l.copy();r.skin=mix(l.skin,c,k);r.h=mix(l.h,c,k);r.g=mix(l.g,c,k);r.g2=mix(l.g2,c,k);return r;}
+
+  static String fmt(double n){
+    n=Math.round(n);if(n<1e4)return ""+(long)n;String u="KMBTQ";int i=-1;while(n>=1000&&i<4){n/=1000;i++;}
+    if(n>=100)return ""+Math.round(n)+u.charAt(i);long t=Math.round(n*10);return t/10+"."+t%10+u.charAt(i);
+  }
+}

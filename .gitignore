@@ -1,0 +1,8 @@
+# never the key the app is signed with
+*.keystore
+*.jks
+*.pass
+# made by the build
+node_modules/
+source/out/
+source/gen/

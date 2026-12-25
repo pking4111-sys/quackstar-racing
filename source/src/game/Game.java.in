@@ -1,0 +1,198 @@
+package com.ringbreakers.game;
+
+import static com.ringbreakers.game.Data.*;
+
+/** The whole game without the watch around it: the fights, what menus do, and moving between scenes. */
+class Game extends Menu {
+  /** What the game needs from the watch. */
+  interface Wrist { void store(String code,long now); void prefs(); void check(); String status(); void restart(); int number(); }
+  Wrist wrist; boolean rest,ready; long restAt; int fps; private float wait; private int awake=-1,awakeRank,awakeStep,fused=-1;
+  /** Said once on the watch after this version arrives. */
+  static final String NOTES="10 new fighters, 8 fusions, two rarities above Legend and a new awakening. Look in Events and on the Team page.";
+
+  /* ---------- scenes ---------- */
+  @Override void Y(float s){script.pause(s);}
+  @Override void save(){if(wrist!=null)wrist.store(code(),System.currentTimeMillis());}
+  void begin(){
+    if(script!=null)script.stop();wait=0;
+    script=new Script(new Runnable(){public void run(){if(awake>=0){final int id=awake;awake=-1;awakening(id,awakeRank,awakeStep);}if(fused>=0){final int i=fused;fused=-1;fusing(FUSES[i]);}while(true){if(rushing)rushRun();else if(tboss>=0)trialRun();else fight();}}});
+  }
+  /** Drops the scene on screen and starts the chosen fight straight away. */
+  private void cutTo(){cut=null;banner=null;flash=null;fz=null;tws.clear();fx.clear();act.clear();H=null;E=null;jump=false;stopT=0;cam.reset();begin();}
+  private void goTo(int s){rushing=false;tboss=-1;stage=s;cool=0;cutTo();}
+
+  private Actor enemy(int k,int i,int s,int lv){
+    final World w=WORLDS[(s-1)/10%5];final Actor a;double z=1;
+    if(k==2){a=new Actor(w.form[0],560,-1,w.bossSize);final int loop=(s-1)/50;a.n=w.boss+(loop==0?"":loop==1?" II":" III");a.ty=w.type;a.mv=w.bossMove;a.fs=w.form;z=6.2;}
+    else{
+      final int m=rnd.nextInt(MOB.length),ty=R()<.45?w.type:rnd.nextInt(5),c=TCOL[ty];final Look l=new Look();l.hs=MOB_HAIR[m];l.h=shade(c,-.45);l.g=shade(c,-.62);l.g2=l.a=c;l.skin=new int[]{0xff8f5a48,0xff5a4a68,0xff6b7f5a,0xffb98a6a}[rnd.nextInt(4)];l.ev=true;l.bulk=l.hs==HORNS?1.3:1;
+      if(k==1){l.x=new int[]{X_CAPE,X_PLATE,X_ORBS}[rnd.nextInt(3)];l.bulk=1.25;}a=new Actor(l,560,-1,k==1?1.42:1.22);a.n=(k==1?"Captain ":"")+MOB[m];a.ty=ty;a.mv=new int[]{M_BEAM,M_SLASH,M_BARRAGE}[rnd.nextInt(3)];z=k==1?3.4:.9+i*.1;
+    }
+    a.k=k;a.hp=a.mx=a.sh=ehp(lv)*z;a.atk=eatk(lv)*(k==2?1.45:k==1?1.2:1);return a;
+  }
+  private void enter(Actor e){
+    E=e;keep();cast(E,H);pose(E,DASH);E.gh=.2;tw(E,.3,OUT,PX,330);swap(who(turn%3));
+  }
+  private void fight(){
+    final int s=stage,k=kindOf(s);st=s;kind=k;last=false;wave=0;waves=k>0?1:3;jump=false;fx.clear();mx=0;for(int id:team)mx+=hpOf(id);hp=sh=mx;cam.x=0;cam.z=1;cam.dim=0;
+    if(s%10==1||k>0)say(k==2?WORLDS[world()].boss:k==1?"Captain fight":WORLDS[world()].name,k==2?"Boss battle":"Stage "+s,k>0?0xffff6a4a:GOLD,1.2,0);
+    if(k==2)for(int id:team){final Unit u=unit(id);u.fu=Math.min(100,u.fu+30);}
+    for(wave=0;wave<waves;wave++){
+      enter(enemy(k,wave,s,s));Y(.12);pose(E,IDLE);if(k==2){E.au=.5;pose(E,POWER);shake(8);Y(.7);pose(E,IDLE);}
+      if(duel())return;
+      if(hp<=0){
+        pose(H,KO,.3);tw(H,.3,OUT,PY,6);say("Defeated","Back to training",0xffff6a4a,1.4,0);tw(cam,.4,OUT,CDIM,.6);Y(1.5);tw(cam,.3,OUT,CDIM,0);fallen();
+        cool=4;farm=0;stage=Math.max(1,s-1);if(kindOf(stage)==2)stage=Math.max(1,stage-1);save();return;
+      }
+      n[KILLS]++;final float ex=E.x,ey=mid(E);pose(E,KO,.25);tw(E,.2,OUT,PY,-40,PX,E.x+40);spark(ex,ey,E.l.a,26,340);ring(ex,ey,E.l.a,150,.5);if(k>0){cam.fl=calm?.2:.55;tw(cam,.5,OUT,CFL,0);rock(E.x,14);}Y(.22);tw(E,.12,OUT,PY,4);tw(E,.45,OUT,AL,0);
+      coins+=ecoin(s)*(k==2?14:k==1?6:1)*(.9+R()*.2);Y(k>0?.5:.25);
+    }
+    final boolean first=s==max;pose(H,WIN,.15);
+    if(k==2){n[BOSSES]++;final int m=3+s/50+(first?2:0);med+=m;scr++;toast("+"+m+" medals",I_MEDAL,MEDAL);}
+    if(k==1){med++;scr+=2;toast("+1 medal, +2 scrolls",I_MEDAL,MEDAL);}
+    if(first){final int g=k==2?80:k==1?30:10;gems+=g;max++;toast("Stage "+s+" cleared: +"+g+" gems",I_GEM,GEM);}
+    if(R()<(k>0?.9:.35))drop(s);autoTrain();
+    if(farm==0){if(cool>0){if(--cool==0)stage=max;else if(cool==1&&max>10)stage=(max-1)/10*10;}else stage=Math.min(max,s+1);}
+    save();Y(k>0?.9:.4);pose(H,IDLE);renew();
+  }
+  /** Between fights, with no menu open, is the moment to start a newer version. */
+  private void renew(){if(ready&&pg==0&&wrist!=null){ready=false;wrist.restart();}}
+  private void rushRun(){
+    final int t=tier,lv=4+t*8;jump=false;fx.clear();st=10;kind=2;last=false;wave=0;waves=5;mx=0;for(int id:team)mx+=hpOf(id);hp=sh=mx;cam.x=cam.y=0;cam.z=1;cam.dim=0;for(int id:team){final Unit u=unit(id);u.fu=Math.min(100,u.fu+40);}boolean won=false;
+    for(int w=0;w<5;w++){
+      st=w*10+10;wave=w;last=false;if(w>0)hp=Math.min(mx,hp+mx*.3);say(WORLDS[w].boss,"Boss rush "+t+", "+(w+1)+" of 5",0xffff6a4a,1.1,0);enter(enemy(2,0,st,lv));E.au=.5;pose(E,POWER);shake(8);Y(.8);pose(E,IDLE);
+      if(duel())break;
+      if(hp<=0){pose(H,KO,.3);say("Rush over","Beat "+w+" of 5 bosses",0xffff6a4a,1.4,0);if(w>0){med+=w;toast("+"+w+(w>1?" medals":" medal"),I_MEDAL,MEDAL);}Y(1.5);fallen();break;}
+      final float ex=E.x,ey=mid(E);n[KILLS]++;n[BOSSES]++;pose(E,KO,.25);tw(E,.3,OUT,PY,4,PX,E.x+40);spark(ex,ey,E.l.a,26,340);ring(ex,ey,E.l.a,150,.5);rock(E.x,14);coins+=ecoin(lv)*14;Y(.3);tw(E,.4,OUT,AL,0);Y(.5);won=w==4;
+    }
+    if(won){final int m=8+t*4;med+=m;gems+=150;scr+=8;n[RUSHES]++;tier++;pose(H,WIN);say("Rush cleared","+"+m+" medals, +150 gems, +8 scrolls",GOLD,2,0);buzz(0,60,60,60,60,160);Y(2.1);}
+    rushing=false;jump=false;autoTrain();save();
+  }
+  /** An awakening trial: a captain, then the boss. Climbing goes on level by level until the team falls, repeating stays on one level. */
+  private void trialRun(){
+    final int i=tboss,l=tlev,lv=trialStage(l);final World w=WORLDS[i];jump=false;fx.clear();st=i*10+10;kind=2;last=false;wave=0;waves=2;mx=0;for(int id:team)mx+=hpOf(id);hp=sh=mx;cam.x=cam.y=0;cam.z=1;cam.dim=0;for(int id:team){final Unit u=unit(id);u.fu=Math.min(100,u.fu+20);}
+    say(w.boss,"Trial level "+l,TCOL[w.type],1.2,0);
+    for(wave=0;wave<2;wave++){
+      enter(enemy(1+wave,0,st,lv));Y(.12);pose(E,IDLE);if(wave>0){E.au=.5;pose(E,POWER);shake(8);Y(.7);pose(E,IDLE);}
+      if(duel())return;
+      if(hp<=0){pose(H,KO,.3);say("Trial over",climb&&tr[i]>0?"Cleared level "+tr[i]:"Back to the stages",0xffff6a4a,1.4,0);tw(cam,.4,OUT,CDIM,.6);Y(1.5);tw(cam,.3,OUT,CDIM,0);fallen();tboss=-1;save();return;}
+      final float ex=E.x,ey=mid(E);n[KILLS]++;pose(E,KO,.25);tw(E,.3,OUT,PY,4,PX,E.x+40);spark(ex,ey,E.l.a,26,340);ring(ex,ey,E.l.a,150,.5);rock(E.x,14);coins+=ecoin(lv)*(wave>0?10:4);Y(.3);tw(E,.4,OUT,AL,0);Y(.4);
+    }
+    final boolean first=l>tr[i];final int m=trialPay(l)*(first?2:1);bm[i]+=m;n[BOSSES]++;n[TRIALS]++;if(first)tr[i]=l;toast("+"+m+" "+w.boss+" medals",I_MEDAL,TCOL[w.type]);autoTrain();pose(H,WIN,.15);save();Y(.8);pose(H,IDLE);if(climb)tlev=l+1;else renew();
+  }
+  /** r is the rank just reached; z is the Zenith step just taken, or 0 for an ordinary awakening. */
+  private void awakening(int id,int r,int z){
+    final int f=maxForm(id);final Unit u=new Unit();u.id=id;u.form=z>0?z==3?2:f:r==1?0:r==3?1:f;final Actor a=H=hero(u);a.u=null;a.x=a.lx=240;E=null;act.clear();act.add(a);fx.clear();st=stage;Y(.2);
+    if(z>0){
+      final int c=TCOL[FIGHTERS[id].type];tw(cam,.3,OUT,CDIM,.6);cm(.5,BOTH,CZ,1.24,PX,0,PY,-10);pose(a,OVER,.25);for(int i=0;i<10;i++)add(MD,240,GY-60,c,190,1.05).a=i*PI/5;buzz(0,30,170,30,150,35,130,40,110,45);Y(.9);for(int i=0;i<3;i++){wave(240,c,150+i*50);shake(5);Y(.06);}
+    }
+    final String nm=FIGHTERS[id].name;transform(a,look(id,f),z>2?FIGHTERS[id].form[3].name:z>0?"Zenith "+z:r==1||r==3?look(id,f).name:RANK[r]+" "+nm,z==3?"Zenith form":z>0?nm+", Zenith "+z:"Awakened to "+RANK[r]);Y(.5);leave();
+  }
+  private void fusing(int[] q){
+    final Unit u=new Unit(),v=new Unit();u.id=q[0];u.form=maxForm(q[0]);v.id=q[1];v.form=maxForm(q[1]);final Actor a=hero(u),b=hero(v);a.x=a.lx=-60;b.x=b.lx=540;b.f=-1;E=H=null;act.clear();act.add(a);act.add(b);fx.clear();st=stage;Y(.15);fuse(a,b,look(q[2],0),FIGHTERS[q[2]].name,240);Y(.7);leave();
+  }
+  private void leave(){H=null;act.clear();cam.x=cam.y=0;cam.z=1;cam.dim=0;}
+
+  /* ---------- time ---------- */
+  void update(float dt){
+    if(rest)return;now+=dt;if(flash!=null&&(flash.t+=dt)>flash.d)flash=null;if(pq!=null){T+=dt;pullTick(dt);}else for(float d=dt*speed;d>0;d-=.034)step(Math.min(d,.034));if(pg!=0)menuTick(dt);
+  }
+  private void step(float rt){
+    T+=rt;float dt=rt;if(stopT>0){stopT-=rt;dt=rt*.08;}if(T>cam.hold){final float k=Math.min(1,rt*7);cam.y-=cam.y*k;cam.r-=cam.r*k;}
+    stepTweens(dt);stepFx(dt);for(int i=0;i<act.size();i++){final Actor a=act.get(i);stepA(a,dt);if(a.l.fm>1&&a.al>.9&&R()<dt*(a.l.fm>2?7:4))arc(a);}if(cut!=null)cut.t+=dt;if(banner!=null&&(banner.t+=rt)>banner.d)banner=null;cam.sh=Math.max(0,cam.sh-rt*40);
+    if(E!=null)E.sh+=(Math.max(0,E.hp)-E.sh)*Math.min(1,dt*6);sh+=(Math.max(0,hp)-sh)*Math.min(1,dt*6);
+    wait-=dt;for(int i=0;wait<=0&&i<20;i++){final float r=script.next();if(r<0){recover();return;}wait+=r>0?r:.001;}
+  }
+  /** If a scene ever breaks, start the next fight instead of freezing. */
+  String trouble="";
+  private void recover(){final Throwable e=script.error;if(e!=null){final StackTraceElement[] t=e.getStackTrace();trouble=e+(t.length>0?" at "+t[0]:"");e.printStackTrace();}rushing=false;tboss=-1;cutTo();wait=.3;}
+
+  /** Closes a message and brings up the next one that is waiting, if any. */
+  private void next(){if(asked.length()>0)show(ASK,0);else if(newsText.length()>0&&pg!=NEWS)show(NEWS,0);else{newsText="";shut();}}
+
+  /** Pays out for the time the team was training alone. */
+  void away(long ms){
+    final int m=(int)Math.min(480,ms/60000);if(m<1)return;awayMin=m;awayCoins=ecoin(Math.max(1,max-1))*9*m;awayGems=m/10;awayMed=0;if(tboss>=0&&!climb){awayBoss=tboss;awayMed=m/15*trialPay(tlev);bm[tboss]+=awayMed;}coins+=awayCoins;gems+=awayGems;autoTrain();save();if(pq==null)show(AWAY,0);
+  }
+
+  /* ---------- drawing ---------- */
+  void draw(Pen to,float dt){
+    X=to;if(rest){drawRest();return;}if(pq!=null){drawPull();return;}if(pg!=0){drawMenu(dt);return;}if(flash!=null){drawInk();return;}
+    drawArena(dt);drawHud(dt);if(cut!=null)drawCut();drawButtons(dt);if(banner!=null)drawBanner();else drawToasts(dt);
+  }
+  @Override void drawArena(float dt){
+    final World w=WORLDS[world()];final Pen.Img[] b=bg(world());final float sx=(R()-.5)*cam.sh,sy=(R()-.5)*cam.sh;
+    X.fill=w.sky0;X.fillRect(0,0,480,240);X.fill=w.ground;X.fillRect(0,240,480,240);X.save();X.translate(240,GY-40);X.scale(cam.z,cam.z);if(!calm&&cam.r!=0)X.rotate(cam.r);X.translate(-240-cam.x+sx,-(GY-40)-cam.y+sy);
+    X.image(b[0],-140+cam.x*.4,0,760,480);X.image(b[1],-140,0,760,480);if(cam.dim>0){X.fill=A(0x0c0410,(int)(cl(cam.dim,0,1)*255));X.fillRect(-200,-200,900,900);}
+    for(int i=0;i<fx.size();i++)if(fx.get(i).u)drawFx(fx.get(i));for(int i=0;i<act.size();i++)drawA(act.get(i));for(int i=0;i<fx.size();i++)if(!fx.get(i).u)drawFx(fx.get(i));X.restore();
+    if(cam.fl>0){X.fill=A(0xffffff,(int)(cl(cam.fl,0,1)*255));X.fillRect(0,0,480,480);}
+  }
+  String clockText="";
+  private void drawRest(){
+    X.fill=0xff000000;X.fillRect(0,0,480,480);X.center=true;X.font(0,116);X.fill=0xff8d8794;X.text(clockText,240,205);X.font(1,30);X.fill=0xff6d6774;X.text("Team is training",240,292);X.font(1,26);X.fill=0xff57515e;X.text("Tap to go back",240,330);
+  }
+
+  /* ---------- fingers ---------- */
+  /** A finger lands; true when it fed the fighter. */
+  boolean down(float x,float y,long t){
+    dx=x;dy=y;down=true;if(rest||pq!=null)return false;if(pg!=0){press(x,y,t);return false;}press=spot(x,y);return press==H_ARENA&&feed();
+  }
+  void move(float x,float y,long t){dx=x;dy=y;if(pg!=0&&pq==null)slide(x,y,t);else if(press!=0&&press!=spot(x,y))press=0;}
+  /** Lets go; true when something was pressed, so the watch can answer with a tick. */
+  boolean up(float x,float y,long t){
+    down=false;if(rest){rest=false;away(System.currentTimeMillis()-restAt);return true;}if(pq!=null){pullTap(x,y);return true;}if(pg!=0&&press==0)return lift(x,y,t);
+    final int k=press;press=0;switch(k){case H_SPEED:speed=speed%3+1;save();return true;case H_REST:rest=true;restAt=System.currentTimeMillis();save();return true;case H_MENU:show(HUB,0);return true;case H_CALL:final int s=rushing||tboss>=0?stage:max;farm=0;goTo(s);save();return true;case H_PEEK:peek();return true;default:return false;}
+  }
+  void cancel(){down=false;press=0;drop();}
+  /** A tap on the arena feeds the current fighter up to three extra ki a turn. */
+  private boolean feed(){final Unit u=H==null?null:H.u;if(u==null||E==null||u.tap>=3)return false;u.tap++;u.ki=Math.min(12,u.ki+1);num(H.x,GY-96,"+1 ki",TCOL[FIGHTERS[u.id].type],28);ring(H.x,GY-48,H.l.a,50,.25);return true;}
+  @Override boolean back(){
+    if(rest){rest=false;away(System.currentTimeMillis()-restAt);return true;}if(pq!=null){pullEnd();return true;}
+    switch(pg){case 0:return false;case HERO:case DUO:case FUS:show(TEAM,0);break;case RUSH:show(EVENTS,0);break;case RES:show(SUMMON,0);break;case WIPE:show(SET,0);break;case ASK:asked="";next();break;case HUB:case AWAY:case NEWS:next();break;default:show(HUB,0);}return true;
+  }
+  /** Something is on that shouldn't be cut off by the screen going dark. */
+  boolean busy(){return pq!=null;}
+
+  /* ---------- what buttons do ---------- */
+  @Override void pullsOver(Got[] r){got=r;if(r.length>1)show(RES,0);else show(SUMMON,0);}
+  @Override void act(int k,int a){
+    final int id=arg;final Own o=pg==HERO?own[id]:null;
+    switch(k){
+      case DO_PAGE:show(a,0);return;case DO_HERO:show(HERO,a);return;case DO_BACK:back();return;case DO_CLOSE:next();return;case DO_NEXT:show(HERO,beside(id,a));return;
+      case DO_TRAIN:if(train(id,a)>0)glee(WIN);break;
+      case DO_AWAKEN:if(!canAwaken(id))return;med-=MED[o.aw];o.aw++;n[AWAKE]++;if(o.aw==1||o.aw==3)unit(id).fu=100;rise(id,o.aw,0);return;
+      case DO_ZENITH:if(!canZenith(id))return;bm[WB[FIGHTERS[id].type]]-=ZC[o.z];o.z++;n[ZENITHS]++;unit(id).fu=100;rise(id,o.aw,o.z);return;
+      case DO_FUSE:if(!canFuse(a))return;merge(a);rushing=false;fused=a;save();shut();cutTo();return;
+      case DO_CLIMB:rushing=false;farm=0;tboss=a;tlev=tr[a]+1;climb=true;cutTo();save();shut();return;
+      case DO_REPEAT:if(tr[a]<1)return;rushing=false;farm=0;tboss=a;tlev=tr[a];climb=false;cutTo();save();shut();return;
+      case DO_LEAD:for(int i=1;i<3;i++)if(team[i]==id){team[i]=team[0];team[0]=id;}jump=true;poke(POWER);break;
+      case DO_PUT:team[a]=id;jump=true;poke(POWER);break;
+      case DO_FORM:live(id,a);la.fl=.14;glee(POWER);break;
+      case DO_SKILL:{final int l=o.sl[a];if(scr<l*2||l>=5)return;scr-=l*2;o.sl[a]++;glee(UP);break;}
+      case DO_PULL:{final int c=a==1?50:450;if(gems<c)return;gems-=c;final Got[] g=new Got[a];for(int i=0;i<a;i++)g[i]=pull();save();shut();pullStart(g);return;}
+      case DO_FORGE:{final Gear g=gear[a];final double c=gcost(g);if(coins<c||g.up>=10)return;coins-=c;g.up++;break;}
+      case DO_CLAIM:if(!done(a))return;gems+=MISR[a];mt[a]++;break;
+      case DO_STAGE:farm=0;goTo(a);shut();break;case DO_FARM:farm=a;goTo(a);shut();break;
+      case DO_RUSH:rushing=true;farm=0;tboss=-1;cutTo();shut();return;
+      case DO_PAIR:{final int p=(Integer)PAIRS[a][0],q=(Integer)PAIRS[a][1];int r=team[0];for(int t:team)if(t!=p&&t!=q){r=t;break;}team=new int[]{p,q,r};jump=true;break;}
+      case DO_GIFT:if(day==today())return;day=today();gems+=100;scr+=3;break;
+      case DO_AUTO:auto=!auto;autoTrain();break;case DO_SPEED:speed=a+1;break;
+      case DO_BUZZ:buzzOn=!buzzOn;if(wrist!=null)wrist.prefs();buzz(0,60);return;case DO_SAVER:saver=!saver;if(wrist!=null)wrist.prefs();return;case DO_LAMP:lamp=a;if(wrist!=null)wrist.prefs();return;
+      case DO_CHECK:if(wrist!=null)wrist.check();return;
+      case DO_WIPE:fresh();rushing=false;cutTo();save();shut();return;
+      case DO_LOAD:if(a==1&&load(asked)){rushing=false;farm=cool=0;cutTo();save();toast("Browser save loaded",I_CHECK,GOLD);}asked="";next();return;
+      case DO_POKE:poke(new int[]{P1,KICK,UP,POWER,WIN,CUT}[rnd.nextInt(6)]);return;
+      default:return;
+    }
+    refresh();save();
+  }
+  private void rise(int id,int r,int z){rushing=false;awake=id;awakeRank=r;awakeStep=z;save();shut();cutTo();}
+  /** A save handed over by the installer. A brand new game takes it at once, otherwise the player chooses. */
+  void offer(String c){
+    final String old=code();if(!load(c)){toast("That save code didn't work",I_X,0xffff8a7a);return;}int k=0;for(Own o:own)if(o!=null)k++;final int s=max;final boolean blank=old.equals(c);load(old);
+    if(blank)return;if(max==1&&n[PULLS]==0){asked=c;act(DO_LOAD,1);return;}asked=c;askWho="Stage "+s+" with "+k+" fighters. It replaces stage "+max+" on this watch.";pq=null;show(ASK,0);
+  }
+  @Override String about(){return "Version "+(wrist==null?1:wrist.number())+(fps>0?", "+fps+" fps":"")+"\nNo sound, ever."+(trouble.length()>0?"\nLast problem: "+brief(trouble):"");}
+  private static String brief(String s){s=s.replaceAll("com\\.ringbreakers\\.\\w+\\.","").replace("java.lang.","").replaceAll("\\((\\w+\\.java:)?","(");return s.length()>110?s.substring(0,110):s;}
+  @Override String checking(){return wrist==null?"New versions install by themselves.":wrist.status();}
+}

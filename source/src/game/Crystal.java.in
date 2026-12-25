@@ -1,0 +1,134 @@
+package com.ringbreakers.game;
+
+import java.util.ArrayList;
+import static com.ringbreakers.game.Data.*;
+
+/** Summoning. The result is already decided; the crystal only makes you wait for it. */
+abstract class Crystal extends Hud {
+  private static final int[][] CRY={{0xff7fb4d8,0xff4c7fa8,0xffc4e3f5},{0xffb767f2,0xff7430b8,0xffe8c2ff},{0xffffc928,0xffd4820f,0xfffff2ae},{0xffff4a68,0xffa81438,0xffffc4cc}};
+  private static final float[][] BEAT={null,{.06,.4,.72},{.06,.3,.52,.72,.88},{.06,.3,.52,.72,.88},{.05,.24,.42,.58,.74,.89}};
+  private static final float[][] START={{1},{.6,1},{.5,.82,1},{.36,.6,.84,1},{.3,.5,.7,.88,1}}; // how often a crystal shows each colour first, for every result
+  private static final float[] TEASE={.35,.45,.4,.3},SPAN={0,1.25,2.3,2.3,2.9},SHOUT={0,62,80,86,92};
+  private static final String[] CALLS={"","EPIC!","LEGEND!","MYTHIC!","COSMIC!"},HOPE={"Wait...","Hold on...","What is that?"},AWE={"No way...","It keeps going!","IMPOSSIBLE!"};
+  private static final int[][] CONFETTI={null,null,{GOLD,CRM,0xffff8a2b},{0xffff4a68,CRM,0xffff9a3c},{0xffff9ad8,0xffffe28a,0xff9affc0,0xff8ad0ff,0xffcda0ff}};
+  private static final float[][] CRK={{0,-8,14,-34,2,-58,16,-86},{0,-8,30,-2,52,-16},{0,-8,18,20,8,44,26,64},{0,-8,-12,22,-4,46,-16,80},{0,-8,-26,4,-34,28,-51,36},{0,-8,-20,-26,-12,-50,-34,-60}};
+  private static final int CIN=0,CHOLD=1,CRACK=2,CSTOP=3,CBURST=4,CFIZZ=5,COPEN=6,CSIL=7,CSHOW=8, SHARD=0,LIGHT=1,PUFF=2,PAPER=3;
+  /** One beat: what happens, for how long, the rarity on show, the one trying to break out, and how far it cracks. */
+  private static final class Step { int k,t,u; float d,m; Step(int k,float d,int t,int u,float m){this.k=k;this.d=d;this.t=t;this.u=u;this.m=m;} }
+  private static final class Bit { int k,c; float x,y,vx,vy,g,a,va,t,z; }
+  static final class Pulls { int i,k,bt; Got[] r; ArrayList<Step> s; final ArrayList<Bit> bits=new ArrayList<Bit>(); float T,t,sh,fl; }
+  Pulls pq;
+
+  abstract void pullsOver(Got[] r);
+
+  private static int hsl(float h,float s,float l){
+    final float a=s*Math.min(l,1-l);int c=0xff;for(int n:new int[]{0,8,4}){final float k=(n+h/30)%12;c=c<<8|Math.round(255*(l-a*Math.max(-1,Math.min(Math.min(k-3,9-k),1))));}return c;
+  }
+  /** The three colours of a crystal. A Cosmic one never settles on any. */
+  private int[] cry(int t){if(t<COSMIC)return CRY[t];final float h=pq.T*80%360;return new int[]{hsl(h,.95,.68),hsl((h+60)%360,.8,.36),hsl((h+25)%360,1,.89)};}
+  private static void star4(Pen c,float x,float y,float r,int f,float w,float a){
+    if(r<=0)return;c.begin();for(int i=0;i<8;i++){final float q=a+i*PI/4,z=i%2==1?r*.36:r;c.lineTo(x+cos(q)*z,y+sin(q)*z);}c.close();if(w>0){c.roundJoin=true;c.line=INK;c.width=w;c.stroke();}c.fill=f;c.fill();
+  }
+
+  private static ArrayList<Step> plan(int id){
+    final int r=FIGHTERS[id].rare;final float x=R();final ArrayList<Step> s=new ArrayList<Step>();int t=0;while(x>=START[r][t])t++;s.add(new Step(CIN,.6,t,t,1));s.add(new Step(CHOLD,.4,t,t,1));
+    while(t<r){final int u=r-t>1&&R()<.22?t+2+rnd.nextInt(r-t-1):t+1;s.add(new Step(CRACK,SPAN[u],t,u,1));s.add(new Step(CSTOP,u>1?.3:.15,t,u,1));t=u;s.add(new Step(CBURST,u>1?.8+u*.1:.65,t,t,1));}
+    if(r<COSMIC&&R()<TEASE[r]){s.add(new Step(CRACK,SPAN[r+1]*.8,r,r+1,.62));s.add(new Step(CFIZZ,.7,r,r+1,.62));}
+    s.add(new Step(COPEN,r>1?.6:.35,r,r,1));s.add(new Step(CSIL,r>1?.9+r*.2:.35,r,r,1));s.add(new Step(CSHOW,1e9f,r,r,1));return s;
+  }
+  void pullStart(Got[] r){pq=new Pulls();pq.r=r;pullNext(0);}
+  private void pullNext(int i){final Pulls q=pq;q.i=i;q.s=plan(q.r[i].id);q.k=q.bt=0;q.t=q.sh=0;q.bits.clear();}
+  private void bits(int k,int n,float v,int... cols){
+    for(int i=0;i<n;i++){final float a=R()*7,w=v*(.35+R()*.8);final Bit b=new Bit();b.k=k;b.x=240+cos(a)*24;b.y=206+sin(a)*40;b.vx=cos(a)*w;b.vy=sin(a)*w-(k==SHARD?90:20);b.g=k==PUFF?-30:k==PAPER?60:k==LIGHT?0:620;b.a=a;b.va=(R()-.5)*14;
+      b.t=k==LIGHT?.35+R()*.3:k==PAPER?2.6:.8+R()*.5;b.z=k==SHARD?9+R()*17:k==PUFF?14+R()*20:3+R()*5;b.c=cols[rnd.nextInt(cols.length)];pq.bits.add(b);}
+    while(pq.bits.size()>150)pq.bits.remove(0);
+  }
+  void pullTick(float dt){
+    final Pulls q=pq;q.T+=dt;q.t+=dt;q.sh=Math.max(0,q.sh-dt*32);q.fl=Math.max(0,q.fl-dt*2.2);
+    for(int i=q.bits.size()-1;i>=0;i--){final Bit b=q.bits.get(i);b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=b.g*dt;b.a+=b.va*dt;if(b.t<=0)q.bits.remove(i);}
+    Step s=q.s.get(q.k);
+    if(s.k==CRACK){
+      final float[] B=BEAT[s.u];int n=0;for(float b:B)if(q.t/s.d*(s.m<1?.75:1)>=b)n++;
+      if(n>q.bt){q.bt=n;final int[] C=cry(s.t);q.sh=(s.u>1?6:4)+n*1.8;bits(SHARD,2+n,170,C[1],C[2]);bits(LIGHT,6+n*2,300,cry(s.u)[0],WHITE);final long z=s.u>1?14+s.u*4+n*9:14+n*6;if(s.u>1)buzz(0,z,90,z/2);else buzz(0,z);}
+    }
+    if(s.k==CSHOW&&s.t>1&&!calm&&R()<dt*24){final Bit b=new Bit();b.k=PAPER;b.x=R()*480;b.y=-10;b.vx=(R()-.5)*40;b.vy=70+R()*70;b.a=R()*7;b.va=(R()-.5)*9;b.t=4;b.z=4+R()*4;b.c=CONFETTI[s.t][rnd.nextInt(CONFETTI[s.t].length)];q.bits.add(b);}
+    while(q.t>=q.s.get(q.k).d){
+      final int was=q.s.get(q.k).t;q.t-=q.s.get(q.k).d;q.k++;q.bt=0;s=q.s.get(q.k);final int[] C=cry(s.t);
+      if(s.k==CBURST){q.fl=calm?.2:.7;q.sh=s.t>1?26+s.t*2:17;bits(SHARD,22,430,cry(was));bits(LIGHT,26+s.t*5,620,C[0],WHITE);if(s.t==COSMIC)buzz(0,300,50,200,50,200,50,320);else if(s.t==3)buzz(0,260,60,160,50,140,40,90);else if(s.t==2)buzz(0,220,60,120,50,90);else buzz(0,110);}
+      if(s.k==CFIZZ)bits(PUFF,10,70,0xff6d5a78,0xff8d7a98);
+      if(s.k==CSIL){q.fl=calm?.15:.5;q.sh=s.t>1?20:8;bits(SHARD,18,460,C);if(s.t>1)buzz(0,60);}
+      if(s.k==CSHOW){q.fl=calm?.15:.65;q.sh=s.t>1?26:9;bits(LIGHT,s.t>1?40:16,560,C[0],WHITE);if(s.t>1&&!calm)bits(PAPER,34,330,CONFETTI[s.t]);if(s.t>2)buzz(0,70,50,70,50,70,50,400);else if(s.t==2)buzz(0,70,50,70,50,260);else buzz(0,s.t==1?60:30);}
+    }
+  }
+  /** A tap jumps to the next beat. Skip stops at Legends and better, so none is missed. */
+  void pullTap(float x,float y){
+    final Pulls q=pq;final Step s=q.s.get(q.k);
+    if(y>388&&x>240&&q.r.length>1){
+      if(s.t>1&&s.k>=COPEN&&s.k!=CSHOW)return;
+      if(FIGHTERS[q.r[q.i].id].rare>1&&s.k!=CSHOW){while(q.s.get(q.k).k!=CSIL)q.k++;q.t=0;return;}
+      int i=q.i+1;while(i<q.r.length&&FIGHTERS[q.r[i].id].rare<2)i++;if(i<q.r.length)pullNext(i);else pullEnd();return;
+    }
+    if(s.k!=CSHOW){if(s.k!=CSTOP)q.t=s.d;q.sh=Math.max(q.sh,7);bits(SHARD,3,200,cry(s.t));return;}
+    if(q.t<.2)return;if(q.i+1<q.r.length)pullNext(q.i+1);else pullEnd();
+  }
+  void pullEnd(){final Got[] r=pq.r;pq=null;pullsOver(r);}
+
+  private void crystal(int t,float amt,int up,float white){
+    final int[] C=cry(t);final int c=C[0],dk=C[1],lt=C[2];final float z=1+Math.min(t,2)*.14+Math.max(0,t-2)*.04;X.save();X.scale(z,z);X.roundJoin=true;
+    if(t==2||t==3)for(int i=0;i<t*4;i++){X.save();X.rotate(i*PI/(t*2)+(calm?0:pq.T*(t==3?-.8:.5)));pol(X,c,INK,4,-8,-100,0,t==3&&i%2==1?-116:-134,8,-100);X.restore();}
+    if(t==COSMIC)for(int i=0;i<10;i++){final float a=i*PI/5+(calm?0:pq.T*.8);star4(X,cos(a)*112,sin(a)*112,i%2==1?9:15,hsl((i*36+pq.T*80)%360,.95,.72),5,a);}
+    if(t>2)for(int d=-1;d<2;d+=2)pol(X,d<0?lt:dk,INK,5,d*70,-34,d*98,-66,d*100,-14,d*76,20);
+    if(t>0)for(int d=-1;d<2;d+=2)pol(X,d<0?mix(c,lt,.4):dk,INK,5,d*44,-20,d*74,-52,d*80,6,d*46,44);
+    pol(X,c,INK,7,0,-94,50,-46,50,42,0,94,-50,42,-50,-46);pol(X,mix(c,lt,.45),0,0,0,-94,50,-46,22,-26,0,-44);pol(X,lt,0,0,0,-94,0,-44,-22,-26,-50,-46);pol(X,mix(c,dk,.55),0,0,50,-46,50,42,22,26,22,-26);pol(X,mix(c,lt,.6),0,0,-50,-46,-22,-26,-22,26,-50,42);
+    pol(X,dk,0,0,50,42,0,94,0,44,22,26);pol(X,mix(c,dk,.3),0,0,-50,42,-22,26,0,44,0,94);pol(X,mix(c,lt,.25),0,0,0,-44,22,-26,22,26,0,44,-22,26,-22,-26);pol(X,0xb0ffffff,0,0,-38,-38,-30,-32,-30,10,-38,16);
+    if(t==COSMIC)for(int i=0;i<9;i++)star4(X,-34+i*37%68,-62+i*53%122,3+2*sin(pq.T*4+i*2),WHITE,0,0);
+    if(amt>0){
+      final int h=cry(up)[0];
+      if(amt>.4){X.alpha=(amt-.4)*.8;X.fill=h;for(int i=0;i<6;i++){final float a=i*1.05+.4+sin(pq.T*1.7+i)*.12,L=(amt-.4)*330+40;X.begin();X.moveTo(0,-8);X.lineTo(cos(a-.07)*L,sin(a-.07)*L);X.lineTo(cos(a+.07)*L,sin(a+.07)*L);X.fill();}X.alpha=1;}
+      X.begin();for(int j=0;j<CRK.length;j++){final float[] b=CRK[j];float L=cl(amt*1.3-j*.06,0,1)*(b.length/2-1);X.moveTo(b[0],b[1]);for(int i=2;i<b.length&&L>0;i+=2,L--){final float q=Math.min(1,L);X.lineTo(b[i-2]+(b[i]-b[i-2])*q,b[i-1]+(b[i+1]-b[i-1])*q);}}
+      X.roundCap=true;for(int k=0;k<3;k++){X.line=k==0?INK:k==1?h:WHITE;X.width=k==0?9:k==1?5:2;X.stroke();}glow(X,0,-8,30+amt*80,up==COSMIC?0xffe0c8ff:h,.9);
+    }
+    if(white>0){X.alpha=white;pol(X,WHITE,0,0,0,-94,50,-46,50,42,0,94,-50,42,-50,-46);X.alpha=1;}X.restore();
+  }
+  private void rays(int c,float a,float sp,int n,float w){
+    X.save();X.translate(240,206);X.fill=c;X.alpha=a;X.begin();for(int i=0;i<n;i++){final float g=i*2*PI/n+(calm?0:pq.T*sp);X.moveTo(0,0);X.lineTo(cos(g)*400,sin(g)*400);X.lineTo(cos(g+w)*400,sin(g+w)*400);X.close();}X.fill();X.restore();
+  }
+  /** The same rays, each in its own colour of the rainbow. */
+  private void rainbow(float a,float sp,int n,float w){
+    X.save();X.translate(240,206);X.alpha=a;for(int i=0;i<n;i++){final float g=i*2*PI/n+(calm?0:pq.T*sp);X.fill=hsl((i*360f/n+pq.T*40)%360,.9,.62);X.begin();X.moveTo(0,0);X.lineTo(cos(g)*400,sin(g)*400);X.lineTo(cos(g+w)*400,sin(g+w)*400);X.close();X.fill();}X.restore();
+  }
+  void drawPull(){
+    final Pulls q=pq;final Step s=q.s.get(q.k);final int k=s.k,t=s.t,u=s.u;final float p=Math.min(1,q.t/s.d),tm=q.T;final Got r=q.r[q.i];final Fighter f=FIGHTERS[r.id];final int[] C=cry(t);final int hot=cry(u)[0];final boolean big=u>1&&(k==CRACK||k==CSTOP);float v=0,amt=0;
+    if(k==CRACK){final float[] B=BEAT[u];final float z=p*(s.m<1?.75:1);int n=0;for(float b:B)if(z>=b){v=Math.max(v,(float)Math.exp(-(z-b)*s.d*7));n++;}if(n>0)amt=s.m*(n-1+Math.min(1,(z-B[n-1])*s.d*7))/B.length;}
+    if(k==CSTOP)amt=1;if(k==CFIZZ)amt=s.m*(1-ease(BOTH,p));
+    X.save();X.fill=k==CSIL?C[0]:k==CSTOP?0xff000000:INK;X.fillRect(0,0,480,480);X.translate((R()-.5)*q.sh,(R()-.5)*q.sh);
+    if(t==COSMIC)for(int i=0;i<46;i++)star4(X,(i*97+tm*(4+i%5*3))%500-10,i*61%480,1.6+i%4+sin(tm*3+i),i%3!=0?WHITE:C[0],0,0);
+    final float ra=k==CSIL?.6:k==CSHOW?.36:big?.24*(1-p):.2;if(k==CSTOP)rays(hot,.95,0,26,.07);else{rays(C[k==CSIL?2:0],ra,k==CSIL?.8:.5,14,k==CSIL?.24:.22);if(t==COSMIC)rainbow(ra*1.4,k==CSIL?.8:.5,14,k==CSIL?.24:.22);}
+    if(k<CSIL&&k!=CSTOP)for(int i=0;i<3;i++){X.save();X.translate(240,206);X.rotate(tm*(i%2!=0?-1.6:1.3)*(1+amt*2)+i*2);X.line=C[0];X.alpha=big?1-p*.8:.8;X.width=5;X.roundCap=true;X.sweep(0,0,178-i*17,0,4.4);X.restore();}
+    if(big&&k==CRACK){X.line=hot;X.alpha=.15+v*.85;X.width=10+v*16;X.ring(240,240,234);X.alpha=1;}
+    if(k>=CSIL){
+      final Look l=look(r.id,0);final float z=k==CSIL?1.75+p*.2:1.95*(1.35-.35*ease(BACK,Math.min(1,q.t/.25)));
+      if(t>1&&k==CSHOW){X.fill=C[2];X.alpha=.25;X.fillRect(180,-20,120,330);X.alpha=.4;X.fillRect(205,-20,70,330);X.alpha=1;}
+      X.fill=0x55000000;X.oval(240,304,66,11,false);X.save();X.translate(240,302);X.scale(z,z);body(X,l,P[k==CSIL?POWER:WIN],T,k==CSIL?INK:0,0,0);X.restore();if(k==CSIL)txt("?",240,372,64,WHITE,false);
+    }else{
+      final float w=k==CIN?ease(BACK,p):k==CBURST?1+.5*(1-ease(BACK,Math.min(1,p*2))):k==COPEN?1+.35*p*p:1+.08*v;X.save();X.translate(240,206+(k==CSTOP?0:sin(tm*2.4)*5));X.rotate(k==CIN?(1-p)*2.4:k==CSTOP?0:sin(tm*47)*(.012+.07*v));X.scale(w,w);
+      glow(X,0,0,150+Math.min(t,3)*26,t==COSMIC?0xffb48bff:C[0],.5);crystal(t,amt,u,k==COPEN?p:k==CBURST?1-p:0);X.restore();
+    }
+    for(int i=0;i<q.bits.size();i++){
+      final Bit b=q.bits.get(i);X.save();X.alpha=Math.min(1,b.t*2.5)*(b.k==PUFF?.5:1);X.translate(b.x,b.y);X.rotate(b.a);
+      if(b.k==SHARD)pol(X,b.c,INK,3,-b.z,b.z*.5,-b.z*.1,-b.z,b.z*.8,b.z*.4);else if(b.k==PUFF)ball(X,0,0,b.z*Math.max(.1,1.6-b.t),b.c,0);else if(b.k==PAPER){X.fill=b.c;final float h=Math.abs(b.z*cos(b.a*3));X.fillRect(-b.z,-h/2,b.z*2,h);}else ball(X,0,0,b.z*b.t*1.6,b.c,0);X.restore();
+    }
+    X.restore();if(q.fl>0){X.fill=A(0xffffff,(int)(cl(q.fl,0,1)*255));X.fillRect(0,0,480,480);}
+    if(k==CBURST){X.save();X.translate(240,364);X.rotate(-.06);txt(CALLS[t],0,0,SHOUT[t]*(1+.6*Math.max(0,.16-q.t)/.16),C[0],false);X.restore();}
+    if(k==CFIZZ&&p>.25)txt("So close...",240,362,42,0xffc8bccf,false);
+    if(k==CRACK){final boolean late=p>.66&&s.m==1;final String w=big?late?AWE[u-2]:p>.26?HOPE[u-2]:"":p>.45?"Huh?":"";if(w.length()>0)txt(w,240,362,big&&late?54:44,hot,false);}
+    if(k==CSHOW){
+      final float z=Math.max(0,.18-q.t)/.18;X.save();X.translate(0,z*40);slab(70,312,330,58,INK,28);slab(80,317,312,48,DIM,23);disc(102,341,24,TCOL[f.type],f.type,1.25);txt(f.name,256,342,50*(1+z*.5),C[0],false);X.restore();
+      X.font(1,25);final float w=X.measure(RAR[f.rare])+36;slab(240-w/2-12,22,w+12,40,INK,16);slab(240-w/2-7,27,w+4,30,C[0],12);X.fill=INK;X.center=true;X.text(RAR[f.rare],241,42);lab(r.t,240,392,26,CRM);
+    }
+    final int n=q.r.length;lab(k==CSHOW?(n>1?(q.i+1)+" of "+n:"Tap to go on"):n>1?"Tap":"Tap to hit it",n>1?186:240,430,24,0xffc8bccf);
+    if(n>1){final boolean dn=down&&dy>388&&dx>240;X.save();X.translate(286,430);if(dn)X.scale(.93,.93);slab(-54,-22,100,44,INK,15);slab(-48,-17,90,34,0xff4f3a69,12);lab("Skip",1,0,25,CRM);X.restore();}
+  }
+  // where a finger is resting, for buttons that sink when pressed
+  boolean down; float dx,dy;
+}

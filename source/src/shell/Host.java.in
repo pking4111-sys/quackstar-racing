@@ -1,0 +1,16 @@
+package com.ringbreakers.watch;
+
+/** What the app offers a game. */
+public interface Host {
+  int IDLE=0,CHECKING=1,GETTING=2,FRESH=3,OFFLINE=4,READY=5,BROKEN=6,NEEDS_PC=7;
+  int version();
+  /** How the search for updates is going, one of the numbers above. */
+  int state();
+  void check();
+  /** Closes this game and starts the newest one on the watch. */
+  void restart();
+  /** Puts a newer game on the shelf by hand; true if it was kept. */
+  boolean install(int version,byte[] jar,String notes);
+  /** What went wrong the last time the app stopped by itself, or "". */
+  String crash();
+}

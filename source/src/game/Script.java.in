@@ -1,0 +1,24 @@
+package com.ringbreakers.game;
+
+import java.util.concurrent.Semaphore;
+
+/** Runs a scene on its own thread, one beat at a time, so it can be written from top to bottom. Only one side ever runs at once. */
+final class Script {
+  private static final class Stop extends Error { @Override public synchronized Throwable fillInStackTrace(){return this;} }
+  private final Semaphore go=new Semaphore(0),back=new Semaphore(0);
+  private volatile boolean dead,over; private volatile float wait; volatile Throwable error;
+
+  Script(final Runnable body){
+    Thread t=new Thread(null,new Runnable(){public void run(){
+      go.acquireUninterruptibly();
+      try{if(!dead)body.run();}catch(Stop s){}catch(Throwable e){error=e;}
+      over=true;back.release();
+    }},"fight",512*1024);
+    t.setDaemon(true);t.setPriority(Thread.MAX_PRIORITY);t.start();
+  }
+  /** Plays up to the next pause and says how long it lasts; below zero means the scene is over. */
+  float next(){if(over)return -1;go.release();back.acquireUninterruptibly();return over?-1:wait;}
+  /** Called from inside the scene. */
+  void pause(float s){wait=s;back.release();go.acquireUninterruptibly();if(dead)throw new Stop();}
+  void stop(){dead=true;go.release();}
+}

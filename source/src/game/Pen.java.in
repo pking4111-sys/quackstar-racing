@@ -1,0 +1,116 @@
+package com.ringbreakers.game;
+
+import android.content.res.AssetManager;
+import android.graphics.*;
+import java.util.HashMap;
+
+/** The handful of drawing calls the game needs, shaped like a browser canvas but running on Android's own. */
+final class Pen {
+  static final class Img { final Bitmap b; Img(Bitmap b){this.b=b;} }
+  static final class Shape { final Path p=new Path(); }
+  static final class Grad { final Shader s; Grad(Shader s){this.s=s;} }
+  private static final class St { int fill,line,face; float width,alpha,size; boolean roundCap,roundJoin,add,center; Grad shader; }
+
+  private static final Typeface[] FACE=new Typeface[3];
+  private static final float[] MID=new float[3];
+  private static final PorterDuffXfermode ADD=new PorterDuffXfermode(PorterDuff.Mode.ADD);
+  private static final HashMap<Integer,Img> GLOW=new HashMap<Integer,Img>();
+  private static final float TAU=6.2831855, DEG=57.29578;
+
+  int fill,line,face; float width=1,alpha=1,size=20; boolean roundCap,roundJoin,add,center; Grad shader;
+  private Canvas c; private Bitmap bmp; private boolean open; private int top;
+  private final St[] stack=new St[40];
+  private final Path p=new Path();
+  private final RectF r=new RectF(); private final Rect src=new Rect();
+  private final Matrix m=new Matrix();
+  private final float[] mv=new float[9];
+  private final Paint f=new Paint(Paint.ANTI_ALIAS_FLAG), s=new Paint(Paint.ANTI_ALIAS_FLAG), i=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG), t=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
+
+  Pen(){for(int k=0;k<stack.length;k++)stack[k]=new St();s.setStyle(Paint.Style.STROKE);s.setStrokeMiter(10);t.setStrokeJoin(Paint.Join.ROUND);}
+
+  static void fonts(AssetManager a){
+    String[] n={"bangers.ttf","barlow.ttf","barlow500.ttf"};
+    for(int k=0;k<3;k++){FACE[k]=Typeface.createFromAsset(a,n[k]);Paint q=new Paint();q.setTypeface(FACE[k]);q.setTextSize(100);Paint.FontMetrics e=q.getFontMetrics();MID[k]=-(e.ascent+e.descent)/200;}
+  }
+
+  /** Starts a new picture. */
+  void frame(Canvas to){c=to;top=0;fill=line=0xff000000;width=1;alpha=1;roundCap=roundJoin=add=center=false;shader=null;open=false;}
+  static Pen off(int w,int h){Pen q=new Pen();q.bmp=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);q.frame(new Canvas(q.bmp));return q;}
+  Img img(){return new Img(bmp);}
+
+  void save(){St z=stack[top++];z.fill=fill;z.line=line;z.face=face;z.width=width;z.alpha=alpha;z.size=size;z.roundCap=roundCap;z.roundJoin=roundJoin;z.add=add;z.center=center;z.shader=shader;c.save();}
+  void restore(){St z=stack[--top];fill=z.fill;line=z.line;face=z.face;width=z.width;alpha=z.alpha;size=z.size;roundCap=z.roundCap;roundJoin=z.roundJoin;add=z.add;center=z.center;shader=z.shader;c.restore();}
+  void translate(float x,float y){c.translate(x,y);}
+  void rotate(float a){c.rotate(a*DEG);}
+  void scale(float x,float y){c.scale(x,y);}
+  void transform(float a,float b,float d,float e,float x,float y){mv[0]=a;mv[1]=d;mv[2]=x;mv[3]=b;mv[4]=e;mv[5]=y;mv[6]=mv[7]=0;mv[8]=1;m.setValues(mv);c.concat(m);}
+
+  void begin(){p.rewind();open=false;}
+  void moveTo(float x,float y){p.moveTo(x,y);open=true;}
+  void lineTo(float x,float y){if(open)p.lineTo(x,y);else moveTo(x,y);}
+  void quad(float a,float b,float x,float y){if(!open)moveTo(a,b);p.quadTo(a,b,x,y);}
+  void close(){p.close();}
+  void rect(float x,float y,float w,float h){p.addRect(x,y,x+w,y+h,Path.Direction.CW);open=true;}
+  void arc(float x,float y,float q,float a0,float a1){ellipse(x,y,q,q,a0,a1,false);}
+  void arc(float x,float y,float q,float a0,float a1,boolean ccw){ellipse(x,y,q,q,a0,a1,ccw);}
+  void ellipse(float x,float y,float rx,float ry,float a0,float a1,boolean ccw){
+    float w=a1-a0;
+    if(Math.abs(w)>=TAU&&(w>0)!=ccw){p.addOval(oval(x,y,rx,ry),Path.Direction.CW);open=true;return;}
+    w%=TAU;if(!ccw&&w<0)w+=TAU;if(ccw&&w>0)w-=TAU;
+    p.arcTo(oval(x,y,rx,ry),a0*DEG,w*DEG,!open);open=true;
+  }
+  private RectF oval(float x,float y,float rx,float ry){r.set(x-rx,y-ry,x+rx,y+ry);return r;}
+
+  private int mul(int col){if(alpha>=1)return col;int a=(int)((col>>>24)*Math.max(0,alpha)+.5);return a<<24|col&0xffffff;}
+  private Paint fp(){f.setShader(shader==null?null:shader.s);f.setColor(shader==null?mul(fill):mul(0xff000000));f.setXfermode(add?ADD:null);return f;}
+  private Paint sp(){s.setShader(shader==null?null:shader.s);s.setColor(shader==null?mul(line):mul(0xff000000));s.setXfermode(add?ADD:null);s.setStrokeWidth(width);s.setStrokeCap(roundCap?Paint.Cap.ROUND:Paint.Cap.BUTT);s.setStrokeJoin(roundJoin?Paint.Join.ROUND:Paint.Join.MITER);return s;}
+  void fill(){if(alpha>0)c.drawPath(p,fp());}
+  void stroke(){if(alpha>0&&width>0)c.drawPath(p,sp());}
+  void clip(){c.clipPath(p);}
+  void round(float x,float y,float w,float h,float q){if(alpha>0&&w>0&&h>0){r.set(x,y,x+w,y+h);c.drawRoundRect(r,q,q,fp());}}
+  void roundPath(float x,float y,float w,float h,float q){r.set(x,y,x+w,y+h);p.addRoundRect(r,q,q,Path.Direction.CW);open=true;}
+  void clipRect(float x,float y,float w,float h){c.clipRect(x,y,x+w,y+h);}
+  void fillRect(float x,float y,float w,float h){if(alpha>0)c.drawRect(Math.min(x,x+w),Math.min(y,y+h),Math.max(x,x+w),Math.max(y,y+h),fp());}
+  void circle(float x,float y,float q){if(q>0&&alpha>0)c.drawCircle(x,y,q,fp());}
+  void ring(float x,float y,float q){if(q>0&&alpha>0&&width>0)c.drawCircle(x,y,q,sp());}
+  void oval(float x,float y,float rx,float ry,boolean line_){if(alpha>0)c.drawOval(oval(x,y,rx,ry),line_?sp():fp());}
+  void seg(float a,float b,float x,float y){if(alpha>0&&width>0)c.drawLine(a,b,x,y,sp());}
+  /** Strokes part of a circle, from a0 to a1 clockwise. */
+  void sweep(float x,float y,float q,float a0,float a1){if(alpha>0&&width>0)c.drawArc(oval(x,y,q,q),a0*DEG,(a1-a0)*DEG,false,sp());}
+
+  void font(int k,float z){face=k;size=z;}
+  float measure(String q){t.setTypeface(FACE[face]);t.setTextSize(size);return t.measureText(q);}
+  void text(String q,float x,float y){put(q,x,y,fill,false);}
+  void outline(String q,float x,float y){put(q,x,y,line,true);}
+  private void put(String q,float x,float y,int col,boolean o){
+    if(alpha<=0)return;t.setTypeface(FACE[face]);t.setTextSize(size);t.setTextAlign(center?Paint.Align.CENTER:Paint.Align.LEFT);t.setColor(mul(col));t.setStyle(o?Paint.Style.STROKE:Paint.Style.FILL);t.setStrokeWidth(width);c.drawText(q,x,y+MID[face]*size,t);
+  }
+
+  void image(Img g,float x,float y,float w,float h){if(alpha<=0)return;i.setAlpha((int)(Math.min(1,alpha)*255));i.setXfermode(add?ADD:null);r.set(x,y,x+w,y+h);c.drawBitmap(g.b,null,r,i);}
+  /** Draws part of a picture: sx, sy, sw, sh in its own pixels. */
+  void image(Img g,float sx,float sy,float sw,float sh,float x,float y,float w,float h){if(alpha<=0)return;i.setAlpha((int)(Math.min(1,alpha)*255));i.setXfermode(add?ADD:null);src.set((int)sx,(int)sy,(int)(sx+sw),(int)(sy+sh));r.set(x,y,x+w,y+h);c.drawBitmap(g.b,src,r,i);}
+  static Grad radial(float x,float y,float q,int[] k,float[] s){return new Grad(new RadialGradient(x,y,q,k,s,Shader.TileMode.CLAMP));}
+  static Grad grad(float x0,float y0,int c0,float x1,float y1,int c1){return new Grad(new LinearGradient(x0,y0,x1,y1,c0,c1,Shader.TileMode.CLAMP));}
+  /** A slanting run of colours, len long, that goes back and forth. */
+  static Grad band(float len,int... k){return new Grad(new LinearGradient(0,0,len,len*.2,k,null,Shader.TileMode.MIRROR));}
+  /** A soft light, white in the middle, kept per colour. */
+  static Img glow(int col){
+    Img g=GLOW.get(col);if(g!=null)return g;int k=col&0xffffff;Pen q=off(64,64);Paint z=new Paint();
+    z.setShader(new RadialGradient(32,32,32,new int[]{0xffffffff,0xff000000|k,0x8f000000|k,0x40000000|k,0x10000000|k,k},new float[]{0,.25,.4375,.625,.8125,1},Shader.TileMode.CLAMP));
+    q.c.drawRect(0,0,64,64,z);g=q.img();GLOW.put(col,g);return g;
+  }
+
+  /** 0 move, 1 line, 2 cubic, 3 close. */
+  static Shape shape(float[] d){
+    Shape z=new Shape();z.p.setFillType(Path.FillType.EVEN_ODD);
+    for(int k=0;k<d.length;)switch((int)d[k]){
+      case 0:z.p.moveTo(d[k+1],d[k+2]);k+=3;break;
+      case 1:z.p.lineTo(d[k+1],d[k+2]);k+=3;break;
+      case 2:z.p.cubicTo(d[k+1],d[k+2],d[k+3],d[k+4],d[k+5],d[k+6]);k+=7;break;
+      default:z.p.close();k++;
+    }
+    return z;
+  }
+  void fillShape(Shape z){if(alpha>0)c.drawPath(z.p,fp());}
+  void strokeShape(Shape z){if(alpha>0)c.drawPath(z.p,sp());}
+}

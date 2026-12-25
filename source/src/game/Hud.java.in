@@ -1,0 +1,121 @@
+package com.ringbreakers.game;
+
+import java.util.concurrent.atomic.AtomicReferenceArray;
+import static com.ringbreakers.game.Data.*;
+
+/** Everything drawn on top of the fight, sized for a watch. */
+abstract class Hud extends Rules {
+  private static final float[] PX_={146,240,334},PY_={334,346,334};
+  private final Pen.Shape[] icons=new Pen.Shape[ICONS.length];
+  private final AtomicReferenceArray<Pen.Img> faces=new AtomicReferenceArray<Pen.Img>(N*4);
+  private final float[] ha=new float[3]; private float hk,hl; float clock;
+  private Pen.Grad gHp,gLow; private final Pen.Grad[] gFoe=new Pen.Grad[3];
+
+  private static void box(Pen c,int k){c.fill=k;c.fillRect(0,0,208,208);}
+  static void beams(Pen c,int k){c.fill=k;for(int i=0;i<9;i++){c.begin();c.moveTo(104,110);c.arc(104,110,200,i*.7,i*.7+.35);c.fill();}}
+  /** What is behind a portrait, 208 across: bright rays, dark ones for Mythic, a night sky for Cosmic, and two halves for a fusion. */
+  static void card(Pen c,int id,boolean hidden){
+    final Fighter f=FIGHTERS[id];final int t=TCOL[f.type];
+    if(hidden){box(c,0xff43314f);beams(c,0xff392944);}else if(f.rare<3){box(c,t);beams(c,shade(t,-.28));}else if(f.rare==3){box(c,shade(t,-.62));c.alpha=.75;beams(c,t);c.alpha=1;}
+    else if(f.rare==COSMIC){box(c,0xff150a2c);c.alpha=.55;beams(c,t);c.alpha=1;for(int i=0;i<26;i++){final float z=1.5+i%3;c.fill=i%4!=0?WHITE:t;c.fillRect(i*7919%208,i*4721%208,z,z);}}
+    else{
+      int a=t,b=t;for(int[] q:FUSES)if(q[2]==id){a=TCOL[FIGHTERS[q[0]].type];b=TCOL[FIGHTERS[q[1]].type];}if(a==b)b=mix(a,WHITE,.55);box(c,a);beams(c,shade(a,-.28));
+      c.save();c.begin();c.moveTo(208,0);c.lineTo(208,208);c.lineTo(0,208);c.close();c.clip();box(c,b);beams(c,shade(b,-.25));c.restore();c.line=CRM;c.width=7;c.seg(-4,212,212,-4);
+    }
+  }
+  /** Head and shoulders in the same place whatever the body is like. */
+  static void bust(Pen c,Look l,int m){final Look k=l.copy();k.sz=k.hd=1;k.hc=0;c.translate(80,78+(26*(.85+l.bulk*.15)+34*l.lg+20)*4);c.scale(4,4);body(c,k,P[IDLE],.4,m,0,0);}
+
+  Pen.Img face(int id,int f){final Pen.Img g=faces.get(id*4+f);return g!=null?g:paintFace(id,f);}
+  private synchronized Pen.Img paintFace(int id,int f){
+    if(faces.get(id*4+f)!=null)return faces.get(id*4+f);final Pen c=Pen.off(128,128);c.scale(128/208f,128/208f);card(c,id,false);bust(c,look(id,f),0);final Pen.Img g=c.img();faces.set(id*4+f,g);return g;
+  }
+
+  private void arc(float a,float b,float w,int c,float r){X.line=c;X.width=w;X.sweep(240,240,r,a,b);}
+  private void arc(float a,float b,float w,int c){arc(a,b,w,c,226);}
+  void slab(float x,float y,float w,float h,int c,float s){if(w<=0)return;X.fill=c;X.begin();X.moveTo(x+s,y);X.lineTo(x+w+s,y);X.lineTo(x+w,y+h);X.lineTo(x,y+h);X.close();X.fill();}
+  void icon(int n,float x,float y,float s,int c){if(icons[n]==null)icons[n]=Pen.shape(ICONS[n]);X.save();X.translate(x-s/2,y-s/2);X.scale(s/24,s/24);X.roundJoin=true;X.line=INK;X.width=5;X.strokeShape(icons[n]);X.fill=c;X.fillShape(icons[n]);X.restore();}
+  void disc(float x,float y,float r,int c,int n,float z){ball(X,x,y,r+3,INK,0);ball(X,x,y,r,mix(c,WHITE,.3),0);ball(X,x,y+r*.09,r*.91,c,0);if(n>=0)icon(n,x,y,r*z,CRM);}
+
+  void drawHud(float dt){
+    clock+=dt;if(E==null)return;final Unit u=H==null?null:H.u;final float bl=.5+.5*sin(clock*8);X.save();
+    // team health runs up the left rim
+    final float L=PI*.5,a0=PI*.75,b0=PI*.25,q=cl((float)(hp/mx),0,1),qs=cl((float)(sh/mx),0,1);final boolean lowHp=q<.3;
+    if(gHp==null){gHp=Pen.grad(0,400,0xff12b28a,0,80,0xffa8ffb0);gLow=Pen.grad(0,400,0xffff2440,0,80,0xffff9a5a);}
+    X.roundCap=true;arc(a0,a0+L,20,INK);arc(a0,a0+L,13,DIM);if(qs>.01)arc(a0,a0+L*qs,13,CRM);if(q>.01){X.shader=lowHp?gLow:gHp;arc(a0,a0+L*q,13,WHITE);X.shader=null;}
+    X.roundCap=false;for(int i=1;i<4;i++)arc(a0+L*i/4-.007,a0+L*i/4+.007,13,INK);
+    // ki climbs the right rim in eight beads
+    final int kc=u!=null?TCOL[FIGHTERS[u.id].type]:DIM;final float kv=u!=null?cl(u.ki/8,0,1):0;final boolean full=kv>=1;hk+=(kv-hk)*.22;
+    X.roundCap=true;if(full){X.alpha=.25+.35*bl;arc(b0-L,b0,32,kc);X.alpha=1;}arc(b0-L,b0,20,INK);X.roundCap=false;
+    for(int i=0;i<8;i++){final float hi=b0-L*i/8-.009,lo=b0-L*(i+1)/8+.009,f=cl(hk*8-i,0,1);arc(lo,hi,13,DIM);if(f>.03)arc(hi-(hi-lo)*f,hi,13,full&&bl>.5?WHITE:kc);}
+    // enemy plate
+    final int bi=E.k==2?2:E.k;final float bw=bi==2?224:bi==1?206:184,x0=252-bw/2,y=68,e=cl((float)(E.hp/E.mx),0,1),es=cl((float)(E.sh/E.mx),0,1);
+    if(gFoe[bi]==null)gFoe[bi]=Pen.grad(x0,0,bi>0?0xffff2f3c:0xffff8a2b,x0+bw,0,bi>0?0xffff8f3c:0xffffd84e);
+    slab(x0-5,y-4,bw+8,26,INK,13);slab(x0,y,bw,18,DIM,9);slab(x0,y,bw*es,18,CRM,9);if(e>0){X.shader=gFoe[bi];slab(x0,y,bw*e,18,WHITE,9);X.shader=null;X.alpha=.4;slab(x0+6,y,bw*e,6,WHITE,3);X.alpha=1;}
+    if(E.fs!=null)for(int i=1;i<E.fs.length;i++)slab(x0+bw*(1-i/(float)E.fs.length)-1.5,y,3,18,INK,9);
+    disc(x0-9,y+4,22,TCOL[E.ty],E.ty,1.25);float z=29;X.font(0,z);final float nw=X.measure(E.n);if(nw>bw-22)z*=(bw-22)/nw;txt(E.n,x0+21,y-18,z,CRM,true);
+    final float ad=u!=null?adv(FIGHTERS[u.id].type,E.ty):1;if(ad!=1){X.save();X.translate(x0+bw-2,y-18);if(ad<1)X.rotate(PI);icon(I_UP,0,0,24,ad>1?0xff8affa0:0xffff8a7a);X.restore();}
+    final String ls=rushing?"Boss rush":tboss>=0?"Trial level "+tlev:kind==2?"Stage "+st+" boss":kind==1?"Stage "+st+" captain":"Stage "+st;X.font(1,22);final float lw=X.measure(ls),gx=240-(lw+(waves>1?8+waves*16:0))/2;lab(ls,gx+lw/2,24,22,CRM);
+    if(waves>1)for(int i=0;i<waves;i++){X.save();X.translate(gx+lw+17+i*16,24);X.rotate(PI/4);X.fill=INK;X.fillRect(-7.5,-7.5,15,15);X.fill=i<wave?GOLD:i==wave?CRM:0xff6d5580;X.fillRect(-4.8,-4.8,9.6,9.6);X.restore();}
+    // team portraits, with the link of a team-up pair between them
+    final Object[] pr=pair();int li=0,lj=0;final float lv=cl(link/9f,0,1);
+    if(pr!=null){li=9;lj=0;for(int i=0;i<3;i++)if(team[i]==(Integer)pr[0]||team[i]==(Integer)pr[1]){li=Math.min(li,i);lj=Math.max(lj,i);}hl+=(lv-hl)*.12;X.roundCap=true;
+      for(int k=0;k<2;k++){X.line=k==0?INK:lv>=1&&bl>.5?WHITE:0xffff8ad0;X.width=k==0?17:9;X.begin();for(int s=0;s<=8;s++){float x=PX_[li]+(PX_[lj]-PX_[li])*s/8,v=(x-240)/94;X.lineTo(x,346-12*v*v);}X.stroke();}}
+    for(int i=0;i<3;i++){
+      final boolean one=fz!=null&&(fz.a==team[i]||fz.b==team[i]);final Unit v=one?fz.u:unit(team[i]);ha[i]+=((v==u?1:0)-ha[i])*.2;final float a=ha[i],x=PX_[i],py=PY_[i],r=23+8*a;final int mf=one?1:maxForm(v.id),ty=FIGHTERS[v.id].type;
+      if(a>.05){X.alpha=.42*a;ball(X,x,py,r+13+bl*2,TCOL[ty],0);X.alpha=1;}ball(X,x,py,r+8.5,INK,0);
+      X.save();X.begin();X.arc(x,py,r,0,7);X.clip();X.image(face(v.id,v.form),x-r,py-r,r*2,r*2);if(a<.95){X.alpha=.4*(1-a);X.fill=INK;X.fillRect(x-r,py-r,r*2,r*2);}X.restore();
+      X.roundCap=false;X.width=5;X.line=mf>0?DIM:a>.5?CRM:0xff6d5580;X.ring(x,py,r+4);
+      if(mf>0){final float f=cl(one?fz.t/4f:v.form>0?v.ft/6f:v.fu/100,0,1);if(f>.02){X.line=one?0xffff8ad0:v.form>0?GOLD:f>=1&&bl>.5?WHITE:0xffff6a3a;X.sweep(x,py,r+4,-PI/2,-PI/2+PI*2*f);}}
+      ball(X,x+r*.78,py+r*.78,12.5,INK,0);ball(X,x+r*.78,py+r*.78,9.8,TCOL[ty],0);icon(ty,x+r*.78,py+r*.78,14,CRM);
+    }
+    if(pr!=null){final float x=li>0?287:193,py=369,g=17+(lv>=1?bl*2:0);disc(x,py,lv>=1?14+bl*2:12,0xffe0529a,I_DUO,1.35);X.roundCap=false;X.width=4;X.line=DIM;X.ring(x,py,g);if(hl>.02){X.line=lv>=1&&bl>.5?WHITE:0xffff8ad0;X.sweep(x,py,g,-PI/2,-PI/2+PI*2*cl(hl,0,1));}}
+    X.restore();
+  }
+
+  static final int H_NONE=0,H_SPEED=1,H_REST=2,H_MENU=3,H_CALL=4,H_ARENA=5,H_PEEK=6;
+  int press; // the battle button under a finger
+  // the extra button (retry, stop repeating, leave) says what it does for a moment, then tucks itself away
+  private int call; private float callT;
+  /** What a finger at this spot would hit during a battle. */
+  int spot(float x,float y){
+    if(y>372)return x<186?H_SPEED:x>294?H_REST:H_MENU;if(call>0){if(callT<2.6){if(y>92&&y<170&&Math.abs(x-240)<140)return H_CALL;}else if(x<148&&y>92&&y<192)return H_PEEK;}return H_ARENA;
+  }
+  void peek(){callT=0;}
+  abstract boolean news();
+
+  /** Speed on the left, rest on the right, the menu in the middle. */
+  void drawButtons(float dt){
+    knob(137,405,-1,press==H_SPEED);X.font(0,30);X.center=true;X.fill=CRM;X.text(speed+"x",136,407);knob(343,405,I_MOON,press==H_REST);
+    X.save();X.translate(240,434);if(press==H_MENU)X.scale(.94,.94);plate(-68,-29,136,58,29,GOLD);X.font(0,36);X.center=true;X.fill=0xff2a1200;X.text("Menu",0,-1);if(news())dot(58,-23);X.restore();
+    final int c=rushing?3:tboss>=0?climb?4:2:farm>0?2:cool>0?1:0;if(c!=call){call=c;callT=0;}if(c==0)return;callT+=dt;if(press==H_CALL)callT=Math.min(callT,2);
+    final float q=ease(BOTH,cl((callT-2.6)/.3,0,1));final String t=c==4?"Leave trial":c==3?"Leave rush":c==2?"Stop repeating":"Retry stage "+max;X.font(1,27);final float w=(X.measure(t)+82)*(1-q)+52*q;
+    X.save();X.translate(240-144*q,130+8*q);if(press==H_CALL||press==H_PEEK)X.scale(.93,.93);plate(-w/2,-26,w,52,26,RED);icon(c>1?I_X:I_FLAG,(-w/2+32)*(1-q),-2,28,CRM);if(q<.4){X.alpha=1-q*2.5;X.font(1,27);X.center=false;X.fill=CRM;X.text(t,-w/2+54,-3);}X.restore();
+  }
+  private void knob(float x,float y,int ic,boolean in){X.save();X.translate(x,y);if(in)X.scale(.9,.9);ball(X,0,0,34,INK,0);ball(X,0,0,30.5,0xff3a2a50,0);ball(X,0,-2,28.5,0xff55406f,0);X.alpha=.35;X.fill=WHITE;X.round(-14,-27,28,5,2.5);X.alpha=1;if(ic>=0)icon(ic,0,-1,33,CRM);X.restore();}
+  /** A raised button face: ink edge, darker lip along the bottom, a light line on top. */
+  void plate(float x,float y,float w,float h,float r,int c){
+    X.fill=INK;X.round(x-4,y-4,w+8,h+8,r+4);X.fill=mix(c,INK,.32);X.round(x,y,w,h,r);X.fill=c;X.round(x,y,w,h-6,r);X.fill=mix(c,WHITE,.42);X.round(x+r*.7,y+3.5,w-r*1.4,4,2);
+  }
+  void dot(float x,float y){ball(X,x,y,12,INK,0);ball(X,x,y,8.5,0xffff3b30,0);}
+
+  /** News slides in under the enemy plate. */
+  void drawToasts(float dt){
+    if(toasts.isEmpty())return;final Toast t=toasts.get(0);t.t+=dt;final float g=t.t,o=g<.16?1-g/.16:g>1.9?(g-1.9)/.16:0;if(g>2.06){toasts.remove(0);return;}
+    X.save();X.font(1,25);final float w=X.measure(t.s)+74,y=call>0&&(callT<2.9||w>230)?186:130,x=240-w/2-9+(g<1?-o*70:o*70);X.alpha=1-o;slab(x-5,y-25,w+11,50,INK,20);slab(x,y-20,w,40,0xff5a4270,16);icon(t.icon,x+36,y,31,t.col);X.font(1,25);X.center=false;X.fill=CRM;X.text(t.s,x+58,y);X.restore();
+  }
+
+  void drawCut(){
+    final Actor a=cut.a,b=cut.b;final float t=cut.t,D=cut.ult?.95:.72,o=Math.min(1,t/.1),h=105*o*(t>D-.08?(D-t)/.08:1);final int c=a.l.a;if(h<=0)return;
+    X.save();X.translate(240,206);X.rotate(-.12*a.f);X.clipRect(-300,-h,600,h*2);X.fill=shade(c,-.45);X.fillRect(-300,-110,600,220);X.fill=c;X.alpha=.75;
+    for(int i=0;i<22;i++)X.fillRect(((i*137+t*(calm?0:1900)*a.f)%700+700)%700-350,-105+i*10,190,2+i%4*1.6);X.alpha=1;
+    if(b!=null){
+      X.save();pol(X,shade(b.l.a,-.4),WHITE,7,10,-130,330,-130,330,130,-50,130);X.translate(112-t*20,46);X.scale(-4.5,4.5);head(X,b.l,T,0,0,0);X.restore();X.save();X.translate(-104+t*20,40);X.scale(4.5,4.5);head(X,a.l,T,0,0,0);X.restore();
+    }else{X.save();X.translate(-a.f*(70-t*36),30);X.scale(a.f*5.6,5.6);head(X,a.l,T,0,0,0);X.restore();}
+    X.restore();X.save();X.alpha=o;X.translate(240,296);X.rotate(-.06);float z=cut.ult?48:44;X.font(0,z);final float w=X.measure(cut.n);if(w>370)z*=370/w;txt(cut.n,0,0,z*(1+.5*Math.max(0,.15-t)/.15),cut.ult?GOLD:WHITE,false);X.restore();
+  }
+  void drawBanner(){
+    final Banner b=banner;final float q=b.t,e=b.d-b.t,o=q<.15?(1-q/.15)*-480:e<.15?(1-e/.15)*480:0;X.save();X.translate(o,b.dy);X.fill=0xe0160c14;
+    pol(X,0xe0160c14,0,0,-20,192,500,160,500,240,-20,266);pol(X,b.c,0,0,-20,266,500,240,500,246,-20,274);X.translate(240,210);X.rotate(-.055);lab(b.sub,0,-25,24,WHITE);float z=48;X.font(0,z);final float w=X.measure(b.s);if(w>390)z*=390/w;txt(b.s,0,11,z,b.c,false);X.restore();
+  }
+}

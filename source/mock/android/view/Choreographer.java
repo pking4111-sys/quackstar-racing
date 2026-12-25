@@ -1,0 +1,2 @@
+package android.view;
+public class Choreographer{public interface FrameCallback{void doFrame(long t);}static final Choreographer I=new Choreographer();public static java.util.ArrayList<FrameCallback> q=new java.util.ArrayList<>();public static Choreographer getInstance(){return I;}public void postFrameCallback(FrameCallback c){q.add(c);}public void removeFrameCallback(FrameCallback c){q.remove(c);}}

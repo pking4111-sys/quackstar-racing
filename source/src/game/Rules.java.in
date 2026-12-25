@@ -1,0 +1,140 @@
+package com.ringbreakers.game;
+
+import static com.ringbreakers.game.Data.*;
+
+/** Progress and the numbers behind it. Kept in step with the browser game. */
+abstract class Rules extends Fight {
+  static final int N=FIGHTERS.length;
+  static final int[] CAP={20,40,60,85,150},MED={4,10,24,50},SKL={3,10,18,32,50};
+  static final String[] RANK={"R","SR","SSR","UR","LR"},RAR={"Rare","Epic","Legend","Mythic","Cosmic","Fusion"};
+  static final float[] ODDS={58,28,9,3.7,1.3};
+  static final int COSMIC=4,FUSED=5,BONUS[]={4,6,10,20,40};
+  // zenith awakening: medals each step costs, the best step a rank allows, and which boss carries each type's medals
+  static final int[] ZC={10,20,35,60,90,130,180},ZCAP={0,0,2,4,7},WB={4,3,0,2,1};
+  static final double ZM=1.25d; static final int FCOST=20,OLD=15; // OLD = how many fighters the first watch version knew
+  static final int[] RCOL={0xff7fb4d8,0xffd98cff,GOLD,0xffff5a76,0xff9be8ff,0xffff9ad8},RKC={0xff9cc6dc,0xff7fe0b0,0xffd98cff,0xffffa04a,0xffffe14d},GCOL={0xffb8b0c0,0xff5cc4ff,0xffd98cff,GOLD};
+  static final String[] SKN={"Flurry","Sharp eye","Ghost step","Second wind","Iron guard","Deep breath","Counter","Giant slayer","Hot blood","Last stand"};
+  static final int[] SKI={I_COMBO,I_EYE,I_GALE,I_HEART,I_SHIELD,I_STAR,I_SWAP,I_SKULL,I_BLAZE,I_UP};
+  static final String[][] GEARN={{"Worn wraps","Fang gloves","Meteor gauntlets","Titan fists"},{"Patched gi","Monk robe","Dragon silk","Star mantle"},{"Cord charm","Jade charm","Storm bell","Eclipse seal"}};
+  static final String[] GEART={"Attack","Health","Crit damage"},SLOT={"gloves","robe","charm"};
+  static final String[] MISN={"Defeat enemies","Land super attacks","Defeat bosses","Transform in battle","Awaken fighters","Summon fighters","Land team-up supers","Clear boss rushes","Clear trial levels","Take Zenith steps","Fuse fighters"};
+  static final int[] MISG={25,20,1,3,1,5,5,1,5,2,1},MISR={30,30,60,40,80,40,50,100,50,80,150};
+
+  static final class Own { int lv=1,aw,st,z; int[] sl={1,1,1,1,1}; }
+  static final class Gear { int p,r,up; }
+  static final class Toast { String s; int icon,col; float t; }
+  static final class Got { int id; String t; boolean fresh; }
+
+  double coins; int gems,med,scr,stage,max,tier,pity,pity2,cool,farm,day; int[] bm=new int[5],tr=new int[5]; // boss medals, and the best trial level cleared, for each boss
+  int tboss=-1,tlev; boolean climb; // the trial being fought: which boss (-1 for none), level, and whether it goes on upwards
+  Own[] own; Gear[] gear; int[] mt; boolean auto; int speed=1;
+  final java.util.ArrayList<Toast> toasts=new java.util.ArrayList<Toast>();
+
+  abstract void save();
+
+  void fresh(){
+    coins=60;gems=150;med=scr=pity=pity2=cool=farm=day=0;bm=new int[5];tr=new int[5];tboss=-1;fz=null;stage=max=tier=1;own=new Own[N];own[KIRO_]=new Own();own[MARIS_]=new Own();own[BRONT_]=new Own();gear=new Gear[3];mt=new int[COUNTS];n=new int[COUNTS];auto=true;team=new int[]{KIRO_,MARIS_,BRONT_};
+    for(int i=0;i<N;i++)units[i]=null;link=turn=0;
+  }
+
+  /* ---------- numbers ---------- */
+  static double ecoin(int s){return 9*Math.pow(1.095d,s-1);}
+  static double ehp(int s){return 105*Math.pow(1.115d,s-1);}
+  static double eatk(int s){return 15*Math.pow(1.095d,s-1);}
+  static int kindOf(int s){return s%10==0?2:s%10==5?1:0;}
+  static double tcost(int l){return Math.round(9*Math.pow(1.066d,l));}
+  double gv(int i){return gear[i]==null?0:gear[i].p*(1+.06d*gear[i].up)/100;}
+  double gcost(Gear g){return Math.round(ecoin(max)*9*(1+g.up));}
+  boolean mixed(){int a=FIGHTERS[team[0]].type,b=FIGHTERS[team[1]].type,c=FIGHTERS[team[2]].type;return a!=b&&b!=c&&a!=c;}
+  private double bonus(int id){return 1+(FIGHTERS[id].type==FIGHTERS[team[0]].type?.15d:0)+(mixed()?.1d:0);}
+  double mul(int id){Own o=own[id];return Math.pow(1.055d,o.lv-1)*Math.pow(1.38d,o.aw)*Math.pow(ZM,o.z)*(1+.1d*o.st)*RM[FIGHTERS[id].rare];}
+  int sharers(int k){int c=0;for(int id:team)for(int q:FIGHTERS[id].links)if(q==k)c++;return c;}
+  @Override float link(int k){final int c=sharers(k);return c>1?LINKV[k]*(c-1):0;}
+  @Override double atk(int id){return FIGHTERS[id].atk*mul(id)*(1+gv(0))*(1+link(L_TEMPER)/100)*bonus(id);}
+  @Override double hpOf(int id){return FIGHTERS[id].hp*mul(id)*(1+gv(1))*(1+link(L_ROOTS)/100)*bonus(id);}
+  @Override double crit(){return gv(2);}
+  @Override int maxForm(int id){final Own o=own[id];return o==null||o.aw<1?0:o.aw<3?1:o.z<3?2:3;}
+  @Override int ultimate(int id){return own[id].aw<4?0:own[id].z>=7?2:3;}
+  @Override boolean owned(int id){return own[id]!=null;}
+  @Override float has(int id,int k){final int[] s=FIGHTERS[id].skills;if(own[id]!=null)for(int i=0;i<5;i++)if(s[i]==k)return own[id].lv>=SKL[i]?SKB[k]*(1+.25*(own[id].sl[i]-1)):0;return 0;}
+  double power(int id){return atk(id)*6+hpOf(id);}
+  boolean canAwaken(int id){Own o=own[id];return o!=null&&o.aw<4&&o.lv>=CAP[o.aw]&&med>=MED[o.aw];}
+  boolean canZenith(int id){final Own o=own[id];return o!=null&&o.z<ZCAP[o.aw]&&bm[WB[FIGHTERS[id].type]]>=ZC[o.z];}
+  /** Whether recipe i is ready: both halves at SSR, the scrolls to pay for it, and nobody made from it yet. */
+  boolean canFuse(int i){final int[] q=FUSES[i];return own[q[2]]==null&&ripe(q[0])&&ripe(q[1])&&scr>=FCOST;}
+  boolean ripe(int id){return own[id]!=null&&own[id].aw>=2;}
+  static int trialStage(int l){return 5+l*5;}
+  static int trialPay(int l){return 2+l/2;}
+  int levels(int id){Own o=own[id];double c=coins;int l=o.lv,k=0;while(l<CAP[o.aw]&&c>=tcost(l)){c-=tcost(l);l++;k++;}return k;}
+  static String skillText(int k,int rank){
+    final int v=Math.round(SKB[k]*(1+.25*(rank-1)));
+    switch(k){case S_COMBO:return v+"% chance to attack again";case S_CRIT:return "Critical chance +"+v+"%";case S_DODGE:return v+"% chance to dodge";case S_HEAL:return "Supers heal the team "+v+"%";case S_GUARD:return "Takes "+v+"% less damage";case S_KI:return "Gains "+v/10+"."+v%10+" more ki a turn";case S_COUNTER:return v+"% chance to catch a punch and hit back";case S_BOSS:return "+"+v+"% damage to bosses";case S_FURY:return "Fury builds "+v+"% faster";default:return "Survives one knockout a stage with "+v+"% health";}
+  }
+
+  /* ---------- growing ---------- */
+  void toast(String s,int icon,int col){Toast t=new Toast();t.s=s;t.icon=icon;t.col=col;toasts.add(t);if(toasts.size()>4)toasts.remove(0);}
+  int train(int id,int k){Own o=own[id];int d=0;while(d<k&&o.lv<CAP[o.aw]&&coins>=tcost(o.lv)){coins-=tcost(o.lv);o.lv++;d++;for(int i=0;i<5;i++)if(SKL[i]==o.lv)toast(FIGHTERS[id].name+" learned "+SKN[FIGHTERS[id].skills[i]],I_STAR,GOLD);}return d;}
+  void autoTrain(){if(!auto)return;for(int g=0;g<60;g++){int b=-1;for(int id:team)if(own[id].lv<CAP[own[id].aw]&&(b<0||own[id].lv<own[b].lv))b=id;if(b<0||train(b,1)==0)return;}}
+  void drop(int s){
+    final int i=rnd.nextInt(3),r;final float q=R();r=q<.55?0:q<.83?1:q<.96?2:3;final int p=(int)Math.round((5+s*1.1d)*new double[]{1,1.3d,1.7d,2.2d}[r]*(.85d+R()*.3d));final Gear o=gear[i];
+    if(o==null||p>o.p*(1+.06d*o.up)){Gear g=new Gear();g.p=p;g.r=r;gear[i]=g;toast("New gear: "+GEARN[i][r],I_GEAR+i,GCOL[r]);}else coins+=ecoin(s)*2;
+  }
+  /** One summon. A Legend or better comes at least every 20, a Mythic or better every 60, and the first is never Rare. */
+  Got pull(){
+    pity++;pity2++;float x=R()*100;int r=0;for(int i=COSMIC;i>0;i--){if(x<ODDS[i]){r=i;break;}x-=ODDS[i];}if(pity>=20)r=Math.max(r,2);if(pity2>=60&&r<3)r=R()<.25?COSMIC:3;if(n[PULLS]==0)r=Math.max(r,1);if(r>1)pity=0;if(r>2)pity2=0;n[PULLS]++;
+    int k=0;for(Fighter f:FIGHTERS)if(f.rare==r)k++;k=rnd.nextInt(k);int id=0;for(int i=0;i<N;i++)if(FIGHTERS[i].rare==r&&k--==0)id=i;
+    final Got g=new Got();g.id=id;final Own o=own[id];if(o==null){own[id]=new Own();g.fresh=true;g.t="New fighter!";}else if(o.st<5){o.st++;g.t="Bond "+o.st+" of 5: +10% stats";}else{scr+=BONUS[r];g.t="Max bond: +"+BONUS[r]+" scrolls";}return g;
+  }
+  /** Fuses recipe i: a new fighter as far along as the weaker half. */
+  int merge(int i){
+    final int[] q=FUSES[i];final Own a=own[q[0]],b=own[q[1]],o=new Own();o.aw=Math.min(a.aw,b.aw);o.lv=Math.min(CAP[o.aw],Math.max(a.lv,b.lv));o.z=Math.min(a.z,b.z);scr-=FCOST;n[FUSIONS]++;own[q[2]]=o;return q[2];
+  }
+  int goal(int i){return MISG[i]<<mt[i];}
+  boolean done(int i){return n[i]>=goal(i);}
+  static int today(){java.util.Calendar c=java.util.Calendar.getInstance();return c.get(1)*10000+(c.get(2)+1)*100+c.get(5);}
+
+  /* ---------- the save, as one short line that the browser game can write too ---------- */
+  private static String b(long v){return Long.toString(Math.max(0,v),36);}
+  private static long u(String s){return Long.parseLong(s,36);}
+  private static String check(String s){int c=0;for(int i=0;i<s.length();i++)c=(c+(i+1)*s.charAt(i))%1296;return b(c+1296).substring(1);}
+  private String cell(int i){final Own o=own[i];if(o==null)return "";int k=0;for(int v:o.sl)k=k*5+v-1;return b(i)+b(o.lv+1296).substring(1)+b(o.aw)+b(o.st)+b(k+46656).substring(1);}
+  /** The first version knew 15 fighters: they and a team of theirs stay where it looks, everything newer follows the counters. */
+  String code(){
+    final StringBuilder s=new StringBuilder("R1");s.append('.').append(b((long)coins));for(int v:new int[]{gems,med,scr,stage,max,tier,pity})s.append('.').append(b(v));
+    s.append('.');int k=0;for(int id:team)if(id<OLD)s.append(b(id));else{while(own[k]==null||inTeam(k))k++;s.append(b(k++));}
+    s.append('.');for(int i=0;i<OLD;i++)s.append(cell(i));
+    s.append('.');for(int i=0;i<3;i++){if(i>0)s.append('-');if(gear[i]==null)s.append('_');else s.append(b(gear[i].r)).append(b(gear[i].up)).append(b(gear[i].p));}
+    s.append('.');for(int i=0;i<COUNTS;i++){if(i>0)s.append('-');s.append(b(n[i]));}
+    s.append('-').append(b(pity2));for(int v:bm)s.append('-').append(b(v));for(int v:tr)s.append('-').append(b(v));s.append('-');if(tboss>=0&&!climb)s.append(b(tboss)).append(b(tlev));else s.append('_');s.append('-');for(int id:team)s.append(b(id));
+    final StringBuilder z=new StringBuilder(),w=new StringBuilder();for(int i=0;i<N;i++){if(own[i]!=null&&own[i].z>0)z.append(b(i)).append(b(own[i].z));if(i>=OLD)w.append(cell(i));}s.append('-').append(z.length()>0?z:"_").append('-').append(w.length()>0?w:"_");
+    s.append('.');for(int v:mt)s.append(b(v));s.append('.').append(b(day)).append('.').append(b((auto?1:0)|speed<<1));
+    final String q=s.toString();return q+'.'+check(q);
+  }
+  /** Reads fighters, eight letters each; false when one of them can't be right. */
+  private static boolean cells(String s,Own[] w){
+    for(int i=0;i+8<=s.length();i+=8){final Own o=new Own();o.lv=(int)u(s.substring(i+1,i+3));o.aw=(int)u(s.substring(i+3,i+4));o.st=(int)u(s.substring(i+4,i+5));int k=(int)u(s.substring(i+5,i+8));for(int j=4;j>=0;j--){o.sl[j]=k%5+1;k/=5;}if(o.aw>4||o.lv<1||o.lv>CAP[o.aw]||o.st>5)return false;w[(int)u(s.substring(i,i+1))]=o;}return true;
+  }
+  /** Reads a save line; anything odd leaves the current progress alone. */
+  boolean load(String c){
+    try{
+      c=c.trim();final int e=c.lastIndexOf('.');if(!c.startsWith("R1.")||!check(c.substring(0,e)).equals(c.substring(e+1)))return false;final String[] f=c.split("\\."),z=f[12].split("-");if(f.length!=17)return false;final boolean full=z.length>25;
+      final int[] v=new int[7];for(int i=0;i<7;i++)v[i]=(int)u(f[i+2]);final int[] t=new int[3];for(int i=0;i<3;i++)t[i]=(int)u((full?z[23]:f[9]).substring(i,i+1));
+      final Own[] w=new Own[N];if(!cells(f[10],w)||full&&!z[25].equals("_")&&!cells(z[25],w))return false;
+      if(full&&!z[24].equals("_"))for(int i=0;i+2<=z[24].length();i+=2){final Own o=w[(int)u(z[24].substring(i,i+1))];o.z=(int)u(z[24].substring(i+1,i+2));if(o.z>ZCAP[o.aw])return false;}
+      for(int id:t)if(w[id]==null)return false;if(v[3]<1||v[4]<v[3]||t[0]==t[1]||t[1]==t[2]||t[0]==t[2])return false;
+      final Gear[] g=new Gear[3];final String[] q=f[11].split("-");for(int i=0;i<3;i++)if(!q[i].equals("_")){g[i]=new Gear();g[i].r=(int)u(q[i].substring(0,1));g[i].up=(int)u(q[i].substring(1,2));g[i].p=(int)u(q[i].substring(2));}
+      final int[] a=new int[COUNTS],m=new int[COUNTS],b5=new int[5],t5=new int[5];for(int i=0;i<COUNTS;i++){a[i]=i<z.length?(int)u(z[i]):0;m[i]=i<f[13].length()?(int)u(f[13].substring(i,i+1)):0;}
+      int p2=0,tb=-1,tl=0;if(full){p2=(int)u(z[11]);for(int i=0;i<5;i++){b5[i]=(int)u(z[12+i]);t5[i]=(int)u(z[17+i]);}if(!z[22].equals("_")){tb=(int)u(z[22].substring(0,1));tl=(int)u(z[22].substring(1));if(tb>4||tl<1)return false;}}
+      final double money=u(f[1]);final int d=(int)u(f[14]),x=(int)u(f[15]);
+      coins=money;gems=v[0];med=v[1];scr=v[2];stage=v[3];max=v[4];tier=Math.max(1,v[5]);pity=v[6];pity2=p2;bm=b5;tr=t5;tboss=tb;tlev=tl;climb=false;team=t;own=w;gear=g;n=a;mt=m;day=d;auto=(x&1)==1;speed=Math.max(1,Math.min(3,x>>1));for(int i=0;i<N;i++)units[i]=null;link=turn=0;fz=null;return true;
+    }catch(RuntimeException e){return false;}
+  }
+  /** If an older version ran in between, its line lacks everything it didn't know about; this puts those parts back from the last full one. */
+  static String join(String now,String full){
+    try{
+      final String[] a=now.split("\\."),b=full.split("\\.");final String[] x=a[12].split("-"),y=b[12].split("-");if(x.length>8||y.length<26||a.length!=17)return now;
+      final StringBuilder z=new StringBuilder(a[12]);for(int i=8;i<y.length;i++)z.append('-').append(y[i]);a[12]=z.toString();if(a[13].length()==8&&b[13].length()>8)a[13]+=b[13].substring(8);
+      final StringBuilder s=new StringBuilder(a[0]);for(int i=1;i<16;i++)s.append('.').append(a[i]);final String q=s.toString();return q+'.'+check(q);
+    }catch(RuntimeException e){return now;}
+  }
+}

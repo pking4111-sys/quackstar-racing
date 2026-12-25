@@ -1,0 +1,4 @@
+package com.ringbreakers.game;
+
+/** Something whose numbers can be animated by name. */
+interface Props { float get(int k); void set(int k,float v); }

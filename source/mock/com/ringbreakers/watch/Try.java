@@ -1,0 +1,67 @@
+package com.ringbreakers.watch;
+import android.content.*;import android.graphics.Canvas;import android.net.Net;import android.os.*;import android.view.*;
+import com.sun.net.httpserver.*;import java.awt.image.BufferedImage;import java.io.*;import java.net.*;import java.nio.file.*;import java.util.*;
+/** Runs the shipping app from launch to updates on stand-ins for Android's own classes. */
+public class Try{
+  static Main m;static BufferedImage b;static int max;static long boot=1000000000L;static final Map<String,byte[]> web=new HashMap<>();static final Random R=new Random(5);static boolean died;static int fails;
+  static void ok(boolean c,String s){System.out.println((c?"  ok   ":"  FAIL ")+s);if(!c)fails++;}
+  static Class<?> probe()throws Exception{return m.v.getClass().getClassLoader().loadClass(m.v.getClass().getName().replace("GameView","Probe"));}
+  static Object get(String k){try{return probe().getMethod("get",Object.class,String.class).invoke(null,m.v,k);}catch(Exception e){throw new RuntimeException(e.getCause()!=null?e.getCause():e);}}
+  static void set(String k,int n){try{probe().getMethod("set",Object.class,String.class,int.class).invoke(null,m.v,k,n);}catch(Exception e){throw new RuntimeException(e.getCause()!=null?e.getCause():e);}}
+  static void paint(){b=new BufferedImage(View.W,View.W,2);final Canvas c=new Canvas(b);m.v.paint(c);max=Math.max(max,c.max);if(c.depth()!=0)throw new RuntimeException("unbalanced save "+c.depth());}
+  /** Plays n frames; like Android, anything thrown on the main thread ends the app. */
+  static void frames(int n,int every){
+    for(int i=0;i<n&&!died;i++)try{SystemClock.now+=16;Handler.run();if(m.wantsNew){m.wantsNew=false;m.p();m.d();final Main o=m;m=new Main();m.in=o.in;m.c();m.r();}
+      final ArrayList<Choreographer.FrameCallback> l=new ArrayList<>(Choreographer.q);Choreographer.q.clear();if(l.size()>1)throw new RuntimeException("two loops running: "+l.size());for(Choreographer.FrameCallback c:l)c.doFrame(boot+SystemClock.now*1000000L);if(i%every==0)paint();
+    }catch(Throwable e){died=true;Thread.getDefaultUncaughtExceptionHandler().uncaughtException(Thread.currentThread(),e);}
+  }
+  static void frames(int n){frames(n,6);}
+  static void ev(int a,float x,float y){m.v.onTouchEvent(new MotionEvent(a,x*View.W/480,y*View.W/480));}
+  static void tap(float x,float y){paint();ev(0,x,y);frames(3);ev(1,x,y);frames(2);}
+  static void start(Intent i){died=false;Handler.Q.clear();Choreographer.q.clear();m=new Main();if(i!=null)m.in=i;m.c();m.r();}
+  static void stop(){m.p();m.d();}
+  static void shot(String n)throws Exception{paint();javax.imageio.ImageIO.write(b,"png",new File("/tmp/wt/"+n+".png"));}
+  static SharedPreferences shelf(){return m.getSharedPreferences("shelf",0);}
+  static void waitFor(int state)throws Exception{for(int i=0;i<600&&m.state()!=state;i++)Thread.sleep(20);Thread.sleep(30);}
+  static void put(String dir,int v,String jar,String notes,String sum)throws Exception{final byte[] j=Files.readAllBytes(Paths.get(jar));web.put(dir+"game-"+v+".jar",j);web.put(dir+"latest.txt",("version="+v+"\nfile=game-"+v+".jar\nsha256="+(sum!=null?sum:Updater.sha(j))+"\nnotes="+notes+"\n").getBytes("UTF-8"));}
+
+  public static void main(String[] a)throws Exception{
+    View.W=Integer.parseInt(a[0]);final int port=18080+View.W%100;final HttpServer s=HttpServer.create(new InetSocketAddress("127.0.0.1",port),0);s.createContext("/",x->{final byte[] r=web.get(x.getRequestURI().getPath());if(r==null){x.sendResponseHeaders(404,-1);}else{x.sendResponseHeaders(200,r.length);x.getResponseBody().write(r);}x.close();});s.start();
+    URL.setURLStreamHandlerFactory(p->p.equals("feed")?new URLStreamHandler(){protected URLConnection openConnection(URL u)throws IOException{if(!Net.direct&&Thread.currentThread().getStackTrace()[3].getClassName().contains("Updater"))throw new UnknownHostException("offline");return new URL("http://127.0.0.1:"+port+u.getPath()).openConnection(Proxy.NO_PROXY);}}:null);
+    Updater.FROM=new String[]{"feed://x/one/","feed://x/two/"};final String good="/tmp/wt/jars/2.jar",crashOpen="/tmp/wt/jars/3.jar",crashSoon="/tmp/wt/jars/4.jar",later="/tmp/wt/jars/5.jar";
+
+    System.out.println("launch");start(null);ok(m.version()==1&&m.v.getClass().getName().contains(".first."),"starts the game that came with the app");ok(m.v.keep,"screen kept on");frames(400);shot("w1");ok(get("error").equals(""),"no errors "+get("error"));waitFor(Host.FRESH);ok(m.state()==Host.FRESH,"nothing online yet counts as up to date");
+    tap(137,405);ok((Integer)get("speed")==2,"speed button");tap(240,436);ok((Integer)get("pg")==1,"menu opens");frames(40);shot("w2");tap(240,67);ok((Integer)get("pg")==2,"team page");frames(40);m.onBackPressed();ok((Integer)get("pg")==1,"back to the ring");m.onBackPressed();ok((Integer)get("pg")==0,"back to the fight");m.onBackPressed();ok(m.left,"back again leaves the app");
+    tap(343,405);ok((Boolean)get("rest")&&!m.v.keep,"rest: screen may sleep");frames(200);shot("w3");tap(240,240);ok(!(Boolean)get("rest"),"tap ends rest");frames(30);
+
+    System.out.println("summon");set("gems",500);set("page",4);frames(40);shot("w4");tap(328,360);frames(10);ok((Boolean)get("pull"),"ten summons start");final int bz=Context.buzzes.size();frames(500);ok(Context.buzzes.size()>bz,"crystal buzzes ("+(Context.buzzes.size()-bz)+")");for(int i=0;i<60&&(Boolean)get("pull");i++){tap(330,430);frames(20);}ok(!(Boolean)get("pull")&&(Integer)get("pg")==5,"skipping ends on the results");frames(40);shot("w5");m.onBackPressed();m.onBackPressed();m.onBackPressed();
+
+    System.out.println("away and back");m.p();ok(Choreographer.q.isEmpty(),"pause stops the loop");m.getSharedPreferences("save",0).edit().putLong("seen",System.currentTimeMillis()-95*60000L).commit();m.r();ok((Integer)get("pg")==13,"welcome back: "+get("away"));frames(40);shot("w6");m.onBackPressed();
+    final String c1=(String)get("code");stop();start(null);ok(get("code").equals(c1),"progress survives a restart");frames(700);ok(shelf().getInt("trying",0)==0,"counts as running well after ten seconds");
+
+    System.out.println("save code from the PC");final String rich=a[1];m.n(new Intent().put("save",rich));frames(40);ok((Integer)get("pg")==14,"asks before replacing: "+get("ask"));shot("w7");final String mine=(String)get("code");for(int i=0;i<3;i++){tap(240,330);frames(30);if((Integer)get("pg")!=14)break;}
+    System.out.println("       page "+get("pg")+", stage "+get("max"));stop();start(new Intent().put("save",rich));frames(20);ok((Integer)get("pg")!=14,"the same code is not offered twice");stop();
+    m.getSharedPreferences("save",0).edit().putLong("seen",System.currentTimeMillis()-200*60000L).commit();shelf().edit().putString("used","").commit();start(new Intent().put("save",rich));frames(20);ok((Integer)get("pg")==13,"after hours away the pay-out comes first");m.onBackPressed();ok((Integer)get("pg")==14,"then the question about the code");m.onBackPressed();ok((Integer)get("pg")==0,"then the fight");stop();
+    Context.wipe();start(new Intent().put("save",rich));frames(20);ok(get("code").equals(rich)||((String)get("code")).startsWith(rich.substring(0,40)),"a fresh game takes the code at once: stage "+get("max")+", "+get("fighters")+" fighters");final String r1=(String)get("code");stop();start(new Intent().put("save",rich));frames(20);ok((Integer)get("pg")==0,"and keeps it");m.n(new Intent().put("save","R1.zz.broken"));ok(((String)get("toasts")).contains("didn't work"),"a broken code is refused");frames(200);
+
+    System.out.println("updates");put("/two/",2,good,"Now with a second version.",null);shot("w8");m.check();waitFor(Host.READY);final int st=(Integer)get("max");frames(60);ok(m.version()==2&&m.v.getClass().getName().contains(".game.")&&m.v.getClass().getClassLoader()!=Main.class.getClassLoader(),"asked for: version 2 starts at once");ok((Integer)get("pg")==15,"says what's new: "+get("news"));shot("w9");ok((Integer)get("max")>=st,"progress kept, stage "+get("max"));m.onBackPressed();frames(700);
+    ok(shelf().getInt("trying",0)==0,"version 2 runs well");stop();start(null);ok(m.version()==2,"version 2 after a restart");
+    put("/two/",3,crashOpen,"Broken on purpose.",null);m.check();waitFor(Host.READY);frames(60);ok(m.version()==2&&!died,"version 3 can't open, version 2 carries on");m.check();waitFor(Host.FRESH);ok(m.state()==Host.FRESH,"the broken one is not fetched again");
+    put("/two/",4,crashSoon,"Falls over after three seconds.",null);m.check();waitFor(Host.READY);frames(400);ok(died,"version 4 falls over");start(null);ok(m.version()==2,"next start goes back to version 2");frames(30);ok(((String)get("about")).contains("Last problem"),"and says what went wrong");m.onBackPressed();
+    put("/two/",5,later,"","0000");m.check();waitFor(Host.BROKEN);ok(m.state()==Host.BROKEN&&m.version()==2,"a damaged download is thrown away: "+get("status"));
+    put("/two/",5,later,"",null);stop();shelf().edit().putString("x","").commit();start(null);frames(200);waitFor(Host.READY);frames(5);ok((Boolean)get("ready")&&m.version()==2,"unasked: version 5 waits for the end of the fight");for(int i=0;i<900&&m.version()!=5;i++)frames(10,5);ok(m.version()==5,"then starts by itself");ok((Integer)get("pg")==15&&((String)get("news")).length()>10,"and says what's new in its own words: "+get("news"));m.onBackPressed();frames(700);final File[] f=new File(Context.FILES,"games").listFiles();ok(f.length<=3,"old games cleared: "+Arrays.toString(new File(Context.FILES,"games").list()));
+
+    System.out.println("Wi-Fi");Net.direct=false;put("/one/",6,good,"Over Wi-Fi",null);m.check();waitFor(Host.READY);frames(60);ok(m.version()==6&&Net.viaWifi>0&&Net.open==0,"turns Wi-Fi on to fetch, and lets go of it");Net.wifi=false;m.onBackPressed();
+    System.out.println(fails==0?"all good":"FAILED: "+fails);if(a.length>2){System.out.println("monkey");monkey(Integer.parseInt(a[2]));}s.stop(0);System.exit(fails==0?0:1);
+  }
+  /** Presses, swipes and turns the bezel at random. */
+  static void monkey(int n)throws Exception{
+    set("gems",90000);set("coins",50000000);set("med",900);set("scr",900);set("speed",3);final int[] seen=new int[20];
+    for(int i=0;i<n;i++){
+      final int k=R.nextInt(20);if(k==0)m.onBackPressed();else if(k<4){final float x=60+R.nextInt(360),y=60+R.nextInt(360),x2=x+R.nextInt(200)-60,y2=y+R.nextInt(400)-240;paint();ev(0,x,y);for(int j=1;j<8;j++){frames(1,99);ev(2,x+(x2-x)*j/7,y+(y2-y)*j/7);}ev(1,x2,y2);}
+      else if(k<6){m.v.onGenericMotionEvent(new MotionEvent(8,0,0,R.nextInt(5)-2));}else if(k==6){m.p();m.r();}else if(k==7&&i%3==0)set("page",new int[]{1,2,3,3,4,6,7,8,9,10,11,12,17,17,18,18}[R.nextInt(16)]);else{final double r=Math.sqrt(R.nextDouble())*225,q=R.nextDouble()*7;tap((float)(240+Math.cos(q)*r),(float)(240+Math.sin(q)*r));}
+      frames(4+R.nextInt(26),9);seen[(Integer)get("pg")]++;if(died)throw new RuntimeException("died: "+shelf().getString("crash",""));final Object e=get("error"),z=get("sane");if(!e.equals("")&&!((String)e).contains("Broken")&&!((String)e).contains("purpose"))throw new RuntimeException("error "+e);if(!z.equals("ok"))throw new RuntimeException(""+z);if(i%200==0){set("gems",90000);set("med",900);set("scr",900);set("rich",R.nextInt(1000));}
+    }
+    System.out.println("  zenith steps, fusions, trials: "+get("new"));System.out.println("  "+n+" random moves, pages seen "+Arrays.toString(seen)+", stage "+get("max")+", fighters "+get("fighters")+", summons "+get("pulls")+", deepest save "+max);
+  }
+}

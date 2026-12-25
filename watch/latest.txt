@@ -1,0 +1,5 @@
+version=2
+file=game-2.jar
+sha256=83e87c6fdc433c7a28102cd40cc843cba74129943f2f6e640b15f50914a31a73
+app=1
+notes=10 new fighters, 8 fusions, two rarities above Legend and a new awakening. Look in Events and on the Team page.

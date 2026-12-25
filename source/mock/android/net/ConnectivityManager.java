@@ -1,0 +1,2 @@
+package android.net;
+public class ConnectivityManager{public static class NetworkCallback{public void onAvailable(Network n){}}public void requestNetwork(NetworkRequest r,NetworkCallback c){Net.asked++;Net.open++;if(Net.wifi)new Thread(()->{try{Thread.sleep(50);}catch(InterruptedException e){}c.onAvailable(new Network());}).start();}public void unregisterNetworkCallback(NetworkCallback c){Net.open--;}}

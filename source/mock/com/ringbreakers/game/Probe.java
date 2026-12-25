@@ -1,0 +1,12 @@
+package com.ringbreakers.game;
+/** Lets the test look inside a game that was loaded the way the watch loads it. */
+public class Probe{
+  static Game g(Object v){return ((GameView)v).g;}
+  public static Object get(Object v,String k){final Game g=g(v);switch(k){case "pg":return g.pg;case "stage":return g.stage;case "max":return g.max;case "code":return g.code();case "coins":return g.coins;case "gems":return g.gems;case "speed":return g.speed;case "rest":return g.rest;case "pull":return g.pq!=null;case "ready":return g.ready;case "toasts":{String s="";for(Rules.Toast t:g.toasts)s+=t.s+"; ";return s;}case "news":return g.newsText;case "ask":return g.askWho;case "status":return g.wrist.status();case "about":return g.about();case "pulls":return g.n[5];case "fighters":{int n=0;for(Rules.Own o:g.own)if(o!=null)n++;return n;}
+    case "error":{if(g.script.error!=null)return ""+g.script.error;return g.trouble;}case "sane":return sane(g);case "away":return g.awayMin+" min, "+Math.round(g.awayCoins)+" coins";case "moving":return g.fps;case "new":return g.n[9]+", "+g.n[10]+", "+g.n[8];default:throw new RuntimeException(k);}}
+  static String sane(Game g){
+    if(g.coins<0||g.gems<0||g.med<0||g.scr<0)return "negative purse";if(g.stage<1||g.stage>g.max)return "stage "+g.stage+" of "+g.max;for(int t:g.team)if(g.own[t]==null)return "team member not owned";if(g.team[0]==g.team[1]||g.team[1]==g.team[2]||g.team[0]==g.team[2])return "twins";
+    for(int i=0;i<g.own.length;i++){Rules.Own o=g.own[i];if(o!=null&&(o.lv<1||o.lv>Rules.CAP[o.aw]||o.st<0||o.st>5||o.z<0||o.z>Rules.ZCAP[o.aw]))return "fighter "+i;}
+    final String c=g.code();final Game h=new Game();h.fresh();if(!h.load(c))return "save refused "+c;if(!h.code().equals(c))return "save changed "+c+" "+h.code();return "ok";}
+  public static void set(Object v,String k,int n){final Game g=g(v);switch(k){case "gems":g.gems=n;break;case "coins":g.coins=n;break;case "med":g.med=n;break;case "scr":g.scr=n;break;case "page":g.show(n,n==Menu.HERO?g.team[1]:0);break;case "speed":g.speed=n;break;case "max":g.max=n;break;case "rich":{final java.util.Random q=new java.util.Random(n);g.max=Math.max(g.max,40);for(int i=0;i<Rules.N;i++)if(q.nextInt(3)==0&&(Data.FIGHTERS[i].rare<5)){if(g.own[i]==null)g.own[i]=new Rules.Own();final Rules.Own o=g.own[i];o.aw=Math.max(o.aw,1+q.nextInt(4));o.lv=Rules.CAP[o.aw];}for(int i=0;i<5;i++)g.bm[i]=400;break;}default:throw new RuntimeException(k);}}
+}

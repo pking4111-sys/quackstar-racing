@@ -1,0 +1,3 @@
+package android.graphics;
+public class LinearGradient extends Shader{public LinearGradient(float a,float b,float c,float d,int e,int f,TileMode t){p=new java.awt.GradientPaint(a,b,new java.awt.Color(e,true),c,d,new java.awt.Color(f,true));}
+public LinearGradient(float a,float b,float c,float d,int[] k,float[] at,TileMode t){final java.awt.Color[] q=new java.awt.Color[k.length];final float[] f=new float[k.length];for(int i=0;i<k.length;i++){q[i]=new java.awt.Color(k[i],true);f[i]=at!=null?at[i]:i/(k.length-1f);}p=new java.awt.LinearGradientPaint(a,b,c,d,f,q,t==TileMode.CLAMP?java.awt.MultipleGradientPaint.CycleMethod.NO_CYCLE:java.awt.MultipleGradientPaint.CycleMethod.REFLECT);}}

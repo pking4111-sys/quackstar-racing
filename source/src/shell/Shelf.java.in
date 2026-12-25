@@ -1,0 +1,46 @@
+package com.ringbreakers.watch;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.io.*;
+import java.util.*;
+
+/** The games on the watch: the one built into the app, and newer ones that arrived since, one file each. */
+final class Shelf {
+  final SharedPreferences p; private final File dir; final int own;
+
+  Shelf(Context c){
+    p=c.getSharedPreferences("shelf",0);dir=new File(c.getFilesDir(),"games");dir.mkdirs();int v=1;try{v=Integer.parseInt(new String(all(c.getAssets().open("game.txt")),"UTF-8").trim());}catch(Exception e){}own=v;
+  }
+  static byte[] all(InputStream in)throws IOException{
+    try{final ByteArrayOutputStream o=new ByteArrayOutputStream();final byte[] b=new byte[16384];for(int n;(n=in.read(b))>0;)o.write(b,0,n);return o.toByteArray();}finally{in.close();}
+  }
+  private boolean bad(int v){return (","+p.getString("bad","")+",").contains(","+v+",");}
+  void bad(int v,boolean yes){if(yes&&!bad(v)&&v!=own)p.edit().putString("bad",p.getString("bad","")+","+v).commit();}
+  /** Every version here, newest first, including any that failed. */
+  List<Integer> versions(){
+    final ArrayList<Integer> l=new ArrayList<Integer>();l.add(own);final String[] n=dir.list();if(n!=null)for(String s:n)if(s.endsWith(".jar"))try{final int v=Integer.parseInt(s.substring(0,s.length()-4));if(v!=own)l.add(v);}catch(NumberFormatException e){}
+    Collections.sort(l,Collections.reverseOrder());return l;
+  }
+  /** The newest version ever kept, so a broken one is never fetched twice. */
+  int newest(){return Math.max(p.getInt("top",0),versions().get(0));}
+
+  /** The game to start: the newest one that hasn't stopped by itself twice in its first seconds. */
+  int pick(){
+    final int t=p.getInt("trying",0);if(t>0&&p.getInt("strikes",0)>=2)bad(t,true);for(int v:versions())if(!bad(v))return v;return own;
+  }
+  void trying(int v){p.edit().putInt("strikes",p.getInt("trying",0)==v?p.getInt("strikes",0)+1:1).putInt("trying",v).commit();}
+  void steady(){if(p.getInt("trying",0)!=0)p.edit().putInt("trying",0).putInt("strikes",0).commit();}
+
+  File file(int v){return new File(dir,v+".jar");}
+  // Android only runs code from files that nothing can write to any more
+  private void write(File f,byte[] b)throws IOException{
+    final File t=new File(dir,"arriving");t.delete();final FileOutputStream o=new FileOutputStream(t);try{o.write(b);o.getFD().sync();}finally{o.close();}
+    if(!t.setReadOnly())throw new IOException("can't lock the file");f.delete();if(!t.renameTo(f))throw new IOException("can't keep the file");
+  }
+  boolean put(int v,byte[] jar,String notes){
+    if(v<=newest())return false;try{write(file(v),jar);p.edit().putInt("top",v).putString("notes"+v,notes).commit();return true;}catch(IOException e){return false;}
+  }
+  /** Clears out old games once a newer one runs well, keeping the one before it. */
+  void tidy(int v){int k=0;for(int o:versions())if(o<v&&o!=own&&k++>0)file(o).delete();}
+}

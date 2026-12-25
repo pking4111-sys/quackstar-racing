@@ -1,0 +1,16 @@
+package com.ringbreakers.game;
+
+import android.app.Activity;
+import android.view.View;
+import com.ringbreakers.watch.*;
+
+/** The door between the app on the watch and this game. */
+public final class Play implements Cartridge {
+  private GameView v;
+  @Override public View open(Activity a,Host h){return v=new GameView(a,h);}
+  @Override public void resume(){v.resume();}
+  @Override public void pause(){v.pause();}
+  @Override public boolean back(){return v.back();}
+  @Override public void close(){v.close();}
+  @Override public void tell(String what,String value){v.tell(what,value);}
+}

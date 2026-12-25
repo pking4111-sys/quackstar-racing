@@ -1,0 +1,2 @@
+package android.graphics;
+import java.awt.image.BufferedImage;public class Bitmap{public BufferedImage b;public enum Config{ARGB_8888}public static Bitmap createBitmap(int w,int h,Config c){if(w<=0||h<=0)throw new IllegalArgumentException("width and height must be > 0");Bitmap x=new Bitmap();x.b=new BufferedImage(w,h,2);return x;}public int getWidth(){return b.getWidth();}}
