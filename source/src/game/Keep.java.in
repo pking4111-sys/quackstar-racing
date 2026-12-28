@@ -9,11 +9,11 @@ final class Keep {
   static boolean load(Game g,SharedPreferences sp){
     final String a=sp.getString("code",null),b=sp.getString("full3",sp.getString("full",null)),s=a!=null&&b!=null?Rules.join(a,b):a,c=sp.getString("backup",null);
     boolean ok=s!=null&&g.load(s);if(ok)sp.edit().putString("backup",s).apply();else ok=b!=null&&g.load(b)||c!=null&&g.load(c);
-    g.log=Grind.recall(sp.getString("log",""));g.spare=sp.getInt("spare",0)/1000d;g.ticks=sp.getInt("ticks",0);g.tell=sp.getInt("tell",Grind.ALL);g.steps=steps(sp,System.currentTimeMillis());return ok;
+    g.log=Grind.recall(sp.getString("log",""));g.spare=sp.getInt("spare",0)/1000d;g.ticks=sp.getInt("ticks",0);g.tell=sp.getInt("tell",Grind.ALL);g.visited(sp.getString("visited",""));g.zoom=sp.getInt("zoom",1);g.turns=sp.getBoolean("turns",true);g.hunts=sp.getBoolean("hunts",true);g.steps=steps(sp,System.currentTimeMillis());return ok;
   }
   /** Gives back the number of this writing, so that whoever kept the last one can tell whether somebody else has been here since. */
   static int store(Game g,SharedPreferences sp,String code,long now,boolean sure){
-    final int turn=sp.getInt("turn",0)+1;final SharedPreferences.Editor e=sp.edit().putInt("turn",turn).putString("code",code).putString("full",code).putString("full3",code).putLong("seen",now).putString("log",g.written()).putInt("spare",(int)(g.spare*1000)).putInt("ticks",g.ticks);if(sure)e.commit();else e.apply();return turn;
+    final int turn=sp.getInt("turn",0)+1;final SharedPreferences.Editor e=sp.edit().putInt("turn",turn).putString("code",code).putString("full",code).putString("full3",code).putLong("seen",now).putString("log",g.written()).putString("visited",g.visited()).putInt("spare",(int)(g.spare*1000)).putInt("ticks",g.ticks);if(sure)e.commit();else e.apply();return turn;
   }
 
   private static int day(Calendar c){return c.get(Calendar.YEAR)*10000+(c.get(Calendar.MONTH)+1)*100+c.get(Calendar.DAY_OF_MONTH);}

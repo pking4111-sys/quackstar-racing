@@ -32,7 +32,8 @@ final class Pen {
     if(Math.abs(w)>=TAU&&(w>0)!=ccw){p.append(new Ellipse2D.Float(x-rx,y-ry,2*rx,2*ry),false);open=true;return;}
     w%=TAU;if(!ccw&&w<0)w+=TAU;if(ccw&&w>0)w-=TAU;p.append(new Arc2D.Float(x-rx,y-ry,2*rx,2*ry,(float)-Math.toDegrees(a0),(float)-Math.toDegrees(w),Arc2D.OPEN),open);open=true;}
   private void go(boolean ln){calls++;int col=ln?line:fill;float a=Math.max(0,Math.min(1,alpha));if(shader!=null){c.setPaint(shader.s);c.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,a));}else{c.setPaint(new Color(col>>16&255,col>>8&255,col&255,Math.round((col>>>24)*a)));c.setComposite(AlphaComposite.SrcOver);}
-    if(ln)c.setStroke(new BasicStroke(width,roundCap?BasicStroke.CAP_ROUND:BasicStroke.CAP_BUTT,roundJoin?BasicStroke.JOIN_ROUND:BasicStroke.JOIN_MITER,10));}
+    if(ln)c.setStroke(new BasicStroke(width,roundCap?BasicStroke.CAP_ROUND:BasicStroke.CAP_BUTT,roundJoin?BasicStroke.JOIN_ROUND:BasicStroke.JOIN_MITER,10,dots,0));}
+  private float[] dots; void dash(float on,float off){dots=on>0?new float[]{on,off}:null;}
   void fill(){if(alpha>0){paths++;go(false);c.fill(p);}} void stroke(){if(alpha>0&&width>0){paths++;go(true);c.draw(p);}} void clip(){c.clip(p);} void clipRect(float x,float y,float w,float h){c.clip(new Rectangle2D.Float(x,y,w,h));}
   void fillRect(float x,float y,float w,float h){if(alpha>0){go(false);c.fill(new Rectangle2D.Float(Math.min(x,x+w),Math.min(y,y+h),Math.abs(w),Math.abs(h)));}}
   void circle(float x,float y,float q){if(q>0&&alpha>0){go(false);c.fill(new Ellipse2D.Float(x-q,y-q,2*q,2*q));}} void ring(float x,float y,float q){if(q>0&&alpha>0&&width>0){go(true);c.draw(new Ellipse2D.Float(x-q,y-q,2*q,2*q));}}

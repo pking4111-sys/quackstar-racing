@@ -14,12 +14,12 @@ import java.util.*;
 
 /** Runs the game in time with the screen, turns touches, the bezel and steps into game events, and looks after the battery. */
 final class GameView extends View implements Choreographer.FrameCallback, Game.Wrist, Fight.Feel, SensorEventListener {
-  private static final String[] ASK={"android.permission.POST_NOTIFICATIONS","android.permission.ACTIVITY_RECOGNITION"};
-  final Game g=new Game(); private final Host host; private final Pen pen=new Pen(); private final SharedPreferences sp; private final Vibrator vib; private final int[] may=new int[2];
+  private static final String[] ASK={"android.permission.POST_NOTIFICATIONS","android.permission.ACTIVITY_RECOGNITION","android.permission.ACCESS_FINE_LOCATION"};
+  final Game g=new Game(); private final Host host; private final Pen pen=new Pen(); private final SharedPreferences sp; private final Vibrator vib; private final int[] may=new int[3]; private final Trek trek;
   private boolean on,lit,gone; private long last,mark,touched,drawn; private int frames,turn; private float dt;
 
   GameView(Context c,Host h){
-    super(c);host=h;Pen.fonts(c.getAssets());sp=c.getSharedPreferences("save",0);vib=(Vibrator)c.getSystemService(Context.VIBRATOR_SERVICE);g.calm=Settings.Global.getFloat(c.getContentResolver(),"animator_duration_scale",1)==0;
+    super(c);host=h;Pen.fonts(c.getAssets());sp=c.getSharedPreferences("save",0);trek=new Trek(c,g,sp);vib=(Vibrator)c.getSystemService(Context.VIBRATOR_SERVICE);g.calm=Settings.Global.getFloat(c.getContentResolver(),"animator_duration_scale",1)==0;
     g.fresh();final boolean old=Keep.load(g,sp);turn=sp.getInt("turn",0);
     g.buzzOn=sp.getBoolean("buzz",true);g.power=sp.getInt("power",sp.getBoolean("saver",false)?2:1);g.closes=sp.getInt("closes",1);g.trouble=h.crash();if(!old)g.toast("Tap the fight for extra ki",Data.I_STAR,Base.GOLD);g.wrist=this;g.feel=this;g.begin();setFocusable(true);setFocusableInTouchMode(true);
     try{View.class.getMethod("setDefaultFocusHighlightEnabled",boolean.class).invoke(this,false);}catch(Exception e){} // no grey veil while the bezel has focus
@@ -34,16 +34,18 @@ final class GameView extends View implements Choreographer.FrameCallback, Game.W
 
   /* ---------- coming and going ---------- */
   void resume(){
-    if(on||gone)return;on=true;last=mark=drawn=0;frames=0;walkT=0;touched=SystemClock.uptimeMillis();g.bye=0;allowed();light();final long now=System.currentTimeMillis(),seen=sp.getLong("seen",0);
+    if(on||gone)return;on=true;dark=false;last=mark=drawn=0;frames=0;walkT=0;touched=SystemClock.uptimeMillis();g.bye=0;allowed();fromMode=-1;gauge();light();final long now=System.currentTimeMillis(),seen=sp.getLong("seen",0);
     // the team moved on while this screen was away: take over what it did
     if(sp.getInt("turn",0)!=turn){final String c=sp.getString("full3",null);if(c!=null)g.retake(c);g.log=Grind.recall(sp.getString("log",""));g.spare=sp.getInt("spare",0)/1000d;g.ticks=sp.getInt("ticks",0);}
-    g.steps=Keep.steps(sp,now);listen(true);g.offer=g.max>2&&(may[0]==1||may[1]==1)&&!sp.getBoolean("offered",false);if(seen>0)g.away(Math.max(0,now-seen),0,now);g.greet();requestFocus();Choreographer.getInstance().postFrameCallback(this);
+    g.steps=Keep.steps(sp,now);listen(true);g.offer=g.max>2&&(may[0]==1||may[1]==1)&&!sp.getBoolean("offered",false);if(seen>0)g.away(Math.max(0,now-seen),0,now);
+    // the search went on while the game was gone: back to the map
+    if(!g.outside()&&sp.getBoolean("roaming",false)&&may[2]>1&&g.pg==0&&!g.busy())g.show(Menu.MAPP,0);if(g.outside())look(true);else walk(false);g.greet();requestFocus();Choreographer.getInstance().postFrameCallback(this);
   }
-  void pause(){if(!on)return;on=false;Choreographer.getInstance().removeFrameCallback(this);listen(false);light();g.cancel();g.save();}
+  void pause(){if(!on)return;on=false;dark=false;Choreographer.getInstance().removeFrameCallback(this);listen(false);trek.off();light();weigh();g.cancel();g.save();}
   void close(){pause();if(g.script!=null)g.script.stop();}
   boolean back(){touch();final boolean b=g.back();if(b)wake();return b;}
   /** Closes the game and takes it off the list of open apps, so that nothing of it stays awake. */
-  @Override public void leave(){if(gone)return;gone=true;post(new Runnable(){public void run(){final Context c=getContext();if(c instanceof Activity)((Activity)c).finishAndRemoveTask();}});}
+  @Override public void leave(){if(gone)return;gone=true;walk(false);post(new Runnable(){public void run(){final Context c=getContext();if(c instanceof Activity)((Activity)c).finishAndRemoveTask();}});}
 
   void tell(String what,String v){
     if(what.equals("save"))g.offer(v);else if(what.equals("update")){if(v.endsWith("asked"))restart();else{g.ready=true;g.toast("New version ready",Data.I_STAR,Base.GOLD);}}
@@ -56,24 +58,70 @@ final class GameView extends View implements Choreographer.FrameCallback, Game.W
   @Override public void onWindowFocusChanged(boolean has){super.onWindowFocusChanged(has);if(has)requestFocus();}
   @Override protected void onSizeChanged(int w,int h,int ow,int oh){super.onSizeChanged(w,h,ow,oh);post(new Runnable(){public void run(){requestFocus();}});}
   @Override public void doFrame(long t){
-    if(!on)return;final long up=SystemClock.uptimeMillis(),idle=up-touched;g.walking=up<walkT;
-    final int most=Menu.CLOSEM[g.closes]*60000;if(most>0&&idle>=most-10000)g.leave(true);
-    dt=last==0?0:Math.min(.1,(t-last)/1e9f);last=t;g.update(dt);if(gone)return;if((t>>30&1)==0)light();
-    final boolean lively=g.lively();if(!g.still()||lively||t-drawn>200000000L){drawn=t;invalidate();} // a page where nothing moves is only drawn again for its numbers
-    // Smooth: every frame. Smart: every frame while someone plays or something big goes on, else every second one. Saver: every second one, and every third when nobody touches it.
-    final int skip=g.power==0?0:g.power==1?idle<6000||lively?0:1:idle<6000||lively?1:2;if(skip==0)Choreographer.getInstance().postFrameCallback(this);else Choreographer.getInstance().postFrameCallbackDelayed(this,skip*16+1);
+    if(!on||dark)return;final long up=SystemClock.uptimeMillis(),idle=up-touched;g.walking=up<walkT;final boolean map=g.mapping();
+    // nothing closes while the player is on the way somewhere
+    final int most=map&&(g.walking||g.pace>.4)?0:Menu.CLOSEM[g.closes]*60000;if(most>0&&idle>=most-10000)g.leave(true);
+    dt=last==0?0:Math.min(map?.3:.1,(t-last)/1e9f);last=t;g.update(dt);if(gone)return;if((t>>30&1)==0){light();if(up-gauged>30000)gauge();}
+    final boolean lively=g.lively(),busy=idle<6000||lively;if(!g.still()||lively||t-drawn>(busy?200000000L:500000000L)){drawn=t;invalidate();} // a page where nothing moves is only drawn again for its numbers
+    // how many of the screen's 60 frames a second to leave out. Smooth: none. Smart: half when somebody only watches. Long: half, and two of three when somebody only watches. The map needs few.
+    final int p=mode(),skip=p==0?map&&!busy?1:0:map?busy?1:g.walking||g.pace>.4?3:7:busy?p-1:p;if(skip==0)Choreographer.getInstance().postFrameCallback(this);else Choreographer.getInstance().postFrameCallbackDelayed(this,skip*16+1);
   }
-  private void wake(){last=0;Choreographer.getInstance().removeFrameCallback(this);if(on)Choreographer.getInstance().postFrameCallback(this);}
+  private void wake(){last=0;Choreographer.getInstance().removeFrameCallback(this);if(on&&!dark)Choreographer.getInstance().postFrameCallback(this);}
   @Override protected void onDraw(Canvas c){
-    if(getWidth()==0)return;final float k=getWidth()/480f;c.save();c.scale(k,k);pen.frame(c);g.draw(pen,dt);c.restore();final long n=System.nanoTime();frames++;if(mark==0||n-mark>3000000000L){mark=n;frames=0;}else if(n-mark>=1000000000L){g.fps=Math.round(frames*1e9f/(n-mark));frames=0;mark=n;}
+    if(getWidth()==0)return;if(dark){c.drawColor(0xff000000);return;}final float k=getWidth()/480f;c.save();c.scale(k,k);pen.frame(c);g.draw(pen,dt);c.restore();final long n=System.nanoTime();frames++;if(mark==0||n-mark>3000000000L){mark=n;frames=0;}else if(n-mark>=1000000000L){g.fps=Math.round(frames*1e9f/(n-mark));frames=0;mark=n;}
   }
-  /** The screen stays on until the game closes itself. When the player only watches, the picture goes darker, which is what saves power on this kind of screen. */
-  private void light(){final boolean l=on&&!gone;if(l!=lit){lit=l;setKeepScreenOn(l);}final long idle=SystemClock.uptimeMillis()-touched;g.shade=g.busy()||g.bye>0?0:g.power==1?idle>30000?.45:0:g.power==2?idle>10000?.6:.3:0;}
+  /** How the battery is spent right now: what the player chose, or Long once it runs low. */
+  private int mode(){return low?2:g.power;}
+  /** The screen stays on until the game closes itself. On this kind of screen only what shines costs power, so when the player only watches, first the stage behind the fighters goes dark and then all of it a little. */
+  private void light(){
+    final boolean l=on&&!gone&&!(dark&&SystemClock.uptimeMillis()-darkAt>60000);if(l!=lit){lit=l;setKeepScreenOn(l);}final long idle=SystemClock.uptimeMillis()-touched;final int p=mode();final boolean awake=g.busy()||g.bye>0;
+    g.dusk=p==0?0:p==2?1:idle>12000?.85:0;g.hushed=p==0||idle<(p==2?5000:12000)?0:p==2?.75:.6;g.shade=awake||p==0?0:g.outside()?idle>15000?p==2?.45:.3:0:p==1?idle>40000?.2:0:idle>15000?.25:.08;
+  }
+
+  /* ---------- the arm hangs down ---------- */
+  private boolean dark,seen; private long darkAt,sag; // the picture is off, the watch was looked at since, when it went off, and since when the arm hangs
+  private final Runnable sleep=new Runnable(){public void run(){if(dark)light();}};
+  /** Gravity along the band means that the arm hangs down and nobody looks. Whoever lies on their side has it like that all the time, so it only counts after the watch was held up. */
+  private void sway(float x,float y,float z,long t){
+    final float all=(float)Math.sqrt(x*x+y*y+z*z);if(all<6||all>14)return;final float q=Math.abs(x)/all;
+    if(q<.55){seen=true;sag=0;if(dark)rise();}else if(q>.8&&seen&&!dark){if(sag==0)sag=t;else if(t-sag>3500&&t-touched>3500&&!g.busy()&&g.bye<=0)sink();}else if(q<.7)sag=0;
+  }
+  private void sink(){
+    dark=true;darkAt=SystemClock.uptimeMillis();sag=0;Choreographer.getInstance().removeFrameCallback(this);g.save();trek.asleep=true;trek.face();invalidate();postDelayed(sleep,61000);
+  }
+  /** The team ground on in the meantime. */
+  private void rise(){
+    if(!dark)return;dark=false;removeCallbacks(sleep);trek.asleep=false;trek.face();touched=Math.max(touched,SystemClock.uptimeMillis()-3000);final long now=System.currentTimeMillis();if(on){if(g.outside())g.save();else g.away(Math.max(0,now-sp.getLong("seen",now)),0,now);}light();invalidate();wake();
+  }
+
+  /* ---------- the battery ---------- */
+  private boolean low; private long gauged=-99999,from; private int fromMode=-1; private double fromUah; private int fromPct;
+  /** Looks at the battery: is it nearly empty, and how fast is it going? */
+  private void gauge(){
+    gauged=SystemClock.uptimeMillis();try{
+      final BatteryManager m=(BatteryManager)getContext().getSystemService(Context.BATTERY_SERVICE);if(m==null)return;final int pct=m.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);final boolean fed=m.isCharging();low=pct>0&&pct<=15&&!fed;
+      weigh();if(fed||pct<=0){fromMode=-1;return;}if(fromMode!=mode()){fromMode=mode();from=gauged;fromPct=pct;fromUah=m.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);}
+    }catch(RuntimeException e){}
+  }
+  /** Writes down what the last stretch in one mode cost, in percent an hour. */
+  private void weigh(){
+    final long t=SystemClock.uptimeMillis();if(fromMode<0||t-from<240000)return;try{
+      final BatteryManager m=(BatteryManager)getContext().getSystemService(Context.BATTERY_SERVICE);final int pct=m.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);final double u=m.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER),h=(t-from)/3600000d;double r=-1;
+      if(u>1000&&fromUah>u&&pct>0)r=(fromUah-u)/(u/pct)/h;else if(fromPct-pct>1)r=(fromPct-pct)/h;if(r<=0||r>200)return;final String k="use"+fromMode;final float was=sp.getFloat(k,0);sp.edit().putFloat(k,(float)(was>0?was*.6d+r*.4d:r)).apply();fromMode=-1;
+    }catch(RuntimeException e){}
+  }
+  @Override public String juice(){
+    final StringBuilder s=new StringBuilder();double now=0;for(int i=0;i<3;i++){final float r=sp.getFloat("use"+i,0);if(r<=0)continue;s.append(s.length()==0?"Measured on your watch: ":", ").append(Menu.POWERS[i]).append(' ').append(Math.max(1,Math.round(r))).append('%');if(i==mode())now=r;}if(s.length()>0)s.append(" an hour.");
+    if(now>0)try{final int pct=((BatteryManager)getContext().getSystemService(Context.BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);if(pct>0)s.append(" Your ").append(pct).append("% last about ").append(Grind.span(Math.max(5,Math.round(pct/now*12)*5))).append('.');}catch(RuntimeException e){}
+    if(low)s.append(s.length()>0?" ":"").append("Long is on by itself because the battery is low.");return s.toString();
+  }
   private void touch(){touched=SystemClock.uptimeMillis();light();}
 
   /* ---------- touch ---------- */
+  private boolean eaten; // the touch that brought the picture back does nothing else
   @Override public boolean onTouchEvent(MotionEvent e){
     final float k=480f/getWidth(),x=e.getX()*k,y=e.getY()*k;final long t=e.getEventTime();touch();
+    if(dark){seen=false;rise();g.cancel();eaten=true;return true;}if(eaten){if(e.getActionMasked()==MotionEvent.ACTION_DOWN)eaten=false;else return true;}
     switch(e.getActionMasked()){
       case MotionEvent.ACTION_DOWN:if(g.down(x,y,t))tick(HapticFeedbackConstants.KEYBOARD_TAP);break;case MotionEvent.ACTION_MOVE:g.move(x,y,t);break;
       case MotionEvent.ACTION_UP:if(g.up(x,y,t))tick(HapticFeedbackConstants.VIRTUAL_KEY);break;case MotionEvent.ACTION_CANCEL:g.cancel();break;default:
@@ -82,7 +130,7 @@ final class GameView extends View implements Choreographer.FrameCallback, Game.W
   }
   // 0x400000 is the bezel or crown, axis 26 is how far it turned
   @Override public boolean onGenericMotionEvent(MotionEvent e){
-    if(e.getAction()!=MotionEvent.ACTION_SCROLL||!e.isFromSource(0x400000))return super.onGenericMotionEvent(e);touch();drawn=0;if(g.bye>0)g.bye=0;else if(g.pg!=0&&g.pq==null)g.spin(-e.getAxisValue(26));return true;
+    if(e.getAction()!=MotionEvent.ACTION_SCROLL||!e.isFromSource(0x400000))return super.onGenericMotionEvent(e);touch();drawn=0;if(dark){seen=false;rise();return true;}if(g.bye>0)g.bye=0;else if(g.pg!=0&&g.pq==null)g.spin(-e.getAxisValue(26));return true;
   }
   private void tick(int k){if(g.buzzOn)performHapticFeedback(k);}
 
@@ -90,12 +138,13 @@ final class GameView extends View implements Choreographer.FrameCallback, Game.W
   private SensorManager feet; private long raw=-1,paceT,paceN,walkT; // the last reading, where the current stretch began, and how long the player counts as walking
   private void listen(boolean yes){
     try{
-      if(!yes){if(feet!=null){feet.unregisterListener(this);feet=null;if(raw>=0)count();}return;}if(may[1]<2||feet!=null)return;final SensorManager m=(SensorManager)getContext().getSystemService(Context.SENSOR_SERVICE);final Sensor s=m==null?null:m.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);if(s!=null&&m.registerListener(this,s,SensorManager.SENSOR_DELAY_NORMAL))feet=m;
+      if(!yes){if(feet!=null){feet.unregisterListener(this);feet=null;if(raw>=0)count();}return;}if(feet!=null)return;final SensorManager m=(SensorManager)getContext().getSystemService(Context.SENSOR_SERVICE);if(m==null)return;
+      final Sensor s=may[1]<2?null:m.getDefaultSensor(Sensor.TYPE_STEP_COUNTER),a=m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);boolean ok=false;if(s!=null)ok=m.registerListener(this,s,SensorManager.SENSOR_DELAY_NORMAL);if(a!=null)ok|=m.registerListener(this,a,SensorManager.SENSOR_DELAY_NORMAL);seen=false;sag=0;if(ok)feet=m;
     }catch(RuntimeException e){}
   }
   @Override public void onAccuracyChanged(Sensor s,int a){}
   @Override public void onSensorChanged(SensorEvent e){
-    final long t=SystemClock.uptimeMillis(),n=(long)e.values[0];final boolean first=raw<0;raw=n;if(first||t-paceT>12000||n<paceN){paceT=t;paceN=n;}else if(n-paceN>=8){walkT=t+12000;paceT=t;paceN=n;}
+    final long t=SystemClock.uptimeMillis();if(e.sensor.getType()!=Sensor.TYPE_STEP_COUNTER){sway(e.values[0],e.values[1],e.values[2],t);return;}final long n=(long)e.values[0];final boolean first=raw<0;raw=n;if(first||t-paceT>12000||n<paceN){paceT=t;paceN=n;}else if(n-paceN>=8){walkT=t+12000;paceT=t;paceN=n;}
     if(first||n-sp.getLong("raw",n)>=10)count();
   }
   private void count(){final long now=System.currentTimeMillis();final int k=Keep.walk(sp,raw,now);g.steps=Keep.steps(sp,now);if(k>0&&on)g.stepped(k);}
@@ -103,20 +152,33 @@ final class GameView extends View implements Choreographer.FrameCallback, Game.W
   /* ---------- what the watch allows ---------- */
   private void allowed(){
     String[] q=null;final Context c=getContext();try{q=c.getPackageManager().getPackageInfo(c.getPackageName(),PackageManager.GET_PERMISSIONS).requestedPermissions;}catch(Exception e){}
-    for(int i=0;i<2;i++)may[i]=q==null||!Arrays.asList(q).contains(ASK[i])?0:i==0&&Build.VERSION.SDK_INT<33||c.checkSelfPermission(ASK[i])==PackageManager.PERMISSION_GRANTED?2:1;
+    for(int i=0;i<3;i++)may[i]=q==null||!Arrays.asList(q).contains(ASK[i])?0:i==0&&Build.VERSION.SDK_INT<33||c.checkSelfPermission(ASK[i])==PackageManager.PERMISSION_GRANTED?2:1;
+    if(may[2]==2)try{if(!((android.location.LocationManager)c.getSystemService(Context.LOCATION_SERVICE)).isLocationEnabled())may[2]=3;}catch(RuntimeException e){}g.roams=may[2]>0;
   }
   @Override public int reach(int what){return may[what];}
   @Override public void offered(){sp.edit().putBoolean("offered",true).apply();}
-  /** Asks for whatever is missing. The watch stops asking after two refusals; from then on its own settings are the way. */
-  @Override public void allow(){
-    final Context c=getContext();if(!(c instanceof Activity))return;final ArrayList<String> l=new ArrayList<String>();for(int i=0;i<2;i++)if(may[i]==1)l.add(ASK[i]);if(l.isEmpty())return;final int k=sp.getInt("asked",0);sp.edit().putInt("asked",k+1).apply();
+  /** Asks for whatever is missing: news and steps, or where the player is. The watch stops asking after two refusals; from then on its own settings are the way. */
+  @Override public void allow(int what){
+    final Context c=getContext();if(!(c instanceof Activity))return;final ArrayList<String> l=new ArrayList<String>();if(what==2){if(may[2]==1){l.add(ASK[2]);l.add("android.permission.ACCESS_COARSE_LOCATION");}}else for(int i=0;i<2;i++)if(may[i]==1)l.add(ASK[i]);if(l.isEmpty())return;final String s=what==2?"askedPlace":"asked";final int k=sp.getInt(s,0);sp.edit().putInt(s,k+1).apply();
     if(k<2)((Activity)c).requestPermissions(l.toArray(new String[0]),7);else try{c.startActivity(new Intent("android.settings.APPLICATION_DETAILS_SETTINGS",Uri.parse("package:"+c.getPackageName())));}catch(RuntimeException e){}
+  }
+
+  /* ---------- the loot map ---------- */
+  @Override public void look(boolean yes){if(yes&&on&&may[2]>1&&!g.town){trek.on();walk(g.hunts);}else{trek.off();walk(false);}}
+  /** The app's walking service goes on with the search once the screen is off. It has to be started while the game can be seen. */
+  private void walk(boolean yes){
+    if(yes==sp.getBoolean("roaming",false)&&!yes)return;sp.edit().putBoolean("roaming",yes).apply();try{final Context c=getContext();final Intent i=new Intent().setClassName(c.getPackageName(),"com.ringbreakers.watch.Walk");if(yes)c.startForegroundService(i);else c.startService(i.setAction("stop"));}catch(RuntimeException e){}
+  }
+  /** Google Maps shows the way there on foot; its app on the watch if there is one, otherwise whatever opens its address. */
+  @Override public void route(double lat,double lng){
+    final String p=String.format(Locale.US,"%.6f,%.6f",lat,lng);for(String u:new String[]{"google.navigation:q="+p+"&mode=w","geo:"+p+"?q="+p,"https://www.google.com/maps/dir/?api=1&destination="+p+"&travelmode=walking"})try{getContext().startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;}catch(RuntimeException e){}
+    g.toast("Install Google Maps on your watch",Data.I_PIN,Base.GOLD);g.show(Menu.MAPP,0);
   }
 
   /* ---------- what the game asks of the watch ---------- */
   @Override public void buzz(long... p){if(g.buzzOn&&vib!=null&&on)vib.vibrate(p,-1);}
   @Override public void store(String code,long now){turn=Keep.store(g,sp,code,now,!on);}
-  @Override public void prefs(){sp.edit().putBoolean("buzz",g.buzzOn).putInt("power",g.power).putInt("closes",g.closes).putInt("tell",g.tell).apply();light();}
+  @Override public void prefs(){sp.edit().putBoolean("buzz",g.buzzOn).putInt("power",g.power).putInt("closes",g.closes).putInt("tell",g.tell).putInt("zoom",g.zoom).putBoolean("turns",g.turns).putBoolean("hunts",g.hunts).apply();light();trek.face();if(g.outside())look(true);}
   @Override public void check(){host.check();}
   // the app offers these by name only, so that a game still runs on an older app without them
   private String ask(String name){try{return (String)host.getClass().getMethod(name).invoke(host);}catch(Exception e){return null;}}

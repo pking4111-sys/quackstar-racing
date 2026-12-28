@@ -1,0 +1,44 @@
+package com.ringbreakers.game;
+
+import java.util.*;
+
+/** The practice town: a made-up place in the same form as a piece of the real map, for when there is no signal or no wish to go out. Kept in step with the browser game. */
+final class Town {
+  static final int AT=8192; private static final int M=10,W=M+1;
+  private static final String[] NAMES={"Noodle Alley","Old Bell Tower","Paper Crane Bridge","Moon Gate","Rooster Fountain","Lantern Steps","Ink Market","Quiet Dojo","Three Frog Pond","Thunder Arcade","Potters Corner","Sunset Stand"};
+  private static final int[][] STAND={{2,2},{6,2},{4,4},{7,3},{6,5},{9,4},{3,8},{8,6},{1,2},{5,7},{9,8},{7,9}},PARK={{1,1,1},{7,2,1},{8,2,1},{2,7,1},{8,8,1},{5,5,2}};
+  final Atlas map=new Atlas(new byte[0],AT,AT); private final int[] x=new int[W*W],y=new int[W*W]; private final ArrayList<ArrayList<Integer>> e=new ArrayList<ArrayList<Integer>>(); private long s=7;
+
+  private double r(){s=(s*16807+11)%2147483647;return s/2147483647d;}
+  private static int rnd(double v){return (int)Math.floor(v+.5d);}
+  private static int wet(int j){return 3+rnd(2.4d*Math.sin(j*.55d)+j*.32d);}
+  private static short[] line(double... p){final short[] l=new short[p.length];for(int i=0;i<l.length;i++)l[i]=(short)rnd(p[i]);return l;}
+  private void area(int k,short[] l){map.area(k,new ArrayList<short[]>(Collections.singletonList(l)),false);}
+  private void road(int a,int b,int k){final short[] l=line(x[a],y[a],x[b],y[b]);map.line(k,l);map.foot(k==Atlas.PATH?0:18,l);e.get(a).add(b);e.get(b).add(a);}
+  /** A smooth line through points, six steps between two. */
+  private static void smooth(double[][] l,ArrayList<Double> o){
+    for(int i=0;i<l.length-1;i++)for(int k=0;k<6;k++){final double[] a=l[Math.max(0,i-1)],b=l[i],c=l[i+1],d=l[Math.min(l.length-1,i+2)];final double t=k/6d;for(int n=0;n<2;n++)o.add(.5d*(2*b[n]+(c[n]-a[n])*t+(2*a[n]-5*b[n]+4*c[n]-d[n])*t*t+(3*b[n]-a[n]-3*c[n]+d[n])*t*t*t));}
+  }
+  Town(){
+    for(int j=0;j<W;j++)for(int i=0;i<W;i++){final int n=j*W+i;x[n]=rnd(420+i*326+Math.sin(j*.9d)*70+(r()-.5d)*110);y[n]=rnd(420+j*326+Math.sin(i*.7d+1)*80+(r()-.5d)*110);e.add(new ArrayList<Integer>());}
+    final double[][] l=new double[W+2][],q=new double[W+2][];for(int j=-1;j<=W;j++){final int k=Math.max(0,Math.min(M,j)),i=Math.max(0,Math.min(M-1,wet(k))),a=k*W+i;final double X=(x[a]+x[a+1])/2d,Y=j<0?-200:j>M?4300:(y[a]+y[a+1])/2d;l[j+1]=new double[]{X-74,Y};q[W-j]=new double[]{X+74,Y};}
+    final ArrayList<Double> o=new ArrayList<Double>();smooth(l,o);smooth(q,o);final double[] b=new double[o.size()];for(int i=0;i<b.length;i++)b[i]=o.get(i);area(Atlas.WATER,line(b));
+    for(int j=0;j<W;j++)for(int i=0;i<W;i++){if(i<M&&(wet(j)!=i||j%3==1))road(j*W+i,j*W+i+1,j==5?Atlas.MAIN:Atlas.STREET);if(j<M&&(i==6||r()>.1d))road(j*W+i,j*W+W+i,i==6?Atlas.MAIN:Atlas.STREET);}
+    for(int j=0;j<M;j++)for(int i=0;i<M;i++){
+      final int[] c={j*W+i,j*W+i+1,j*W+W+i+1,j*W+W+i};final double X=(x[c[0]]+x[c[1]]+x[c[2]]+x[c[3]])/4d,Y=(y[c[0]]+y[c[1]]+y[c[2]]+y[c[3]])/4d;int park=0;for(int[] p:PARK)if(p[0]==i&&p[1]==j)park=p[2];
+      if(wet(j)==i||wet(j+1)==i){if(r()<.8d)area(Atlas.GREEN,quad(c,X,Y,.5d,i<5?-90:90));continue;}
+      if(park>0){area(park==1?Atlas.GREEN:Atlas.SQUARE,quad(c,X,Y,.86d,0));if(park==1){final short[] w=line(x[c[0]],y[c[0]],X,Y,x[c[2]],y[c[2]]);map.line(Atlas.PATH,w);map.foot(0,w);}continue;}
+      for(int v=0;v<2;v++)for(int u=0;u<2+(r()<.4d?1:0);u++){r();final double hx=X-122+u*122+(r()-.5d)*14,hy=Y-62+v*124+(r()-.5d)*12,w=32+r()*18,h=30+r()*18;if(r()<.12d)continue;area(Atlas.HOUSE,r()<.3d?line(hx-w,hy-h,hx+w,hy-h,hx+w,hy+h,hx,hy+h,hx,hy+h*.3d,hx-w,hy+h*.3d):line(hx-w,hy-h,hx+w,hy-h,hx+w,hy+h,hx-w,hy+h));}
+    }
+    for(int i=0;i<NAMES.length;i++){final int n=STAND[i][1]*W+STAND[i][0];map.note(1,x[n]+20,y[n]+20,NAMES[i]);}map.finish();
+  }
+  private short[] quad(int[] c,double X,double Y,double z,int w){final double[] p=new double[8];for(int i=0;i<4;i++){p[i*2]=rnd(X+(x[c[i]]-X)*z+w);p[i*2+1]=rnd(Y+(y[c[i]]-Y)*z);}return line(p);}
+
+  private int near(double X,double Y){int b=0;double m=1e9d;for(int i=0;i<x.length;i++){final double d=Math.hypot(x[i]-X,y[i]-Y);if(d<m){m=d;b=i;}}return b;}
+  /** The way along the streets from one place to another, both in cells. */
+  ArrayList<double[]> way(double fx,double fy,double x1,double y1){
+    final int a=near((fx-AT*16)*256,(fy-AT*16)*256),z=near((x1-AT*16)*256,(y1-AT*16)*256);final int[] prev=new int[x.length];Arrays.fill(prev,-2);prev[a]=-1;final ArrayList<Integer> l=new ArrayList<Integer>();l.add(a);for(int i=0;i<l.size()&&prev[z]==-2;i++)for(int k:e.get(l.get(i)))if(prev[k]==-2){prev[k]=l.get(i);l.add(k);}
+    final ArrayList<double[]> w=new ArrayList<double[]>();w.add(new double[]{x1,y1});for(int i=z;i>=0;i=prev[i])w.add(0,new double[]{AT*16+x[i]/256d,AT*16+y[i]/256d});
+    if(w.size()>2){final double[] p=w.get(0),q=w.get(1);if(Math.hypot(q[0]-fx,q[1]-fy)<Math.hypot(q[0]-p[0],q[1]-p[1]))w.remove(0);}return w;
+  }
+}

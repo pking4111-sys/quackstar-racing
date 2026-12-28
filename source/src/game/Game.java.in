@@ -1,25 +1,28 @@
 package com.ringbreakers.game;
 
+import java.util.ArrayList;
 import static com.ringbreakers.game.Data.*;
 
 /** The whole game without the watch around it: the fights, what menus do, and moving between scenes. */
 class Game extends Menu {
   /** What the game needs from the watch. */
-  interface Wrist { void store(String code,long now); void prefs(); void check(); String status(); void restart(); int number(); void leave(); int reach(int what); void allow(); void offered(); void browse(); String fitting(); void fit(); }
+  interface Wrist { void store(String code,long now); void prefs(); void check(); String status(); void restart(); int number(); void leave(); int reach(int what); void allow(int what); void offered(); void browse(); String fitting(); void fit(); String juice(); void look(boolean on); void route(double lat,double lng); }
   Wrist wrist; boolean ready; int fps; float bye; private float pass; private float wait; private int awake=-1,awakeRank,awakeStep,fused=-1;
   /** Said once on the watch after this version arrives. */
-  static final String NOTES="Updates now install from inside the game, no PC needed: Menu, Settings, Updates. Also new: offline grind with news, step boosts, 3 worlds, 15 fighters, titan raids and expeditions.";
+  static final String NOTES="A loot map of your real streets: Menu, Map. Star ore gives every piece of gear ten ranks. More gems from a tournament, daily tasks, step goals and the album. And the screen goes black while your arm is down, so the battery lasts longer.";
 
   /* ---------- scenes ---------- */
   @Override void Y(float s){script.pause(s);}
-  @Override void save(){if(wrist!=null)wrist.store(code(),System.currentTimeMillis());}
+  @Override void save(){settle(0);if(wrist!=null)wrist.store(code(),System.currentTimeMillis());}
   void begin(){
     if(script!=null)script.stop();wait=0;
-    script=new Script(new Runnable(){public void run(){if(awake>=0){final int id=awake;awake=-1;awakening(id,awakeRank,awakeStep);}if(fused>=0){final int i=fused;fused=-1;fusing(FUSES[i]);}while(true){if(raid!=null)raidRun();else if(rushing)rushRun();else if(tboss>=0)trialRun();else fight();}}});
+    script=new Script(new Runnable(){public void run(){if(awake>=0){final int id=awake;awake=-1;awakening(id,awakeRank,awakeStep);}if(fused>=0){final int i=fused;fused=-1;fusing(FUSES[i]);}while(true){if(wild!=null)wildRun();else if(cup!=null)cupRun();else if(raid!=null)raidRun();else if(rushing)rushRun();else if(tboss>=0)trialRun();else fight();}}});
   }
   /** Drops the scene on screen and starts the chosen fight straight away. */
   private void cutTo(){cut=null;banner=null;flash=null;fz=null;tws.clear();fx.clear();act.clear();H=null;E=null;jump=false;stopT=0;cam.reset();begin();}
-  private void goTo(int s){rushing=false;raid=null;tboss=-1;stage=s;cool=0;cutTo();}
+  /** No special fight any more, whatever it was. */
+  private void clear(){rushing=false;raid=null;wild=null;cup=null;event=null;tboss=-1;}
+  private void goTo(int s){clear();stage=s;cool=0;cutTo();}
 
   private Actor enemy(int k,int i,int s,int lv){
     final World w=WORLDS[(s-1)/10%WORLDS.length];final Actor a;double z=1;
@@ -34,7 +37,7 @@ class Game extends Menu {
     E=e;keep();cast(E,H);pose(E,DASH);E.gh=.2;tw(E,.3,OUT,PX,330);swap(who(turn%3));
   }
   private void fight(){
-    final int s=stage,k=kindOf(s);st=s;kind=k;last=false;wave=0;waves=k>0?1:3;jump=false;fx.clear();mx=0;for(int id:team)mx+=hpOf(id);hp=sh=mx;cam.x=0;cam.z=1;cam.dim=0;
+    event=null;final int s=stage,k=kindOf(s);st=s;kind=k;last=false;wave=0;waves=k>0?1:3;jump=false;fx.clear();mx=0;for(int id:team)mx+=hpOf(id);hp=sh=mx;cam.x=0;cam.z=1;cam.dim=0;
     if(s%10==1||k>0)say(k==2?WORLDS[world()].boss:k==1?"Captain fight":WORLDS[world()].name,k==2?"Boss battle":"Stage "+s,k>0?0xffff6a4a:GOLD,1.2,0);
     if(k==2)for(int id:team){final Unit u=unit(id);u.fu=Math.min(100,u.fu+30);}
     for(wave=0;wave<waves;wave++){
@@ -48,7 +51,7 @@ class Game extends Menu {
       coins+=ecoin(s)*(k==2?14:k==1?6:1)*(.9+R()*.2)*luck();loot(k,E);Y(k>0?.5:.25);
     }
     final boolean first=s==max;pose(H,WIN,.15);
-    if(k==2){n[BOSSES]++;final int m=3+s/50+(first?2:0);med+=m;scr++;toast("+"+m+" medals",I_MEDAL,MEDAL);}
+    if(k==2){n[BOSSES]++;final int m=3+s/50+(first?2:0);med+=m;scr++;final int o=first?2:R()<.3?1:0;ore+=o;toast("+"+m+" medals"+(o>0?", +"+o+" star ore":""),I_MEDAL,MEDAL);}
     if(k==1){med++;scr+=2;toast("+1 medal, +2 scrolls",I_MEDAL,MEDAL);}
     if(first){final int g=k==2?80:k==1?30:10;gems+=g;max++;toast("Stage "+s+" cleared: +"+g+" gems",I_GEM,GEM);}
     if(R()<(k>0?.9:.35*luck()))drop(s);autoTrain();
@@ -65,7 +68,7 @@ class Game extends Menu {
       if(hp<=0){pose(H,KO,.3);say("Rush over","Beat "+w+" of 5 bosses",0xffff6a4a,1.4,0);if(w>0){med+=w;toast("+"+w+(w>1?" medals":" medal"),I_MEDAL,MEDAL);}Y(1.5);fallen();break;}
       final float ex=E.x,ey=mid(E);n[KILLS]++;n[BOSSES]++;pose(E,KO,.25);tw(E,.3,OUT,PY,4,PX,E.x+40);spark(ex,ey,E.l.a,26,340);ring(ex,ey,E.l.a,150,.5);rock(E.x,14);coins+=ecoin(lv)*14*luck();loot(2,E);Y(.3);tw(E,.4,OUT,AL,0);Y(.5);won=w==4;
     }
-    if(won){final int m=8+t*4;med+=m;gems+=150;scr+=8;n[RUSHES]++;tier++;pose(H,WIN);say("Rush cleared","+"+m+" medals, +150 gems, +8 scrolls",GOLD,2,0);buzz(0,60,60,60,60,160);Y(2.1);}
+    if(won){final int m=8+t*4;med+=m;gems+=150;scr+=8;ore+=3;n[RUSHES]++;tier++;pose(H,WIN);say("Rush cleared","+"+m+" medals, +150 gems, +3 star ore",GOLD,2,0);buzz(0,60,60,60,60,160);Y(2.1);}
     rushing=false;jump=false;autoTrain();save();
   }
   /** An awakening trial: a captain, then the boss. Climbing goes on level by level until the team falls, repeating stays on one level. */
@@ -90,10 +93,77 @@ class Game extends Menu {
     int k=turn%3;while(raid.left>0){if(jump)return;swap(who(k));raid.left--;heroTurn(H.u);if(E.hp<=0||raid.left==0)break;titanTurn(H.u);k=(k+1)%3;turn=k;if(hp<=0)break;}
     final int all=raid.n+(E.hp<=0?1:0);
     if(all>=LAYERS){
-      layer(1);gems+=100;scr+=3;final float x=E.x-30;for(int j=0;j<5;j++){boom(x+(R()-.5)*110,GY-30-R()*190,E.l.a,50+R()*30,.5,false);shake(16);Y(.14);}cam.fl=calm?.2:.6;tw(cam,.6,OUT,CFL,0);pose(E,KO,.6);tw(E,1,OUT,PY,30,AL,0);wave(x,c,330,.8);rock(x,22);pose(H,WIN,.15);say("Titan down!","+100 gems, +3 scrolls",GOLD,2,0);buzz(0,60,60,60,60,160);Y(2.1);
+      layer(1);gems+=100;scr+=3;ore+=5;final float x=E.x-30;for(int j=0;j<5;j++){boom(x+(R()-.5)*110,GY-30-R()*190,E.l.a,50+R()*30,.5,false);shake(16);Y(.14);}cam.fl=calm?.2:.6;tw(cam,.6,OUT,CFL,0);pose(E,KO,.6);tw(E,1,OUT,PY,30,AL,0);wave(x,c,330,.8);rock(x,22);pose(H,WIN,.15);say("Titan down!","+100 gems, +5 star ore",GOLD,2,0);buzz(0,60,60,60,60,160);Y(2.1);
     }else{if(hp<=0)pose(H,KO,.3);say(all+" of "+LAYERS+" layers",hp<=0?"Your team is down":"Out of turns",c,1.8,0);pose(E,POWER,.2);Y(1.9);if(hp<=0)fallen();}
     autoTrain();save();Y(.1);renew();
   }
+  /* ---------- the tournament ---------- */
+  private int[] cup;
+  /** Someone else's fighter. The later rounds bring more of their forms. */
+  private Actor rival(int id,int r,int lv){
+    final int hi=r>3?2:r>1?1:0;final Fighter f=FIGHTERS[id];final Actor a=new Actor(look(id,0),560,-1,1.28);a.n=f.name;a.ty=f.type;a.mv=f.move;a.sn=f.sup;a.k=r>3?2:1;a.hp=a.mx=a.sh=ehp(lv)*(3+r*.7d);a.atk=eatk(lv)*(1.1d+.07d*r);if(hi>0){a.fs=new Look[hi+1];for(int i=0;i<=hi;i++)a.fs[i]=look(id,i);}return a;
+  }
+  private double health(){double q=0;for(int id:team)q+=hpOf(id);return q;}
+  /** Five fighters in a row, each a little stronger than the last. The team heals a good part in between. */
+  private void cupRun(){
+    final int[] l=cup;final int lv=Math.max(1,max-7);jump=false;fx.clear();st=hsh(5,l[4],3)%WORLDS.length*10+1;kind=1;last=false;waves=5;mx=health();hp=sh=mx;cam.x=cam.y=0;cam.z=1;cam.dim=0;for(int id:team){final Unit u=unit(id);u.fu=Math.min(100,u.fu+20);}int won=0;boolean heal=false;
+    for(int r=0;r<5;r++){
+      wave=r;last=false;event=CUPN[r];if(heal)hp=Math.min(mx,hp+mx*.4);heal=false;final Actor a=rival(l[r],r,lv+r*2);say(a.n,CUPN[r],TCOL[a.ty],1.2,0);enter(a);Y(.1);pose(E,WIN);Y(.7);pose(E,IDLE);
+      if(duel()){jump=false;final double q=hp/mx;mx=health();hp=sh=mx*q;r--;continue;} // a new team fights this round again
+      if(hp<=0){pose(H,KO,.3);say("Knocked out",won>0?won+" of 5 rounds won":"Better luck next time",0xffff6a4a,1.5,0);Y(1.6);fallen();break;}
+      final float ex=E.x,ey=mid(E);n[KILLS]++;n[ROUNDS]++;won++;heal=true;gems+=CUPG[r];pose(E,KO,.25);tw(E,.3,OUT,PY,4,PX,E.x+40);spark(ex,ey,GEM,22,300);ring(ex,ey,GEM,150,.5);rock(E.x,10);num(ex,GY-120,"+"+CUPG[r]+" gems",GEM,28);save();Y(.5);tw(E,.4,OUT,AL,0);Y(.45);
+    }
+    if(won>4){ore+=4;scr+=5;pose(H,WIN,.15);cam.fl=calm?.2:.5;tw(cam,.6,OUT,CFL,0);final int[] k={GOLD,GEM,0xff8affa0,0xff5cc4ff};for(int i=0;i<4;i++){spark(150+i*60,120,k[i],16,260);Y(.12);}say("Champion!","150 gems, +4 star ore, +5 scrolls",GOLD,2.2,0);buzz(0,60,60,60,60,160);Y(2.3);}
+    cup=null;event=null;autoTrain();save();Y(.1);renew();
+  }
+
+  /* ---------- the loot map ---------- */
+  private Spot wild; private boolean toMap; private long since; private float look; // who guards what, back to the map after the fight, when the map opened, and when to look round again
+  boolean outside(){return pg==MAPP||pg==SPOT;}
+  /** The map itself is on, not a page about it. */
+  boolean mapping(){return pg==MAPP&&(town||senses()>1);}
+  @Override void show(int p,int a){final boolean was=outside();super.show(p,a);roam(was);}
+  @Override void shut(){final boolean was=outside();super.shut();roam(was);}
+  /** The map opened or closed. While it is open the fights rest, and the time counts for the grind. */
+  private void roam(boolean was){
+    if(was==outside())return;if(!was){since=System.currentTimeMillis();mapT=look=0;pace=0;if(wrist!=null)wrist.look(true);return;}
+    settle(0);since=0;path.clear();if(wrist!=null)wrist.look(false);if(wild!=null||log==null)return;if(log.m<TICK)log=null;else if(pg!=REPORT)show(REPORT,0);
+  }
+  private void settle(int walked){if(since==0)return;final long t=System.currentTimeMillis(),d=Math.max(0,t-since);since=t;if(d>0||walked>0)grind(d,walked,t);}
+  private void grab(Spot s){final ArrayList<Gain> l=pick(s,System.currentTimeMillis());if(s.k==POST)s.hit=mapT;reap(s,l);if(s.k==POST)buzz(0,40,50,40);else buzz(0,70);save();}
+  /** Where the watch says the player is. asleep = nobody is looking, so simple loot is picked up by itself. */
+  void at(double lat,double lng,float acc,boolean asleep){
+    final long t=System.currentTimeMillis();for(int k=fix(lat,lng,acc,t);k>0;k--){reap(null,prize());toast("Trail chest: 500 m walked",I_SHOE,ORES);buzz(0,60,60,120);save();}look=0;if(asleep){rx=tx;ry=ty;}
+    if(asleep&&hunts){scout(t);final ArrayList<Gain> l=forage(t);if(!l.isEmpty()){toast(words(l,2),iconOf(l.get(0).k),GOLD);buzz(0,70);save();}}
+  }
+  /** Someone sits on a chest, or comes through a rift. Whoever beats them gets what it holds. */
+  private void wildRun(){
+    final Spot s=wild;final boolean rift=s.k==RIFT;final int lv=Math.max(1,max-(rift?0:4));jump=false;fx.clear();st=hsh(s.h,1,1)%WORLDS.length*10+(rift?10:1);kind=rift?2:1;last=false;wave=0;waves=1;event=called(s);mx=health();hp=sh=mx;cam.x=cam.y=0;cam.z=1;cam.dim=0;for(int id:team){final Unit u=unit(id);u.fu=Math.min(100,u.fu+(rift?40:20));}
+    final Actor a=enemy(kind,0,st,lv);say(event,a.n+(rift?" came through":" guards it"),rift?0xffc89aff:GOLD,1.3,0);enter(a);Y(.12);E.au=.5;pose(E,POWER);shake(8);Y(.6);pose(E,IDLE);
+    if(duel())return;
+    if(hp<=0){pose(H,KO,.3);say("Beaten back","It is still there. Try again",0xffff6a4a,1.5,0);Y(1.6);fallen();}
+    else{
+      final float ex=E.x,ey=mid(E);n[KILLS]++;if(rift)n[BOSSES]++;pose(E,KO,.25);tw(E,.3,OUT,PY,4,PX,E.x+40);spark(ex,ey,E.l.a,26,340);ring(ex,ey,E.l.a,150,.5);rock(E.x,14);Y(.3);tw(E,.4,OUT,AL,0);pose(H,WIN,.15);
+      final ArrayList<Gain> q=pick(s,System.currentTimeMillis());drop(max,rift?2:1);say(rift?"Rift closed":"Chest opened",words(q,2),GOLD,2,0);buzz(0,60,60,60,160);Y(2.1);
+    }
+    wild=null;event=null;save();toMap=true;Y(.1);
+  }
+
+  /* ---------- gems that fly by ---------- */
+  float flyIn=45+R()*60; private float flyT=-1,flyY; private int flyD=1,flyN;
+  /** Now and then a gem with wings crosses the arena, and whoever taps it keeps it. */
+  private void flyTick(float dt){if(flyT>=0){if((flyT+=dt)>7.5)flyT=-1;}else if((flyIn-=dt)<=0){flyIn=110+R()*110;flyT=0;flyD=R()<.5?1:-1;flyY=118+R()*46;flyN=4+(int)(R()*7);}}
+  private float flyX(){final float q=flyT/7.5;return flyD>0?-30+540*q:510-540*q;}
+  private float flyH(){return flyY+(call()?56:0)+sin(flyT*2.6)*20;}
+  private void drawFly(){
+    if(flyT<0)return;final float x=flyX(),y=flyH(),w=sin(flyT*16)*.7;glow(X,x,y,44,GEM,.7);X.save();X.translate(x,y);X.scale(flyD,1);
+    for(int s=-1;s<2;s+=2){X.save();X.translate(-3,-3);X.rotate(-.5+s*.18-w);crv(X,s<0?0xffd8cfe4:WHITE,INK,0,0,-12,-22,-32,-20,-26,-12,-28,-6,-18,-4,-18,1,-8,3,0,0);X.restore();}
+    pol(X,GEM,INK,2.6,-10,-6,0,-16,10,-6,7,10,0,17,-7,10);pol(X,0xffffd0ee,0,0,-6,-5,0,-12,1,12,-4,7);X.restore();
+  }
+  private boolean catchFly(float x,float y){
+    if(flyT<0||Math.hypot(flyX()-x,flyH()-y)>48)return false;final float a=flyX(),b=flyH();gems+=flyN;num(a,b,"+"+flyN+" gems",GEM,30);spark(a,b,GEM,16,240);ring(a,b,WHITE,60,.35);flyT=-1;save();return true;
+  }
+
   @Override void layer(int k){
     final int i=raid.i,l=raid.l,add=titanLevel(i)==l?Math.max(0,Math.min(LAYERS,raid.n+k)-Math.max(raid.n,titanBest(i))):0,o=(int)Math.round((k+add*newLayer(l))*luck());raid.n+=k;orb[E.ty]+=o;coins+=ecoin(titanStage(l))*5*k*luck();n[BROKEN]+=k;if(add>0){tt[i]+=add;gems+=10*add;}
     chips(E,mix(E.l.g,WHITE,.15),8+k*3,16);ring(E.x-30,GY-150,E.l.a,190,.45);shake(17);E.fl=.12;num(292,GY-186,k>1?k+" layers broken!":"Layer broken!",GOLD,32);drop(E.x-60,GY-120,-120-R()*110,-240-R()*60,TCOL[E.ty],"+"+o);
@@ -113,8 +183,10 @@ class Game extends Menu {
 
   /* ---------- time ---------- */
   void update(float dt){
-    now+=dt;if(bye>0&&(bye-=dt)<=0){bye=0;save();if(wrist!=null)wrist.leave();return;}if((pass+=dt)>=2){travel(pass/60,System.currentTimeMillis(),null);pass=0;}
-    if(flash!=null&&(flash.t+=dt)>flash.d)flash=null;if(pq!=null){T+=dt;pullTick(dt);}else for(float d=dt*speed*(walking?1.5:1);d>0;d-=.034)step(Math.min(d,.034));if(pg!=0)menuTick(dt);
+    now+=dt;if(bye>0&&(bye-=dt)<=0){bye=0;save();if(wrist!=null)wrist.leave();return;}
+    if(outside()){if(town||senses()>1){stroll(dt);if((look-=dt)<=0&&placed){look=.7;if(scout(System.currentTimeMillis())>0&&mapT>1)buzz(0,60);}}menuTick(dt);return;}if(toMap){toMap=false;if(pg==0&&pq==null){show(MAPP,0);return;}}
+    if((pass+=dt)>=2){travel(pass/60,System.currentTimeMillis(),null);pass=0;}
+    if(flash!=null&&(flash.t+=dt)>flash.d)flash=null;if(pq!=null){T+=dt;pullTick(dt);}else for(float d=dt*speed*(walking?1.5:1);d>0;d-=.034)step(Math.min(d,.034));if(pg==0&&pq==null&&bye<=0&&flash==null)flyTick(dt);if(pg!=0)menuTick(dt);
   }
   private void step(float rt){
     T+=rt;float dt=rt;if(stopT>0){stopT-=rt;dt=rt*.08;}if(T>cam.hold){final float k=Math.min(1,rt*7);cam.y-=cam.y*k;cam.r-=cam.r*k;}
@@ -124,7 +196,7 @@ class Game extends Menu {
   }
   /** If a scene ever breaks, start the next fight instead of freezing. */
   String trouble="";
-  private void recover(){final Throwable e=script.error;if(e!=null){final StackTraceElement[] t=e.getStackTrace();trouble=e+(t.length>0?" at "+t[0]:"");e.printStackTrace();}rushing=false;raid=null;tboss=-1;cutTo();wait=.3;}
+  private void recover(){final Throwable e=script.error;if(e!=null){final StackTraceElement[] t=e.getStackTrace();trouble=e+(t.length>0?" at "+t[0]:"");e.printStackTrace();}clear();cutTo();wait=.3;}
 
   /** Closes a message and brings up the next one that is waiting, if any. */
   private void next(){if(asked.length()>0)show(ASK,0);else if(newsText.length()>0&&pg!=NEWS)show(NEWS,0);else{newsText="";if(log!=null&&log.m>=TICK&&pg!=REPORT)show(REPORT,0);else{shut();greet();}}}
@@ -136,26 +208,30 @@ class Game extends Menu {
 
   /** Works out the time the team was on its own, and opens the report once there is something in it. */
   void away(long ms,int walked,long at){
-    final int s=stage;if(ms>=60000||log!=null)grind(ms,walked,at);if(log==null)return;if(log.m<TICK){log=null;save();return;}save();if(stage!=s&&!rushing&&raid==null&&tboss<0)cutTo();if(pq==null)show(REPORT,0);
+    if(outside()){grind(ms,walked,at);since=at;save();return;}
+    final int s=stage;if(ms>=60000||log!=null)grind(ms,walked,at);if(log==null)return;if(log.m<TICK){log=null;save();return;}save();if(stage!=s&&!rushing&&raid==null&&tboss<0&&event==null)cutTo();if(pq==null)show(REPORT,0);
   }
   /** Steps taken while the game is open push the expeditions on, or the report if it is still on screen. */
-  void stepped(int k){if(pg==REPORT&&log!=null)grind(0,k,System.currentTimeMillis());else travel(k/100d,System.currentTimeMillis(),null);}
+  void stepped(int k){if(outside())settle(k);else if(pg==REPORT&&log!=null)grind(0,k,System.currentTimeMillis());else travel(k/100d,System.currentTimeMillis(),null);}
   /** Takes over a save that moved on without this game. Messages that were waiting still are. */
-  void retake(String c){if(!load(c))return;rushing=false;farm=cool=0;pq=null;shut();cutTo();if(asked.length()>0||newsText.length()>0)next();}
+  void retake(String c){if(!load(c))return;clear();farm=cool=0;pq=null;if(outside()){since=System.currentTimeMillis();cutTo();return;}shut();cutTo();if(asked.length()>0||newsText.length()>0)next();}
 
   /* ---------- drawing ---------- */
+  float dusk,hushed; private float dusked,hushing; private Pen.Grad low; // how dark the stage behind the fighters and the buttons round them should be, and how dark they are by now
   float shade; private float shaded; // how dark the picture should be, and how dark it is by now
   void draw(Pen to,float dt){
     paint(to,dt);shaded+=(shade-shaded)*Math.min(1,dt*(shade>shaded?2:12));if(shaded>.01){to.fill=A(0,(int)(shaded*255));to.fillRect(0,0,480,480);}
   }
   private void paint(Pen to,float dt){
     X=to;if(pq!=null){drawPull();return;}if(pg!=0){drawMenu(dt);if(bye>0)drawBye();return;}if(flash!=null){drawInk();return;}
-    drawArena(dt);drawHud(dt);if(cut!=null)drawCut();drawButtons(dt);if(banner!=null)drawBanner();else drawToasts(dt);if(bye>0)drawBye();
+    dusked+=(dusk-dusked)*Math.min(1,dt*(dusk>dusked?1.5:9));if(Math.abs(dusk-dusked)<.01)dusked=dusk;drawArena(dt);drawFly();drawHud(dt);if(cut!=null)drawCut();drawButtons(dt);
+    hushing+=(hushed-hushing)*Math.min(1,dt*(hushed>hushing?2:12));if(hushing>.01){if(low==null)low=Pen.grad(0,296,0x00000000,0,332,0xff000000);X.save();X.alpha=hushing;X.shader=low;X.fillRect(0,296,480,184);X.shader=null;X.line=0xff000000;X.width=30;X.ring(240,240,226);X.restore();}
+    if(banner!=null)drawBanner();else drawToasts(dt);if(bye>0)drawBye();
   }
   @Override void drawArena(float dt){
     final World w=WORLDS[world()];final Pen.Img[] b=bg(world());final float sx=(R()-.5)*cam.sh,sy=(R()-.5)*cam.sh;
     X.fill=w.sky0;X.fillRect(0,0,480,240);X.fill=w.ground;X.fillRect(0,240,480,240);X.save();X.translate(240,GY-40);X.scale(cam.z,cam.z);if(!calm&&cam.r!=0)X.rotate(cam.r);X.translate(-240-cam.x+sx,-(GY-40)-cam.y+sy);
-    X.image(b[0],-140+cam.x*.4,0,760,480);X.image(b[1],-140,0,760,480);if(cam.dim>0){X.fill=A(0x0c0410,(int)(cl(cam.dim,0,1)*255));X.fillRect(-200,-200,900,900);}if(cam.ice>0){X.fill=A(0x7492d6,(int)(cl(cam.ice*.5,0,1)*255));X.fillRect(-200,-200,900,900);}
+    if(dusked<1){X.image(b[0],-140+cam.x*.4,0,760,480);X.image(b[1],-140,0,760,480);}if(dusked>0){X.fill=A(0x0d0813,(int)(dusked*255));X.fillRect(-200,-200,900,900);X.fill=A(shade(w.ground,-.74),(int)(dusked*255));X.fillRect(-200,GY-9,900,400);X.fill=A(shade(w.ground,-.5),(int)(dusked*255));X.fillRect(-200,GY-9,900,3);}if(cam.dim>0){X.fill=A(0x0c0410,(int)(cl(cam.dim,0,1)*255));X.fillRect(-200,-200,900,900);}if(cam.ice>0){X.fill=A(0x7492d6,(int)(cl(cam.ice*.5,0,1)*255));X.fillRect(-200,-200,900,900);}
     for(int i=0;i<fx.size();i++)if(fx.get(i).u)drawFx(fx.get(i));for(int i=0;i<act.size();i++)drawA(act.get(i));for(int i=0;i<fx.size();i++)if(!fx.get(i).u)drawFx(fx.get(i));X.restore();
     if(cam.fl>0){X.fill=A(0xffffff,(int)(cl(cam.fl,0,1)*255));X.fillRect(0,0,480,480);}
   }
@@ -168,13 +244,13 @@ class Game extends Menu {
   /* ---------- fingers ---------- */
   /** A finger lands; true when it fed the fighter. */
   boolean down(float x,float y,long t){
-    dx=x;dy=y;down=true;if(bye>0){bye=0;press=0;down=false;return true;}if(pq!=null)return false;if(pg!=0){press(x,y,t);return false;}press=spot(x,y);return press==H_ARENA&&feed();
+    dx=x;dy=y;down=true;if(bye>0){bye=0;press=0;down=false;return true;}if(pq!=null)return false;if(pg!=0){press(x,y,t);return false;}if(catchFly(x,y))return true;press=spot(x,y);return press==H_ARENA&&feed();
   }
   void move(float x,float y,long t){dx=x;dy=y;if(pg!=0&&pq==null)slide(x,y,t);else if(press!=0&&press!=spot(x,y))press=0;}
   /** Lets go; true when something was pressed, so the watch can answer with a tick. */
   boolean up(float x,float y,long t){
     if(!down&&press==0&&pg==0&&pq==null)return false;down=false;if(pq!=null){pullTap(x,y);return true;}if(pg!=0&&press==0)return lift(x,y,t);
-    final int k=press;press=0;switch(k){case H_SPEED:speed=speed%3+1;save();return true;case H_REST:leave(false);return true;case H_MENU:show(HUB,0);return true;case H_CALL:final int s=rushing||raid!=null||tboss>=0?stage:max;farm=0;goTo(s);save();return true;case H_PEEK:peek();return true;default:return false;}
+    final int k=press;press=0;switch(k){case H_SPEED:speed=speed%3+1;save();return true;case H_REST:leave(false);return true;case H_MENU:show(HUB,0);return true;case H_CALL:final int s=rushing||raid!=null||tboss>=0||event!=null?stage:max;farm=0;goTo(s);save();return true;case H_PEEK:peek();return true;default:return false;}
   }
   /** Counts down to closing the game; a touch stops it. */
   void leave(boolean byItself){if(bye>0||pq!=null)return;idle=byItself;bye=byItself?10:3;save();}
@@ -183,14 +259,14 @@ class Game extends Menu {
   private boolean feed(){final Unit u=H==null?null:H.u;if(u==null||E==null||u.tap>=3)return false;u.tap++;u.ki=Math.min(12,u.ki+1);num(H.x,GY-96,"+1 ki",TCOL[FIGHTERS[u.id].type],28);ring(H.x,GY-48,H.l.a,50,.25);return true;}
   @Override boolean back(){
     if(bye>0){bye=0;return true;}if(pq!=null){pullEnd();return true;}
-    switch(pg){case 0:return false;case HERO:case DUO:case FUS:show(TEAM,0);break;case RUSH:case RAIDS:show(EVENTS,0);break;case EXP:show(GRIND,0);break;case GIFT:show(MIS,0);break;case REPORT:log=null;save();next();break;case RES:show(SUMMON,0);break;case WIPE:show(SET,0);break;case ASK:asked="";next();break;case HUB:case NEWS:case ALLOW:case RENEW:next();break;default:show(HUB,0);}return true;
+    switch(pg){case 0:return false;case HERO:case DUO:case FUS:show(TEAM,0);break;case RUSH:case RAIDS:show(EVENTS,0);break;case EXP:show(GRIND,0);break;case MORE:show(SUMMON,0);break;case SPOT:show(MAPP,0);break;case GIFT:show(MIS,0);break;case REPORT:log=null;save();next();break;case RES:show(SUMMON,0);break;case WIPE:show(SET,0);break;case ASK:asked="";next();break;case HUB:case NEWS:case ALLOW:case RENEW:next();break;default:show(HUB,0);}return true;
   }
   /** Something is on that shouldn't be cut off by the screen going dark. */
   boolean busy(){return pq!=null;}
   /** Something is on that deserves every frame: a super, a change of shape, a summon, the last seconds before closing. */
   boolean lively(){return pq!=null||bye>0||pg==0&&(cut!=null||cam.dim>.1||cam.ice>0||flash!=null);}
   /** A menu page is open that only changes when it is touched. */
-  boolean still(){return pg!=0&&pq==null&&pg!=HUB&&pg!=HERO&&pg!=SUMMON&&pg!=GIFT&&!moving();}
+  boolean still(){return pg!=0&&pq==null&&!mapping()&&pg!=SPOT&&pg!=HUB&&pg!=HERO&&pg!=SUMMON&&pg!=GIFT&&!moving();}
 
   /* ---------- what buttons do ---------- */
   @Override void pullsOver(Got[] r){got=r;if(r.length>1)show(RES,0);else show(SUMMON,0);}
@@ -202,37 +278,49 @@ class Game extends Menu {
       case DO_AWAKEN:if(!canAwaken(id))return;med-=MED[o.aw];o.aw++;n[AWAKE]++;if(o.aw==1||o.aw==3)unit(id).fu=100;rise(id,o.aw,0);return;
       case DO_ZENITH:if(!canZenith(id))return;bm[WB[FIGHTERS[id].type]]-=ZC[o.z];o.z++;n[ZENITHS]++;unit(id).fu=100;rise(id,o.aw,o.z);return;
       case DO_GROW:if(!canGrow(id))return;orb[FIGHTERS[id].type]-=PC[o.p];o.p++;n[POTENTIAL]++;glee(POWER);break;
-      case DO_RAID:rushing=false;farm=0;tboss=-1;raid=new Raid();raid.i=a;cutTo();save();shut();return;
+      case DO_RAID:clear();farm=0;raid=new Raid();raid.i=a;cutTo();save();shut();return;
       case DO_PICK:show(EXP,a);return;
       case DO_SEND:{final int[] s=squad(a);if(s.length==0||trips[id]!=null)return;final Trip t=new Trip();t.d=a;t.m=TRIPM[a];t.left=t.m;t.ids=s;trips[id]=t;save();show(GRIND,0);return;}
       case DO_RECALL:trips[a]=null;break;case DO_LOOP:loop=!loop;break;
       case DO_COLLECT:log=null;save();next();return;
-      case DO_TELL:tell=a;if(wrist!=null)wrist.prefs();return;case DO_FIT:if(wrist!=null)wrist.fit();return;case DO_ALLOW:if(wrist!=null)wrist.allow();if(pg==ALLOW)next();return;
-      case DO_FUSE:if(!canFuse(a))return;merge(a);raid=null;rushing=false;fused=a;save();shut();cutTo();return;
-      case DO_CLIMB:rushing=false;raid=null;farm=0;tboss=a;tlev=tr[a]+1;climb=true;cutTo();save();shut();return;
-      case DO_REPEAT:if(tr[a]<1)return;rushing=false;raid=null;farm=0;tboss=a;tlev=tr[a];climb=false;cutTo();save();shut();return;
+      case DO_TELL:tell=a;if(wrist!=null)wrist.prefs();return;case DO_FIT:if(wrist!=null)wrist.fit();return;case DO_ALLOW:if(wrist!=null)wrist.allow(0);if(pg==ALLOW)next();return;case DO_PLACE:if(wrist!=null)wrist.allow(2);return;
+      case DO_FUSE:if(!canFuse(a))return;merge(a);clear();fused=a;save();shut();cutTo();return;
+      case DO_CLIMB:clear();farm=0;tboss=a;tlev=tr[a]+1;climb=true;cutTo();save();shut();return;
+      case DO_REPEAT:if(tr[a]<1)return;clear();farm=0;tboss=a;tlev=tr[a];climb=false;cutTo();save();shut();return;
       case DO_LEAD:for(int i=1;i<3;i++)if(team[i]==id){team[i]=team[0];team[0]=id;}jump=true;poke(POWER);break;
       case DO_PUT:if(busy(id)>=0)return;team[a]=id;jump=true;poke(POWER);break;
       case DO_FORM:live(id,a);la.fl=.14;glee(POWER);break;
       case DO_SKILL:{final int l=o.sl[a];if(scr<l*2||l>=5)return;scr-=l*2;o.sl[a]++;glee(UP);break;}
       case DO_PULL:{final int c=a==1?50:450;if(gems<c)return;gems-=c;final Got[] g=new Got[a];for(int i=0;i<a;i++)g[i]=pull();save();shut();pullStart(g);return;}
-      case DO_FORGE:{final Gear g=gear[a];final double c=gcost(g);if(coins<c||g.up>=10)return;coins-=c;g.up++;break;}
+      case DO_FORGE:if(!forge(a))return;break;case DO_FORGES:while(forge(a));break;
+      case DO_ASCEND:{if(!canAscend(a))return;final Gear g=gear[a];ore-=OC[g.k];g.k++;g.up=0;n[ASCENDS]++;toast(GEARN[a][g.r]+": rank "+g.k,I_GEAR+a,ORES);buzz(0,60,60,120);break;}
+      case DO_TASK:daily();if(!taskReady(a))return;dqDone|=1<<a;gems+=DAYG;if(dqDone==(1<<dqI.length)-1){gems+=DAYB;toast("All done: +"+DAYB+" gems",I_GEM,GEM);}break;
+      case DO_STEP:if(!stepReady(a))return;if(goalDay!=today()){goalDay=today();goalDone=0;}goalDone|=1<<a;gems+=STEPR[a];break;
+      case DO_ALBUM:{final int g=albGems();if(g==0)return;for(int i=0;i<N;i++)alb[i]|=own[i]!=null;gems+=g;toast("Album: +"+g+" gems",I_GEM,GEM);break;}
+      case DO_CUP:{if(cupLeft()<1)return;if(cupDay!=today()){cupDay=today();cupUsed=0;}cupUsed++;clear();farm=0;final int[] l=new int[5];for(int j=0;j<5;){final int i=rnd.nextInt(N);boolean in=inTeam(i);for(int q=0;q<j;q++)in|=l[q]==i;if(!in)l[j++]=i;}cup=l;cutTo();save();shut();return;}
+      case DO_SPOT:{Spot s=null;for(Spot q:spots)if(key(q.id)==a)s=q;if(s==null)return;if(near(s)&&!guarded(s)&&s.wait==0&&!fast()){grab(s);return;}chosen=s.id;show(SPOT,0);return;}
+      case DO_GRAB:{final Spot s=spot(chosen);show(MAPP,0);if(s!=null&&near(s)&&!guarded(s)&&s.wait==0&&!fast())grab(s);return;}
+      case DO_NEAREST:{final Spot s=nearest();if(s==null){toast("Nothing around right now",I_PIN,GOLD);return;}chosen=s.id;show(SPOT,0);return;}
+      case DO_ZOOM:zoom=(zoom+1)%ZOOM.length;if(wrist!=null)wrist.prefs();return;case DO_TURN:turns=!turns;if(wrist!=null)wrist.prefs();return;case DO_HUNT:hunts=!hunts;if(wrist!=null)wrist.prefs();return;
+      case DO_TOWN:visit(!town);mapT=look=0;if(wrist!=null)wrist.look(true);if(town)toast("Tap a street to run there",I_SHOE,GOLD);return;
+      case DO_RUN:{final Spot s=spot(chosen);show(MAPP,0);if(s!=null&&town)runTo(s.x,s.y);return;}case DO_ROUTE:{final Spot s=spot(chosen);if(s!=null&&wrist!=null)wrist.route(lat(s.y),lng(s.x));return;}
+      case DO_BATTLE:{final Spot s=spot(chosen);if(s==null||!near(s)||!guarded(s))return;clear();farm=0;wild=s;cutTo();save();shut();return;}
       case DO_CLAIM:if(!done(a))return;gems+=MISR[a];mt[a]++;break;
       case DO_STAGE:farm=0;goTo(a);shut();break;case DO_FARM:farm=a;goTo(a);shut();break;
-      case DO_RUSH:rushing=true;raid=null;farm=0;tboss=-1;cutTo();shut();return;
+      case DO_RUSH:clear();rushing=true;farm=0;cutTo();shut();return;
       case DO_PAIR:{final int p=(Integer)PAIRS[a][0],q=(Integer)PAIRS[a][1];int r=team[0];for(int t:team)if(t!=p&&t!=q){r=t;break;}team=new int[]{p,q,r};jump=true;break;}
-      case DO_GIFT:if(day==today())return;day=today();gems+=100;scr+=3;break;
+      case DO_GIFT:if(day==today())return;streak=giftDay();day=today();gems+=GIFTS[streak-1];scr+=3;if(streak==7)ore+=8;break;
       case DO_AUTO:auto=!auto;autoTrain();break;case DO_SPEED:speed=a+1;break;
       case DO_BUZZ:buzzOn=!buzzOn;if(wrist!=null)wrist.prefs();buzz(0,60);return;case DO_POWER:power=a;if(wrist!=null)wrist.prefs();return;case DO_CLOSES:closes=a;if(wrist!=null)wrist.prefs();return;
       case DO_CHECK:if(wrist!=null)wrist.check();return;
-      case DO_WIPE:fresh();rushing=false;cutTo();save();shut();return;
-      case DO_LOAD:if(a==1&&load(asked)){rushing=false;log=null;farm=cool=0;cutTo();save();toast("Browser save loaded",I_CHECK,GOLD);}asked="";next();return;
+      case DO_WIPE:fresh();clear();taken.clear();rested.clear();cutTo();save();shut();return;
+      case DO_LOAD:if(a==1&&load(asked)){clear();log=null;farm=cool=0;cutTo();save();toast("Browser save loaded",I_CHECK,GOLD);}asked="";next();return;
       case DO_POKE:poke(new int[]{P1,KICK,UP,POWER,WIN,CUT}[rnd.nextInt(6)]);return;
       default:return;
     }
     refresh();save();
   }
-  private void rise(int id,int r,int z){rushing=false;raid=null;awake=id;awakeRank=r;awakeStep=z;save();shut();cutTo();}
+  private void rise(int id,int r,int z){final int t=tboss;clear();tboss=t;awake=id;awakeRank=r;awakeStep=z;save();shut();cutTo();}
   /** A save handed over by the installer. A brand new game takes it at once, otherwise the player chooses. */
   void offer(String c){
     final String old=code();if(!load(c)){toast("That save code didn't work",I_X,0xffff8a7a);return;}int k=0;for(Own o:own)if(o!=null)k++;final int s=max;final boolean blank=old.equals(c);load(old);
@@ -240,7 +328,8 @@ class Game extends Menu {
   }
   @Override int reach(int what){return wrist==null?2:wrist.reach(what);}
   @Override void browse(){if(wrist!=null)wrist.browse();}
-  @Override String about(){return "Version "+(wrist==null?1:wrist.number())+(fps>0?", "+fps+" fps":"")+"\nNo sound, ever."+(trouble.length()>0?"\nLast problem: "+brief(trouble):"");}
+  @Override String juice(){return wrist==null?"":wrist.juice();}
+  @Override String about(){return "Version "+(wrist==null?1:wrist.number())+(fps>0?", "+fps+" fps":"")+"\nNo sound, ever.\nStreet map: OpenFreeMap \u00a9 OpenMapTiles, data from OpenStreetMap."+(trouble.length()>0?"\nLast problem: "+brief(trouble):"");}
   private static String brief(String s){s=s.replaceAll("com\\.ringbreakers\\.\\w+\\.","").replace("java.lang.","").replaceAll("\\((\\w+\\.java:)?","(");return s.length()>110?s.substring(0,110):s;}
   @Override String checking(){return wrist==null?"New versions install by themselves.":wrist.status();}
 }

@@ -1,0 +1,137 @@
+package com.ringbreakers.game;
+
+import java.util.*;
+import static com.ringbreakers.game.Data.*;
+
+/** Draws the loot map. The streets go onto a sheet a little larger than the screen, drawn beside the game, which then only has to be moved and turned. Kept in step with the browser game. */
+abstract class Chart extends Crystal {
+  static final int MID_Y=268,HALF=330; static final float[] ZOOM={.62,1.05,1.75};
+  // land, houses, green, trees, water, waves, sand, squares by night and by day
+  private static final int[][] SKIES={{0xff231b36,0xff3e3260,0xff1f5040,0xff3a8a60,0xff1d447c,0xff3a70b4,0xff5a4c38,0xff43375a},{0xff4c5a58,0xff6b6480,0xff4a9a5e,0xff7cc870,0xff3f8ad0,0xff8cc8f4,0xffc0a468,0xff8a7f98}};
+  private static final float[] RW={15,12,9,5,3.4,4,14,3.5};
+  private static final class Sheet { Pen.Img g; double x,y,m; int z,v,h; }
+  static boolean inline; // the desktop tests draw the sheet on the spot
+  private final Pen[] pads=new Pen[2]; private volatile Sheet sheetNow; private volatile boolean sketching; private int pad;
+  int zoom=1; boolean turns=true,hunts=true; float heading,turned; private float aim; // whether the map turns with the player, whether the search goes on with the screen off, where the player faces, and how far the sheet is turned
+  float mapT; private float stepT,run; private int faces=1;
+  /** Things picked up, and what they were worth, rising off the map. */
+  static final class Pop { Spot s; String t; int c; float a,dy; } final ArrayList<Pop> pops=new ArrayList<Pop>();
+  /** Which of the hits this part of the picture is; true while a finger is on it. */
+  abstract boolean target(float x,float y,float w,float h,int k,int a);
+  /** A tap on the ground sends the player there, in the practice town. */
+  boolean ground(float x,float y){if(!town||Math.hypot(x-240,y-MID_Y)<14)return false;final float k=(float)cellM*ZOOM[zoom];runTo(rx+(x-240)/k,ry+(y-MID_Y)/k);return true;}
+  String quest=""; // how the street map is coming along
+  /** 0 the app is too old, 1 the player hasn't allowed it yet, 2 fine; 3 the watch's own location switch is off. */
+  abstract int senses();
+  static int key(long id){return (int)(id^id>>>32)&0x7fffffff;}
+
+  private static int daylight(){final Calendar c=Calendar.getInstance();final float h=c.get(Calendar.HOUR_OF_DAY)+c.get(Calendar.MINUTE)/60f;return Math.round(cl(Math.min((h-5.5)/2.5,(20-h)/2.5),0,1)*4);}
+  private void sketch(final int light){
+    if(sketching)return;sketching=true;final Sheet s=new Sheet();s.x=rx;s.y=ry;s.m=cellM;s.z=zoom;s.v=sheet;s.h=light;final Atlas[] l=tiles.values().toArray(new Atlas[0]);final int k=pad^=1;
+    final Runnable r=new Runnable(){public void run(){try{if(pads[k]==null)pads[k]=Pen.off(HALF*2,HALF*2);streets(pads[k],s,l);s.g=pads[k].img();sheetNow=s;}catch(Throwable e){if(inline)throw new RuntimeException(e);}finally{sketching=false;}}};
+    if(inline)r.run();else{final Thread t=new Thread(r,"map");t.setPriority(Thread.MIN_PRIORITY);t.start();}
+  }
+  private static void trace(Pen c,short[] p,float[] o,float u,boolean shut){c.moveTo(o[0]+p[0]*u,o[1]+p[1]*u);for(int i=2;i<p.length;i+=2)c.lineTo(o[0]+p[i]*u,o[1]+p[i+1]*u);if(shut)c.close();}
+  private static void areas(Pen c,Atlas[] l,float[][] o,float u,int kind,int fill,int line,float w){
+    c.begin();boolean any=false;for(int i=0;i<l.length;i++)if(o[i]!=null)for(Atlas.Area a:l[i].areas)if(a.kind==kind&&a.x1>o[i][2]&&a.y1>o[i][3]&&a.x0<o[i][4]&&a.y0<o[i][5]){any=true;for(short[] r:a.r)trace(c,r,o[i],u,true);}
+    if(!any)return;c.fill=fill;c.fill();if(line!=0){c.line=line;c.width=w;c.stroke();}
+  }
+  private static void lines(Pen c,Atlas[] l,float[][] o,float u,int kind,int col,float w,float on,float off){
+    c.begin();boolean any=false;for(int i=0;i<l.length;i++)if(o[i]!=null)for(Atlas.Line a:l[i].lines)if(a.kind==kind&&a.x1>o[i][2]&&a.y1>o[i][3]&&a.x0<o[i][4]&&a.y0<o[i][5]){any=true;trace(c,a.p,o[i],u,false);}
+    if(!any)return;c.dash(on,off);c.line=col;c.width=w;c.stroke();c.dash(0,0);
+  }
+  private static void streets(Pen c,Sheet s,Atlas[] l){
+    final float h=s.h/4f,z=ZOOM[s.z],u=(float)(s.m*z/256),q=(float)Math.pow(z,.75d);final int[] k=new int[8];for(int i=0;i<8;i++)k[i]=mix(SKIES[0][i],SKIES[1][i],h);final float[][] o=new float[l.length][];
+    for(int i=0;i<l.length;i++){final float x=(float)(HALF+(l[i].x*16-s.x)*s.m*z),y=(float)(HALF+(l[i].y*16-s.y)*s.m*z);if(x<HALF*2&&y<HALF*2&&x+4096*u>0&&y+4096*u>0)o[i]=new float[]{x,y,-x/u-60,-y/u-60,(HALF*2-x)/u+60,(HALF*2-y)/u+60};}
+    c.alpha=1;c.shader=null;c.roundCap=c.roundJoin=true;c.fill=k[0];c.fillRect(0,0,HALF*2,HALF*2);
+    areas(c,l,o,u,Atlas.GREEN,k[2],0,0);areas(c,l,o,u,Atlas.SAND,k[6],0,0);areas(c,l,o,u,Atlas.WATER,k[4],k[5],2.5*q);lines(c,l,o,u,Atlas.RIVER,k[4],RW[6]*q,0,0);lines(c,l,o,u,Atlas.STREAM,k[4],RW[7]*q,0,0);areas(c,l,o,u,Atlas.SQUARE,k[7],0,0);
+    c.save();c.translate(0,3.5*q);areas(c,l,o,u,Atlas.HOUSE,INK,0,0);c.restore();areas(c,l,o,u,Atlas.HOUSE,k[1],INK,1.4*q);
+    lines(c,l,o,u,Atlas.PATH,INK,(RW[4]+3)*q,0,0);lines(c,l,o,u,Atlas.PATH,mix(0xffc89a6a,0xfff0cfa0,h),RW[4]*q,7*q,5*q);lines(c,l,o,u,Atlas.RAIL,INK,7*q,0,0);lines(c,l,o,u,Atlas.RAIL,0xffb9b0c4,3*q,5*q,7*q);
+    for(int n=3;n>=0;n--)lines(c,l,o,u,n,INK,RW[n]*q+4.5*Math.min(1,q),0,0);for(int n=3;n>=0;n--)lines(c,l,o,u,n,n==3?mix(0xff8f7f94,0xffd8cdb8,h):n==2?mix(0xffcfbfae,0xfffff3dc,h):n==1?mix(0xfff0d9a8,0xffffe9b0,h):0xffffc552,RW[n]*q,0,0);
+    for(int i=0;i<l.length;i++)if(o[i]!=null){final int[] t=l[i].trees;for(int j=0;j<t.length;j+=3){if(t[j]<o[i][2]||t[j]>o[i][4]||t[j+1]<o[i][3]||t[j+1]>o[i][5])continue;final float x=o[i][0]+t[j]*u,y=o[i][1]+t[j+1]*u,r=(5.5+t[j+2])*q;ball(c,x,y+1.5*q,r+2*q,INK,0);ball(c,x,y,r,k[3],0);ball(c,x-r*.25,y-r*.3,r*.5,mix(k[3],WHITE,.22),0);}}
+  }
+
+  /* ---------- cut-outs that stand on the map, drawn at the ground point and about 44 high ---------- */
+  private static void burst(Pen c,int fill,int line,float w,float x,float y,float r,int n,float in){c.begin();for(int i=0;i<n*2;i++){final float a=-PI/2+i*PI/n,q=i%2==1?r*in:r;c.lineTo(x+cos(a)*q,y+sin(a)*q);}c.close();c.fill=fill;c.fill();if(line!=0){c.line=line;c.width=w;c.stroke();}}
+  void sprite(Spot s,float x,float y,float z,float a){
+    X.save();X.alpha*=.35*a;X.fill=0xff000000;X.oval(x,y+2*z,20*z,6*z,false);X.restore();X.save();X.alpha*=a;X.translate(x,y);X.scale(z,z);X.roundJoin=true;final int c=colour(s);final float t=mapT+s.h%7;
+    switch(s.k){
+      case BAG:crv(X,0xffc8843e,INK,0,-29,-17,-26,-19,-10,-19,1,0,1,19,1,19,-10,17,-26,0,-29);crv(X,0xffe8ac62,0,-4,-27,-14,-22,-14,-10,-10,-14,-2,-26);crv(X,0xffa8642c,INK,-10,-30,-12,-42,0,-34,12,-42,10,-30,0,-25,-10,-30);X.roundCap=true;X.line=GOLD;X.width=4;X.seg(-9,-29,9,-29);ball(X,0,-11,7.5,GOLD,INK);ball(X,0,-11,3.4,0xffc88a1c,0);break;
+      case SPRING:crv(X,0xff8a8298,INK,-20,0,-22,-9,0,-10,22,-9,20,0,0,5,-20,0);crv(X,c,0,-14,-4,-14,-8,0,-8,14,-8,14,-4,0,-1,-14,-4);for(int i=0;i<3;i++){final float q=t*2.2+i*2.1,by=-20-i*7+sin(t*3+i)*2,bx=cos(q)*8;ball(X,bx,by,7.5-i,c,INK);ball(X,bx-2,by-2.4,2.2,WHITE,0);}break;
+      case CLUSTER:{final float[][] g={{-11,0,.8,-.35},{12,1,.72,.4},{0,2,1.15,0}};final int[] k={0xffff6ac0,0xffff9ade,0xffff8ad0};for(int i=0;i<3;i++){X.save();X.translate(g[i][0],g[i][1]);X.rotate(g[i][3]);X.scale(g[i][2],g[i][2]);pol(X,k[i],INK,2.4,-9,0,-10,-20,0,-34,10,-20,9,0);pol(X,0xffffd0ee,0,0,-6,-2,-7,-19,0,-31,-1,-2);X.restore();}break;}
+      case STAR:crv(X,0xff4a4058,INK,-21,0,-25,-16,-11,-21,0,-29,13,-20,26,-14,20,1,0,6,-21,0);crv(X,0xff6a5e7a,0,-15,-6,-16,-14,-8,-17,0,-22,6,-17,-6,-10,-15,-6);final float b=1+.12*sin(t*5);burst(X,c,INK,2.2,1,-13,12*b,5,.45);burst(X,WHITE,0,0,1,-13,6*b,5,.45);break;
+      case CASE:X.save();X.rotate(-.18);pol(X,0xfff6e5bd,INK,2.4,-17,-20,17,-20,17,-5,-17,-5);for(int i=-17;i<18;i+=34){crv(X,0xffd9b87a,INK,i-5,-23,i,-27,i+5,-23,i+7,-12,i+5,-2,i,2,i-5,-2,i-7,-12,i-5,-23);ball(X,i,-26,3,RED,INK);ball(X,i,1,3,RED,INK);}X.fill=0xff8a5a3a;for(int i=0;i<3;i++)X.fillRect(-9,-16.5+i*4,18,1.8);X.restore();break;
+      case CHEST:{final float h=Math.abs(sin(t*2.4))*2;pol(X,0xffa8562c,INK,2.4,-21,-16,21,-16,19,2,-19,2);crv(X,0xffd0763a,INK,-22,-15-h,-23,-33-h,0,-34-h,23,-33-h,22,-15-h,0,-13-h,-22,-15-h);for(int i=-14;i<11;i+=24)pol(X,GOLD,INK,1.6,i,-27-h,i+4.5,-27-h,i+4.5,1-h,i,1-h);ball(X,0,-14,6,GOLD,INK);X.fill=INK;X.fillRect(-1.2,-15,2.4,5);break;}
+      case RIFT:{final float[][] g={{27,0},{24,1.2},{17,-1.8},{10,2.4}};final int[] k={INK,0xff7a3ad8,0xffc89aff,0xff1a0f2a};for(int i=0;i<4;i++){X.save();X.translate(0,-22);X.rotate(t*g[i][1]);burst(X,k[i],0,0,0,0,g[i][0]*(1+.05*sin(t*6+g[i][0])),9,.8);X.restore();}ball(X,-4.5,-23,2.4,0xffff5a4a,0);ball(X,4.5,-23,2.4,0xffff5a4a,0);for(int i=0;i<3;i++){final float q=t*1.7+i*2.1;ball(X,cos(q)*27,-22+sin(q)*18,3,0xffc89aff,INK);}break;}
+      default:{
+        final boolean w=s.wait>0;final float q=mapT-s.hit;if(s.hit>=0&&q<1)X.rotate(sin(q*34)*.32*(1-q));final int wood=w?0xff6a5c58:0xffc08a50,pads_=w?0xff6d6578:c;crv(X,w?0xff57504c:0xff8a5a34,INK,-13,2,-13,-4,0,-4,13,-4,13,2,0,6,-13,2);X.fill=INK;X.fillRect(-7,-43,14,46);X.fill=wood;X.fillRect(-4.8,-41,9.6,42);X.roundCap=true;
+        for(int i=0;i<2;i++){X.line=i==0?INK:wood;X.width=i==0?8.5:4.6;X.seg(-16,-29,16,-23);X.seg(-15,-12,15,-16);}crv(X,pads_,INK,-10,-22,-11,-37,0,-37,11,-37,10,-22,0,-19,-10,-22);X.fill=0x8cffffff;X.fillRect(-8,-31,16,3);crv(X,w?0xff8a8078:0xfff0d8b0,INK,-9,-44,-9,-55,0,-55,9,-55,9,-44,0,-39,-9,-44);}
+    }
+    X.restore();
+  }
+  /** One moment of walking: ph = where in the step, k = how far the limbs swing. */
+  private static float[] pace(float ph,float k){
+    final float s=sin(ph),c=cos(ph),a=.12+.85*k*s,b=.12-.85*k*s;return new float[]{.1+.3*k,-.9*k*s+.1,-.9*k*s+1.5,.9*k*s+.1,.9*k*s+1.5,a,a-(.2+1.25*k*Math.max(0,c)),b,b-(.2+1.25*k*Math.max(0,-c))};
+  }
+  private void walker(){
+    final int id=team[0];final float w=.5+.5*sin(mapT*4);final float[] q=pace(stepT,town?1:.72),p=new float[9];for(int i=0;i<9;i++){final float r=P[IDLE][i]+(P[IDLE2][i]-P[IDLE][i])*w;p[i]=r+(q[i]-r)*run;}
+    X.save();X.alpha*=.35;X.fill=0xff000000;X.oval(240,MID_Y+2,17,5,false);X.restore();X.save();X.translate(240,MID_Y-Math.abs(sin(stepT))*3*run);X.scale(.6*faces,.6);body(X,look(id,0),p,mapT,0,.35*run,0);X.restore();
+  }
+  // where a place falls on the screen
+  float mapX,mapY;
+  void place(double x,double y){final float k=(float)cellM*ZOOM[zoom],a=(float)(x-rx)*k,b=(float)(y-ry)*k,c=cos(turned),s=sin(turned);mapX=240+a*c+b*s;mapY=MID_Y-a*s+b*c;}
+
+  /** Moves the figure on, turns the map, and lets what was picked up rise. */
+  void stroll(float dt){
+    mapT+=dt;final double x=rx,y=ry;
+    if(town){if(!path.isEmpty()){final double[] p=path.get(0);final double d=Math.hypot(p[0]-rx,p[1]-ry)*cellM,n=17*dt;if(d<=n){rx=p[0];ry=p[1];path.remove(0);}else{rx+=(p[0]-rx)*n/d;ry+=(p[1]-ry)*n/d;}}tx=rx;ty=ry;}else{final float q=Math.min(1,dt*2.2);rx+=(tx-rx)*q;ry+=(ty-ry)*q;}
+    final double v=dt>0?Math.hypot(rx-x,ry-y)*cellM/dt:0;run+=((v>.35?1:0)-run)*Math.min(1,dt*7);stepT+=dt*(town?11:cl(4+(float)v*2,5,11))*run;
+    // the map only follows a real turn, not every tremble of the arm
+    if(!turns||town)aim=0;else if(Math.abs(round(heading-aim))>.2)aim=heading;turned+=round(aim-turned)*Math.min(1,dt*5);
+    if(v>.35){final double a=(rx-x)*cos(turned)+(ry-y)*sin(turned);if(Math.abs(a)*cellM>.003d)faces=a>0?1:-1;}
+    for(int i=pops.size()-1;i>=0;i--)if((pops.get(i).a+=dt)>(pops.get(i).t==null?.35:1.3))pops.remove(i);
+  }
+  /** An angle as the short way round. */
+  private static float round(float a){a%=2*PI;return a>PI?a-2*PI:a<-PI?a+2*PI:a;}
+  /** Something picked up at s flies off the map, with what it was worth. */
+  void reap(Spot s,ArrayList<Gain> l){
+    if(s!=null&&s.k!=POST){final Pop p=new Pop();p.s=s;pops.add(p);}int i=0;for(Gain g:l){final Pop p=new Pop();if(s==null){p.s=new Spot();p.s.x=rx;p.s.y=ry;}else p.s=s;p.t=words(g);p.c=g.k==ORBS?TCOL[g.t]:g.k==ORE?0xff7ff0d0:g.k==GEMS?0xffff8ad0:g.k==MEDALS?0xffffa653:g.k==SCROLLS?0xfff6e5bd:GOLD;p.dy=i++*26;pops.add(p);}
+  }
+  void map(float dt){
+    final int light=daylight(),st=senses();Sheet s=sheetNow;final float z=ZOOM[zoom];final boolean known=rx>0;if(known&&(s==null||s.z!=zoom||s.v!=sheet||s.h!=light||Math.hypot(rx-s.x,ry-s.y)*cellM*z>50)){sketch(light);s=sheetNow;}
+    X.fill=SKIES[0][0];X.fillRect(0,0,480,480);final long now=System.currentTimeMillis();
+    if(known&&s!=null){final float r=ZOOM[s.z],f=z/r,h=HALF*f;X.save();X.translate(240,MID_Y);X.rotate(-turned);X.image(s.g,(float)(-h-(rx-s.x)*s.m*z),(float)(-h-(ry-s.y)*s.m*z),h*2,h*2);X.restore();}
+    if(placed){
+      // how far an arm reaches, and a pulse going out
+      final float r0=REACH*z,p=mapT/2.6%1;X.line=0x881a0f18;X.width=5;X.ring(240,MID_Y,r0);X.fill=0x29ffe88a;X.circle(240,MID_Y,r0);X.line=0xffffe88a;X.width=2.6;X.dash(9,7);X.ring(240,MID_Y,r0);X.dash(0,0);if(!calm){X.save();X.alpha=.7*(1-p);X.width=5*(1-p)+1;X.ring(240,MID_Y,r0+(300-r0)*p);X.restore();}
+      final int n=spots.size();final float[] sx=new float[n],sy=new float[n];final boolean[] on=new boolean[n];final Integer[] o=new Integer[n];int m=0;for(int i=0;i<n;i++){final Spot q=spots.get(i);place(q.x,q.y);sx[i]=mapX;sy[i]=mapY;on[i]=Math.hypot(mapX-240,mapY-250)<225;if(on[i])o[m++]=i;}
+      Arrays.sort(o,0,m,new Comparator<Integer>(){public int compare(Integer a,Integer b){return Float.compare(sy[a],sy[b]);}});boolean me=false;
+      for(int i=0;i<=m;i++){
+        if(!me&&(i==m||sy[o[i]]>MID_Y)){walker();me=true;}if(i==m)break;final Spot q=spots.get(o[i]);final float x=sx[o[i]],y=sy[o[i]];final boolean at=near(q)&&q.wait==0;final float b=at&&!calm?Math.abs(sin(mapT*4+q.h%5))*5:0,k=(q.k==RIFT?1.25:q.k==POST?1:.92)*(at?1.12:.86)*(zoom>0?1:.82);
+        final boolean in=target(x-30,y-58,60,72,Menu.DO_SPOT,key(q.id));if(at)glow(X,x,y-18,40,colour(q),.75);sprite(q,x,y-b,in?k*.92:k,q.wait>0?.75:1);if(q.wait>0&&Math.hypot(x-240,y-240)<190)lab(span((q.wait-now)/60000d),x,y+17,18,SOFTLY);
+      }
+      for(Pop q:pops){place(q.s.x,q.s.y);if(q.t==null){final float e=q.a/.35;sprite(q.s,mapX,mapY-e*26,1.1+e*.7,1-e);}else{final float e=q.a/1.3;X.save();X.alpha=e>.7?(1-e)/.3:1;txt(q.t,cl(mapX,130,350),mapY-44-q.dy-46*(1-(1-e)*(1-e)),26,q.c,false);X.restore();}}
+      // the rim: arrows to what lies further off
+      if(rimShade==null)rimShade=Pen.radial(240,240,242,new int[]{0x001a0f18,0x001a0f18,0xd01a0f18},new float[]{0,.7,1});X.shader=rimShade;X.fillRect(0,0,480,480);X.shader=null;int c=0;final boolean[] done=new boolean[n];
+      while(c<5){int b=-1;for(int i=0;i<n;i++)if(!on[i]&&!done[i]&&spots.get(i).wait==0&&(b<0||far(spots.get(i))<far(spots.get(b))))b=i;if(b<0)break;done[b]=true;final float a=(float)Math.atan2(sy[b]-MID_Y,sx[b]-240);final float x=240+cos(a)*196,y=244+sin(a)*186;c++;if(a>.9&&a<2.24||y<82)continue;final Spot q=spots.get(b);target(x-28,y-28,56,56,Menu.DO_SPOT,key(q.id));X.save();X.translate(x,y);X.rotate(a);pol(X,CRM,INK,3,13,-9,27,0,13,9);X.restore();disc(x,y,15,mix(colour(q),INK,.38),SPI[q.k],1.2);}
+    }
+    if(town)lab("Practice town",240,36,24,CRM);
+    else{
+      final float a0=-PI*.82,a1=-PI*.18,f=(float)(trail/TRAIL);X.roundCap=true;X.line=INK;X.width=17;X.sweep(240,240,224,a0,a1);X.line=0xff574566;X.width=9;X.sweep(240,240,224,a0,a1);if(f>.01){X.line=0xff7ff0d0;X.sweep(240,240,224,a0,a0+(a1-a0)*f);}
+      lab(fast()?"Too fast to loot":"Trail chest in "+(int)Math.ceil(TRAIL-trail)+" m",240,44,21,CRM);
+      if(st==3||!placed){
+        if(st==3)note("Location is off.","Turn it on in the watch's settings.");else note("Looking for you...",mapT>20?"Try outside or near a window.":"");
+        if(st==3||mapT>8){final boolean in=target(100,258,280,76,Menu.DO_TOWN,1);X.save();X.translate(240,294);if(in)X.scale(.95,.95);plate(-128,-30,256,60,26,0xffd2762a);X.font(1,28);X.center=true;X.fill=CRM;X.text("Practice town",0,-3);X.restore();}
+      }else if(tiles.get(piece((int)rx>>4,(int)ry>>4))==null)lab(quest.length()>0?quest:"The streets come over Wi-Fi",240,360,20,SOFTLY);else lab("\u00a9 OpenStreetMap",240,360,16,SOFTLY);
+    }
+    knob(150,405,I_ZOOM,Menu.DO_ZOOM);knob(330,405,I_PIN,Menu.DO_NEAREST);
+    // a small compass: a tap holds north at the top, or lets the map turn with the player again
+    if(town){knob(48,240,I_MAP,Menu.DO_TOWN);return;}
+    final boolean in=target(10,206,68,68,Menu.DO_TURN,0);X.save();X.translate(44,240);if(in)X.scale(.9,.9);ball(X,0,0,24,INK,0);ball(X,0,0,20.5,turns?0xff55406f:0xff3a2a50,0);X.rotate(-turned);pol(X,RED,INK,2,-6.5,0,0,-17,6.5,0);pol(X,CRM,INK,2,-6.5,0,0,17,6.5,0);X.restore();
+  }
+  private static final int SOFTLY=0xffd8cfe4; private Pen.Grad rimShade;
+  private void note(String a,String b){lab(a,240,180,28,CRM);if(b.length()>0)lab(b,240,214,23,SOFTLY);}
+  private void knob(float x,float y,int ic,int k){
+    final boolean in=target(x-36,y-36,72,72,k,0);X.save();X.translate(x,y);if(in)X.scale(.9,.9);ball(X,0,0,32,INK,0);ball(X,0,0,28.5,0xff3a2a50,0);ball(X,0,-2,26.5,0xff55406f,0);X.alpha=.35;X.fill=WHITE;X.round(-13,-25,26,5,2.5);X.alpha=1;icon(ic,0,-1,33,CRM);X.restore();
+  }
+}

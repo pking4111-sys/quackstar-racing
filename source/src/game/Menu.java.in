@@ -5,15 +5,15 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import static com.ringbreakers.game.Data.*;
 
 /** The menus. A page is laid out afresh every frame, one row after another, so nothing can go stale. */
-abstract class Menu extends Crystal {
-  static final int HUB=1,TEAM=2,HERO=3,SUMMON=4,RES=5,DUO=6,RUSH=7,GEAR=8,MIS=9,GIFT=10,STAGES=11,SET=12,AWAY=13,ASK=14,NEWS=15,WIPE=16,EVENTS=17,FUS=18,GRIND=19,EXP=20,RAIDS=21,REPORT=22,ALLOW=23,RENEW=24;
-  private static final int[][] HUE={null,{0xff4a2340,0xff3d1c35},{0xff8c2c22,0xff7a241c},null,{0xff4e2b88,0xff43247a},{0xff4e2b88,0xff43247a},{0xff8a2a60,0xff782253},{0xff7a1230,0xff690e28},{0xff2c4e7a,0xff24436c},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff17655f,0xff115752},{0xff403652,0xff372e48},{0xff7a1230,0xff690e28},{0xff6a2a8a,0xff5c2478},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff6a1a3a,0xff5a1632},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff17655f,0xff115752}};
-  private static final int[] RING={TEAM,STAGES,GEAR,MIS,SET,GRIND,EVENTS,SUMMON},RINGC={0xffe23b22,0xfff08a24,0xff3f7fd0,0xff1fa79c,0xff7c6f92,0xff2f9a5a,0xffb3163f,0xff8a4be0},RINGI={I_TEAM,I_FLAG,I_GEAR,I_MIS,I_COG,I_MAP,I_SKULL,I_STAR};
-  private static final String[] RINGN={"Team","Stages","Gear","Missions","Settings","Grind","Events","Summon"};
-  static final int PLUM=0xff4f3a69,GREY=0xff5a4768,DUSK=0xff6d5580,DARK=0xff2a1200,COIN=GOLD,GEM=0xffff8ad0,MEDAL=0xffffa653,SCRL=0xfff6e5bd,SOFT=0xffd9cbe0;
+abstract class Menu extends Chart {
+  static final int HUB=1,TEAM=2,HERO=3,SUMMON=4,RES=5,DUO=6,RUSH=7,GEAR=8,MIS=9,GIFT=10,STAGES=11,SET=12,AWAY=13,ASK=14,NEWS=15,WIPE=16,EVENTS=17,FUS=18,GRIND=19,EXP=20,RAIDS=21,REPORT=22,ALLOW=23,RENEW=24,MORE=25,MAPP=26,SPOT=27;
+  private static final int[][] HUE={null,{0xff4a2340,0xff3d1c35},{0xff8c2c22,0xff7a241c},null,{0xff4e2b88,0xff43247a},{0xff4e2b88,0xff43247a},{0xff8a2a60,0xff782253},{0xff7a1230,0xff690e28},{0xff2c4e7a,0xff24436c},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff17655f,0xff115752},{0xff403652,0xff372e48},{0xff7a1230,0xff690e28},{0xff6a2a8a,0xff5c2478},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff6a1a3a,0xff5a1632},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff7a4412,0xff6a3a10},{0xff7a4412,0xff6a3a10}};
+  private static final int[] RING={TEAM,STAGES,GEAR,MIS,SET,GRIND,MAPP,EVENTS,SUMMON},RINGC={0xffe23b22,0xfff08a24,0xff3f7fd0,0xff1fa79c,0xff7c6f92,0xff2f9a5a,0xffd2762a,0xffb3163f,0xff8a4be0},RINGI={I_TEAM,I_FLAG,I_GEAR,I_MIS,I_COG,I_MAP,I_PIN,I_SKULL,I_STAR};
+  private static final String[] RINGN={"Team","Stages","Gear","Missions","Settings","Grind","Map","Events","Summon"};
+  static final int PLUM=0xff4f3a69,GREY=0xff5a4768,DUSK=0xff6d5580,DARK=0xff2a1200,COIN=GOLD,GEM=0xffff8ad0,MEDAL=0xffffa653,SCRL=0xfff6e5bd,ORES=0xff7ff0d0,SOFT=0xffd9cbe0;
 
   // what a press does
-  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_POWER=23,DO_CLOSES=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32,DO_GROW=33,DO_RAID=34,DO_PICK=35,DO_SEND=36,DO_RECALL=37,DO_LOOP=38,DO_COLLECT=39,DO_TELL=40,DO_ALLOW=41,DO_FIT=42;
+  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_POWER=23,DO_CLOSES=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32,DO_GROW=33,DO_RAID=34,DO_PICK=35,DO_SEND=36,DO_RECALL=37,DO_LOOP=38,DO_COLLECT=39,DO_TELL=40,DO_ALLOW=41,DO_FIT=42,DO_ASCEND=43,DO_FORGES=44,DO_TASK=45,DO_ALBUM=46,DO_CUP=47,DO_STEP=48,DO_SPOT=49,DO_ZOOM=50,DO_NEAREST=51,DO_ROUTE=52,DO_BATTLE=53,DO_HUNT=54,DO_PLACE=55,DO_TURN=56,DO_TOWN=57,DO_RUN=58,DO_GRAB=59;
   /** Stand-ins for a colour: the frames of Cosmic fighters and fusions run through several. */
   static final int RAINBOW=1,TWOTONE=2; private static Pen.Grad rainbow,twotone;
   /** The medal of each boss is an icon of its own colour, and so is each type's orb. */
@@ -24,7 +24,7 @@ abstract class Menu extends Crystal {
 
   int pg,arg,lf; float pgT; Got[] got; String asked="",askWho="",newsText="";
   private float scroll,high,vel,want; private boolean drag,held; private float sx,sy,lx,ly; private long t0; private final float[] vy=new float[4]; private final long[] vt=new long[4]; private int vi;
-  private final Hit[] hits=new Hit[64]; private int nh,what,whatA; // what the finger is on
+  private final Hit[] hits=new Hit[110]; private int nh,what,whatA; // what the finger is on
   private int[] mine=new int[0]; private float stale;
 
   // the page being laid out
@@ -43,12 +43,15 @@ abstract class Menu extends Crystal {
   abstract String checking();
   /** What the app says about a newer version of itself: number, name, KB, what is new, how far it is; null when there is none. renews = this app knows how to put one in place. */
   String[] fit; boolean renews; abstract void refit();
-  /** What the watch allows: 0 = the app on it is too old, 1 = not asked yet, 2 = yes. what: 0 notifications, 1 steps. */
+  /** What the watch allows: 0 = the app on it is too old, 1 = not asked yet, 2 = yes, 3 = yes, but it is switched off. what: 0 notifications, 1 steps, 2 where the player is. */
   abstract int reach(int what);
+  @Override int senses(){return reach(2);}
+  /** What playing costs, measured on this watch, in words; "" while there is nothing to say yet. */
+  abstract String juice();
   /** The menus are about to need every portrait. */
   abstract void browse();
   boolean buzzOn=true; int closes=1,power=1; // when the game closes itself, and how it spends the battery
-  static final String[] CLOSES={"2 m","5 m","15 m","Never"},POWERS={"Smooth","Smart","Saver"};
+  static final String[] CLOSES={"2 m","5 m","15 m","Never"},POWERS={"Smooth","Smart","Long"};
   static final int[] CLOSEM={2,5,15,0};
 
   /* ---------- opening and closing ---------- */
@@ -78,10 +81,12 @@ abstract class Menu extends Crystal {
     if(!held)return false;held=false;if(drag){
       if(x-sx>80&&Math.abs(y-sy)<70&&t-t0<600){back();return true;}
       int o=vi;for(int i=1;i<4;i++){final int j=(vi+4-i)%4;if(vt[j]<=vt[vi]&&vt[vi]-vt[j]<100&&vt[j]>0)o=j;}final long d=vt[vi]-vt[o];if(d>0&&t-vt[vi]<60)vel=cl((vy[o]-vy[vi])*1000f/d,-2600,2600);return false;}
-    if(what==0)return false;final int w=what;what=0;act(w,whatA);return true;
+    if(what==0)return pg==MAPP&&ground(x,y);final int w=what;what=0;act(w,whatA);return true;
   }
   void drop(){held=drag=false;what=0;}
-  void spin(float clicks){want+=clicks*92;vel=0;}
+  private float zt;
+  void spin(float clicks){if(pg==MAPP){zt+=clicks;if(Math.abs(zt)>=1){zoom=Math.max(0,Math.min(ZOOM.length-1,zoom+(zt<0?1:-1)));zt=0;}return;}want+=clicks*92;vel=0;}
+  @Override boolean target(float x,float y,float w,float h,int k,int a){K=1;X0=Y0=0;return hit(x,y,w,h,k,a);}
   boolean moving(){return held||drag||Math.abs(vel)>4||Math.abs(want)>.5||pgT<.6;}
 
   void menuTick(float dt){
@@ -164,7 +169,7 @@ abstract class Menu extends Crystal {
     else{say(t,0,-21,1,fit(t,1,30,w-20),tc,true);if(ci<0)say(note,0,14,2,fit(note,2,26,w-20),tc,true);else{X.font(1,29);final float q=X.measure(note);icon(ci%100,-q/2,13,32,on?ci==I_COIN&&col==GOLD?0xfffff4b8:tint(ci):mix(tint(ci),0xff33253a,.5));say(note,-q/2+20,14,1,29,tc,false);}}X.restore();
   }
   private static int lum(int c){return c==RAINBOW||c==TWOTONE?200:((c>>16&255)*3+(c>>8&255)*6+(c&255))/10;}
-  private static int tint(int i){return i>=100?TCOL[i/100-1]:i==I_COIN?COIN:i==I_GEM?GEM:i==I_MEDAL?MEDAL:i==I_SCRL?SCRL:i==I_SWORD?0xffd5e6ff:i==I_HEART?0xffff8080:CRM;}
+  private static int tint(int i){return i>=100?TCOL[i/100-1]:i==I_COIN?COIN:i==I_GEM?GEM:i==I_MEDAL?MEDAL:i==I_SCRL?SCRL:i==I_ORE?ORES:i==I_SWORD?0xffd5e6ff:i==I_HEART?0xffff8080:CRM;}
   private void panel(float h){X.fill=0xd91a0f18;X.round(-172,-h/2,344,h,26);}
   private void bar(float x,float y,float w,float f){X.fill=INK;X.round(x-3,y-3,w+6,22,11);X.fill=0xff574566;X.round(x,y,w,16,8);if(f>.03){X.fill=0xffffbe2e;X.round(x,y,Math.max(16,w*Math.min(1,f)),16,8);X.fill=0xffffe88a;X.round(x+5,y+2.5,Math.max(6,w*Math.min(1,f)-10),5,2.5);}}
   /** The colour of a rarity's frames and labels. */
@@ -196,30 +201,36 @@ abstract class Menu extends Crystal {
 
   /* ---------- the frame around every page ---------- */
   void drawMenu(float dt){
-    nh=0;paper();if(pg==HUB){hub(dt);return;}
-    nr=0;flat=false;cy=pg==HERO||pg==SUMMON?46:pg==GIFT||pg==ASK||pg==ALLOW||pg==NEWS||pg==WIPE?88:72;final float c0=cy;
-    switch(pg){case TEAM:team();break;case HERO:hero();break;case SUMMON:summon();break;case RES:results();break;case DUO:duos();break;case RUSH:rush();break;case GEAR:gears();break;case MIS:missions();break;case GIFT:gift();break;case STAGES:stages();break;case SET:settings();break;case REPORT:report();break;case GRIND:grinding();break;case EXP:roads();break;case RAIDS:raids();break;case ALLOW:invite();break;case RENEW:renewal();break;case ASK:ask();break;case NEWS:whatsNew();break;case WIPE:wipe();break;case EVENTS:events();break;case FUS:fusions();break;default:}
+    nh=0;if(pg==MAPP&&(town||senses()>1)){map(dt);K=1;X0=240;Y0=446;home();drawToasts(dt,92);return;}paper();if(pg==HUB){hub(dt);return;}
+    nr=0;flat=false;cy=pg==HERO||pg==SUMMON||pg==SPOT?46:pg==GIFT||pg==ASK||pg==ALLOW||pg==NEWS||pg==WIPE?88:72;final float c0=cy;
+    switch(pg){case TEAM:team();break;case HERO:hero();break;case SUMMON:summon();break;case RES:results();break;case DUO:duos();break;case RUSH:rush();break;case GEAR:gears();break;case MIS:missions();break;case GIFT:gift();break;case STAGES:stages();break;case SET:settings();break;case REPORT:report();break;case GRIND:grinding();break;case EXP:roads();break;case RAIDS:raids();break;case ALLOW:invite();break;case RENEW:renewal();break;case ASK:ask();break;case NEWS:whatsNew();break;case WIPE:wipe();break;case EVENTS:events();break;case FUS:fusions();break;case MORE:more();break;case MAPP:gate();break;case SPOT:found();break;default:}
     final float total=cy-c0;high=total<330?0:Math.max(0,cy+92-480);
     if(fadeTop==null){fadeTop=Pen.grad(0,62,INK,0,106,0x001a0f18);fadeLow=Pen.grad(0,384,0x001a0f18,0,440,INK);}
     X.shader=fadeTop;X.alpha=cl(scroll/26,0,1);X.fillRect(0,0,480,106);X.alpha=1;X.shader=fadeLow;X.fillRect(0,384,480,96);X.shader=null;purse();
     if(high>0){X.roundCap=true;X.line=0xb01a0f18;X.width=12;X.sweep(240,240,227,-.31,.31);final float s=cl(480/(high+480),.16,1)*.62,a=-.31+(.62-s)*cl(scroll/high,0,1);X.line=CRM;X.width=6;X.sweep(240,240,227,a,a+s);X.roundCap=false;}
-    K=1;X0=240;Y0=446;final boolean in=hit(-62,-34,124,70,DO_BACK,0);X.save();X.translate(240,444);if(in)X.scale(.9,.9);ball(X,0,0,28,INK,0);ball(X,0,0,24.5,0xff3a2a50,0);ball(X,0,-2,22.5,0xff55406f,0);icon(I_BACK,-1,-1,28,CRM);X.restore();
+    K=1;X0=240;Y0=446;home();
+  }
+  private void home(){
+    final boolean in=hit(-62,-34,124,70,DO_BACK,0);X.save();X.translate(240,444);if(in)X.scale(.9,.9);ball(X,0,0,28,INK,0);ball(X,0,0,24.5,0xff3a2a50,0);ball(X,0,-2,22.5,0xff55406f,0);icon(I_BACK,-1,-1,28,CRM);X.restore();
   }
   private void purse(){
     final int[] ic={I_COIN,I_GEM,I_MEDAL,I_SCRL};final String[] v={fmt(Math.floor(coins)),fmt(gems),fmt(med),fmt(scr)};X.font(1,22);final float[] w=new float[4];float sum=0;for(int i=0;i<4;i++){w[i]=(X.measure(v[i])+26)/216;sum+=w[i];}final float gap=.06;float a=-(sum+gap*3)/2;
     for(int i=0;i<4;i++){X.save();X.translate(240,240);X.rotate(a+w[i]/2);final float x=-w[i]*108;icon(ic[i],x+11,-215,23,tint(ic[i]));X.font(1,22);X.center=false;X.line=INK;X.width=5;X.outline(v[i],x+26,-214);X.fill=CRM;X.text(v[i],x+26,-214);X.restore();a+=w[i]+gap;}
   }
   boolean mark(int p){
-    if(p==TEAM){for(int i=0;i<N;i++)if(canAwaken(i)||canZenith(i))return true;return fusable();}if(p==SUMMON)return gems>=50;if(p==GRIND)return canSend();if(p==MIS){if(day!=today())return true;for(int i=0;i<COUNTS;i++)if(done(i))return true;}return p==SET&&fit!=null;
+    if(p==TEAM){for(int i=0;i<N;i++)if(canAwaken(i)||canZenith(i))return true;return fusable()||albCount()>0;}if(p==SUMMON)return gems>=50;if(p==GRIND)return canSend();if(p==EVENTS)return cupLeft()>0;if(p==GEAR)return canAscend(0)||canAscend(1)||canAscend(2);
+    if(p==MIS){if(day!=today()||anyTask()||anyStep())return true;for(int i=0;i<MISSIONS;i++)if(done(i))return true;}return p==SET&&fit!=null;
   }
   private boolean fusable(){for(int i=0;i<FUSES.length;i++)if(canFuse(i))return true;return false;}
-  @Override boolean news(){return mark(TEAM)||mark(SUMMON)||mark(GRIND)||mark(MIS)||mark(SET);}
+  private boolean newsNow; private int newsIn;
+  /** Whether the menu button wears a dot; worked out again a few times a second. */
+  @Override boolean news(){if(--newsIn<0){newsIn=12;newsNow=mark(TEAM)||mark(SUMMON)||mark(GRIND)||mark(GEAR)||mark(MIS)||mark(SET);}return newsNow;}
 
   /* ---------- pages ---------- */
   private void hub(float dt){
     K=1;
-    for(int k=0;k<8;k++){
-      final float a=(k-2)*PI/4,x=240+cos(a)*169,y=236+sin(a)*169,q=ease(BACK,cl((pgT-k*.022)/.3,0,1));if(q<=0)continue;X0=x;Y0=y;final boolean in=hit(-56,-50,112,106,DO_PAGE,RING[k]);X.save();X.translate(x,y);final float z=q*(in?.9:1);X.scale(z,z);
+    for(int k=0;k<9;k++){
+      final float a=k*2*PI/9-PI/2,x=240+cos(a)*169,y=236+sin(a)*169,q=ease(BACK,cl((pgT-k*.022)/.3,0,1));if(q<=0)continue;X0=x;Y0=y;final boolean in=hit(-56,-50,112,106,DO_PAGE,RING[k]);X.save();X.translate(x,y);final float z=q*(in?.9:1);X.scale(z,z);
       ball(X,0,-10,40,INK,0);ball(X,0,-10,36,mix(RINGC[k],INK,.32),0);ball(X,0,-13,33.5,RINGC[k],0);X.alpha=.4;X.fill=WHITE;X.round(-16,-42,32,5,2.5);X.alpha=1;icon(RINGI[k],0,-12,43,CRM);if(mark(RING[k]))dot(28,-38);lab(RINGN[k],0,39,24,CRM);X.restore();
     }
     // the fight goes on in the middle
@@ -235,7 +246,8 @@ abstract class Menu extends Crystal {
     final Object[] pr=pair();button("Team-up supers",pr!=null?pr[2]+" is active":"No pair active yet",I_DUO,0xffe0529a,-1,null,true,DO_PAGE,DUO);
     int made=0;for(int[] q:FUSES)if(own[q[2]]!=null)made++;final float at=cy;button("Fusion",fusable()?"A pair is ready":made+" of "+FUSES.length+" discovered",I_SWAP,0xff8a4be0,-1,null,true,DO_PAGE,FUS);if(fusable()&&at-scroll>-60&&at-scroll<480){X.save();X.translate(240,at-scroll+44);dot(166*K,-40*K);X.restore();}
     head("Links");int on=0;for(int i=0;i<LINK.length;i++)if(sharers(i)>1)shared[on++]=i;if(on==0)para("None shared. Teammates with the same link make each other stronger.",SOFT);else links(shared,on,true);
-    head("Fighters "+mine.length+" of "+N);final int[] all=new int[N];int k=0;for(int i:mine)all[k++]=i;for(int r=COSMIC;r>=0;r--)for(int i=0;i<N;i++)if(own[i]==null&&FIGHTERS[i].rare==r)all[k++]=i;
+    head("Fighters "+mine.length+" of "+N);final int al=albCount();if(al>0)button("Album reward",al==1?"1 new fighter":al+" new fighters",I_GIFT,GOLD,I_GEM,"+"+albGems(),true,DO_ALBUM,0);
+    final int[] all=new int[N];int k=0;for(int i:mine)all[k++]=i;for(int r=COSMIC;r>=0;r--)for(int i=0;i<N;i++)if(own[i]==null&&FIGHTERS[i].rare==r)all[k++]=i;
     for(int i=0;i<k;i+=3)if(row(142,8)){for(int j=0;j<3&&i+j<k;j++){final int id=all[i+j];final float x=(j-1)*118;final boolean in=own[id]!=null&&hit(x-58,-71,116,142,DO_HERO,id);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(id,maxForm(id),0,-14,94,0);if(canAwaken(id)||canZenith(id))dot(44,-60);name(FIGHTERS[id].name,0,55,112);X.restore();}X.restore();}
   }
 
@@ -311,7 +323,17 @@ abstract class Menu extends Crystal {
     figure(204,true);if(row(54,6)){txt("Summon",0,0,54,CRM,false);X.restore();}
     if(row(100,12)){half(-88,164,96,"Summon 1",I_GEM,"50",GOLD,gems>=50,DO_PULL,1);half(88,164,96,"Summon 10",I_GEM,"450",GOLD,gems>=450,DO_PULL,10);X.restore();}
     if(n[PULLS]==0)para("Your first summon is always an Epic or better.",GOLD);else if(row(140,12)){panel(140);sure("Sure Legend",-49,20-pity,pity/20f);sure("Sure Mythic",15,60-pity2,pity2/60f);X.restore();}
+    int k=0;if(day!=today())k++;if(anyTask()||anyStep())k++;if(cupLeft()>0)k++;if(albCount()>0)k++;button("Get more gems",k==0?"All the places that pay them":k==1?"1 thing is ready for you":k+" things are ready for you",I_GEM,0xffa83a7a,-1,null,true,DO_PAGE,MORE);
     for(int r=COSMIC;r>=0;r--)tag(-1,RAR[r]+" "+(ODDS[r]==Math.round(ODDS[r])?""+Math.round(ODDS[r]):""+ODDS[r])+"%",rim(r));tags();para("Crystals can crack into something rarer, so don't give up on a blue one.",CRM);para("Gems only come from playing. A repeat fighter raises their bond for +10% stats.",SOFT);
+  }
+  private void way(String t,String sub,int ic,boolean hot,int page){final float at=cy;button(t,sub,ic,hot?0xffa83a7a:PLUM,-1,null,true,DO_PAGE,page);if(hot&&at-scroll>-60&&at-scroll<480){X.save();X.translate(240,at-scroll+44);dot(166*K,-40*K);X.restore();}}
+  /** Every place that pays gems. */
+  private void more(){
+    title(I_GEM,"More gems");para("Everything here pays gems for summons.",CRM);daily();int k=0;for(int j=0;j<dqI.length;j++)k+=dqDone>>j&1;final int al=albGems(),left=cupLeft();final boolean open=day!=today();
+    way("Daily gift",open?"+"+GIFTS[giftDay()-1]+" gems are waiting":"Opened for today",I_GIFT,open,GIFT);way("Daily tasks",anyTask()?"One is ready to claim":k==dqI.length?"All done for today":k+" of "+dqI.length+" done, "+DAYG+" gems each",I_MIS,anyTask(),MIS);
+    if(reach(1)==2)way("Step goals",anyStep()?"One is ready to claim":"Up to 300 gems a day",I_SHOE,anyStep(),MIS);way("Tournament",max<=5?"Opens after stage 5":left>0?left+(left==1?" try left, up to 150 gems":" tries left, up to 150 gems"):"Back tomorrow",I_CROWN,left>0,EVENTS);
+    way("Album",al>0?"+"+al+" gems for new fighters":"Pays for every new fighter",I_TEAM,al>0,TEAM);way("Loot map","Gem clusters, chests and posts",I_PIN,false,MAPP);way("New stages","10 gems, bosses pay 80",I_FLAG,false,STAGES);way("Titan raids","10 gems for each new layer",I_TITAN,false,RAIDS);
+    way("Boss rush","150 gems for clearing it",I_SKULL,false,RUSH);way("Offline grind","6 an hour, more from gem veins",I_MAP,false,GRIND);para("And watch the arena: tap the gems that fly past.",SOFT);
   }
   private void sure(String t,float y,int left,float f){say(t,-152,y,1,28,CRM,false);final String s="within "+left;X.font(2,26);say(s,152-X.measure(s),y,2,26,SOFT,false);bar(-152,y+20,304,f);}
   private void results(){
@@ -328,7 +350,7 @@ abstract class Menu extends Crystal {
     }
   }
   private void events(){
-    title(I_SKULL,"Events");button("Boss rush",max>10?"Rush "+tier+", for medals":"Opens after stage 10",I_SKULL,RED,-1,null,true,DO_PAGE,RUSH);button("Titan raids",max>10?"Giants, for spirit orbs":"Opens after stage 10",I_TITAN,RED,-1,null,true,DO_PAGE,RAIDS);head("Awakening trials");
+    title(I_SKULL,"Events");final int left=cupLeft();button("Tournament",max<=5?"Opens after stage 5":left>0?"Up to 150 gems, "+left+" of "+CUPT+" left":"Back tomorrow",I_CROWN,GOLD,-1,null,left>0,DO_CUP,0);button("Boss rush",max>10?"Rush "+tier+", for medals":"Opens after stage 10",I_SKULL,RED,-1,null,true,DO_PAGE,RUSH);button("Titan raids",max>10?"Giants, for spirit orbs":"Opens after stage 10",I_TITAN,RED,-1,null,true,DO_PAGE,RAIDS);head("Awakening trials");
     if(max<=10){skill(I_LOCK,GREY,"No trials yet","Beat the stage 10 boss to open them",false,-1,0,-1);return;}para("Each boss drops its own medals for Zenith awakening. Every new level pays double.",CRM);
     for(int i=0;i<5;i++)if(row(204,12)){
       final World w=WORLDS[i];final int b=tr[i];panel(204);frame(boss(i,false),-124,-54,70,w.top);say(w.boss,-76,-82,1,fit(w.boss,1,30,134),CRM,false);say("For "+TYPE[w.type]+" fighters",-76,-52,2,fit("For "+TYPE[w.type]+" fighters",2,25,226),SOFT,false);say(b>0?"Level "+b+" cleared":"Not cleared yet",-76,-24,2,25,b>0?GOLD:0xffa596ad,false);
@@ -349,29 +371,42 @@ abstract class Menu extends Crystal {
   private void rush(){
     title(I_SKULL,"Boss rush");if(row(76,10)){for(int i=0;i<5;i++)frame(boss(i,false),(i-2)*68,0,54,WORLDS[i].top);X.restore();}
     if(max<=10){if(row(96,10)){panel(96);icon(I_LOCK,-134,0,44,CRM);int y=-15;for(String s:fold("Beat the stage 10 boss to open boss rush.",1,27,240)){say(s,-98,y,1,27,CRM,false);y+=32;}X.restore();}return;}
-    head("Rush "+tier);para("Five bosses in a row, as tough as stage "+(4+tier*8)+". You heal 30% between fights.",CRM);tag(I_MEDAL,""+(8+tier*4),PLUM);tag(I_GEM,"150",PLUM);tag(I_SCRL,"8",PLUM);tags();button("Start rush "+tier,null,I_SKULL,RED,-1,null,true,DO_RUSH,0);
+    head("Rush "+tier);para("Five bosses in a row, as tough as stage "+(4+tier*8)+". You heal 30% between fights.",CRM);tag(I_MEDAL,""+(8+tier*4),PLUM);tag(I_GEM,"150",PLUM);tag(I_SCRL,"8",PLUM);tag(I_ORE,"3",PLUM);tags();button("Start rush "+tier,null,I_SKULL,RED,-1,null,true,DO_RUSH,0);
   }
+  private static String extra(int i,int k){final float v=k*GP[i];final String s=v==Math.round(v)?""+Math.round(v):""+Math.round(v*10)/10f;return i==0?"+"+s+"% critical chance":i==1?s+"% less damage taken":"+"+s+"% bigger drops";}
   private void gears(){
-    title(I_GEAR,"Gear");para("The whole team wears your best pieces.",CRM);
+    title(I_GEAR,"Gear");final int m=set();tag(I_ORE,fmt(ore)+" star ore",PLUM);tag(-1,"Full set +"+m*4+"%",m>0?PLUM:0xff3a2c44);tags();
     for(int i=0;i<3;i++){
       final Gear g=gear[i];if(g==null){skill(I_GEAR+i,GREY,"No "+SLOT[i]+" yet","Stages drop these as you fight",false,-1,0,-1);continue;}
-      final boolean up=g.up<10;final float h=up?204:112;if(!row(h,12))continue;panel(h);final float y=-h/2;X.fill=INK;X.round(-162,y+14,64,64,18);X.fill=GCOL[g.r];X.round(-158,y+18,56,56,15);icon(I_GEAR+i,-130,y+46,42,CRM);
-      say(GEARN[i][g.r],-86,y+31,1,fit(GEARN[i][g.r],1,30,244),CRM,false);say(GEART[i]+" +"+Math.round(gv(i)*(i==2?50:100))+"%",-86,y+62,2,27,SOFT,false);say("Forged",-152,y+94,2,25,SOFT,false);pips(-54,y+94,g.up,10,7);
-      if(up)button(-160,y+114,320,76,"Forge",null,-1,GOLD,I_COIN,fmt(gcost(g)),coins>=gcost(g),DO_FORGE,i);X.restore();
+      final boolean up=g.up<10,top=!up&&g.k>=GKN;final int more=up?forges(i):0;final String[] l=up||top?null:fold("Next: x"+GKM+" "+GEART[i].toLowerCase()+", "+extra(i,g.k+1),2,24,300);final float a=g.k>0?28:0,h=top?176+a:up?244+a:250+a+l.length*27;if(!row(h,12))continue;panel(h);final float y=-h/2;
+      X.fill=INK;X.round(-162,y+14,64,64,18);X.fill=GCOL[g.r];X.round(-158,y+18,56,56,15);icon(I_GEAR+i,-130,y+46,42,CRM);if(canAscend(i))dot(-100,y+18);say(GEARN[i][g.r],-86,y+31,1,fit(GEARN[i][g.r],1,30,244),CRM,false);say(GEART[i]+" +"+fmt(Math.round(gv(i)*(i==2?50:100)))+"%",-86,y+62,2,27,SOFT,false);if(g.k>0)say(extra(i,g.k),-86,y+89,2,fit(extra(i,g.k),2,24,240),ORES,false);
+      say("Rank",-152,y+97+a,2,25,SOFT,false);for(int k=0;k<GKN;k++)ball(X,-54+k*19,y+97+a,7,k<g.k?ORES:0xff574566,0);say("Forged",-152,y+128+a,2,25,SOFT,false);pips(-54,y+128+a,g.up,10,7);
+      if(top)say("As good as gear gets",-152,y+158+a,2,24,SOFT,false);
+      else if(!up){for(int k=0;k<l.length;k++)say(l[k],-152,y+157+a+k*27,2,24,CRM,false);button(-160,h/2-90,320,76,"Ascend","to rank "+(g.k+1),I_UP,0xff1fa79c,I_ORE,ore+"/"+OC[g.k],canAscend(i),DO_ASCEND,i);}
+      else if(more<2)button(-160,h/2-90,320,76,"Forge",null,-1,GOLD,I_COIN,fmt(gcost(g)),coins>=gcost(g),DO_FORGE,i);
+      else{X.save();X.translate(0,h/2-52);Y0+=(h/2-52)*K;half(-82,156,76,"Forge",I_COIN,fmt(gcost(g)),GOLD,true,DO_FORGE,i);half(82,156,76,"Forge max",-1,"+"+more+" steps",GOLD,true,DO_FORGES,i);Y0-=(h/2-52)*K;X.restore();}X.restore();
     }
+    para("The whole team wears these. A better piece keeps your forging and ranks. Star ore comes from the map, bosses, titans, the star quarry and the grind.",SOFT);
+  }
+  /** One line of something that pays gems once v reaches g: gold when it is ready, dim when it was paid. */
+  private void claim(String t,int v,int g,int pay,boolean ok,boolean over,int k,int a){
+    final float h=ok?92:over?62:104;if(!row(h,10))return;final String s=""+pay;
+    if(ok){final boolean in=hit(-172,-h/2-4,344,h+8,k,a);if(in)X.scale(.96,.96);plate(-172,-h/2,344,h,27,GOLD);say(t,-150,-19,1,fit(t,1,29,226),DARK,false);say("Tap to claim",-150,16,2,25,mix(DARK,GOLD,.18),false);X.font(1,30);final float w=X.measure(s);say(s,150-w,-3,1,30,DARK,false);icon(I_GEM,150-w-20,-4,35,GEM);}
+    else if(over){panel(h);say(t,-152,0,1,fit(t,1,27,240),0xffa596ad,false);icon(I_CHECK,132,0,30,GOLD);}
+    else{panel(h);say(t,-152,-29,1,fit(t,1,28,216),CRM,false);X.font(1,28);final float w=X.measure(s);say(s,152-w,-29,1,28,CRM,false);icon(I_GEM,152-w-20,-30,30,GEM);bar(-152,-4,304,v/(float)g);say(fmt(v)+" of "+fmt(g),-152,33,2,25,SOFT,false);}X.restore();
   }
   private void missions(){
-    title(I_MIS,"Missions");final float at=cy;final boolean open=day!=today();button("Daily gift",open?"Ready to open":"Opened for today",I_GIFT,open?GOLD:PLUM,-1,null,true,DO_PAGE,GIFT);if(open&&at-scroll>-60&&at-scroll<480){X.save();X.translate(240,at-scroll+44);dot(166*K,-40*K);X.restore();}
-    for(int pass=0;pass<2;pass++)for(int i=0;i<COUNTS;i++){
-      final boolean ok=done(i);if(ok!=(pass==0))continue;final float h=ok?92:104;if(!row(h,10))continue;final int g=goal(i),v=Math.min(g,n[i]);
-      if(ok){final boolean in=hit(-172,-h/2-4,344,h+8,DO_CLAIM,i);if(in)X.scale(.96,.96);plate(-172,-h/2,344,h,27,GOLD);say(MISN[i],-150,-19,1,fit(MISN[i],1,29,226),DARK,false);say("Tap to claim",-150,16,2,25,mix(DARK,GOLD,.18),false);final String s=""+MISR[i];X.font(1,30);final float w=X.measure(s);say(s,150-w,-3,1,30,DARK,false);icon(I_GEM,150-w-20,-4,35,GEM);}
-      else{panel(h);say(MISN[i],-152,-29,1,fit(MISN[i],1,28,216),CRM,false);final String s=""+MISR[i];X.font(1,28);final float w=X.measure(s);say(s,152-w,-29,1,28,CRM,false);icon(I_GEM,152-w-20,-30,30,GEM);bar(-152,-4,304,v/(float)g);say(v+" of "+g,-152,33,2,25,SOFT,false);}X.restore();
-    }
+    title(I_MIS,"Missions");daily();final float at=cy;final boolean open=day!=today();final int d=giftDay();button("Daily gift",open?"Day "+d+" of 7: +"+GIFTS[d-1]+" gems":"Opened for today",I_GIFT,open?GOLD:PLUM,-1,null,true,DO_PAGE,GIFT);if(open&&at-scroll>-60&&at-scroll<480){X.save();X.translate(240,at-scroll+44);dot(166*K,-40*K);X.restore();}
+    head("Today");for(int pass=0;pass<3;pass++)for(int j=0;j<dqI.length;j++){final boolean ok=taskReady(j),over=(dqDone>>j&1)>0;if((ok?0:over?2:1)==pass)claim(DAYN[dqI[j]],task(j),DAYM[dqI[j]],DAYG,ok,over,DO_TASK,j);}para("All four pay "+DAYB+" gems on top.",SOFT);
+    if(reach(1)==2){head("Steps today");boolean next=true;for(int i=0;i<STEPG.length;i++){final boolean ok=stepReady(i);if(ok||!stepTaken(i)&&next)claim(fmt(STEPG[i])+" steps",Math.min(steps,STEPG[i]),STEPG[i],STEPR[i],ok,false,DO_STEP,i);if(!ok&&!stepTaken(i))next=false;}if(next&&!anyStep())para("Every step goal is done for today.",SOFT);}
+    head("All missions");for(int pass=0;pass<2;pass++)for(int i=0;i<MISSIONS;i++){final boolean ok=done(i);if(ok==(pass==0))claim(MISN[i],Math.min(goal(i),n[i]),goal(i),MISR[i],ok,false,DO_CLAIM,i);}
   }
   private void gift(){
-    title(-1,"Daily gift");final boolean ok=day!=today();
-    if(row(118,6)){final float w=(T%1.8)/1.8,a=!ok||calm||w<.6?0:sin((w-.6)*PI*7.5)*.16*(1-(w-.6)*2);X.save();X.rotate(a);if(ok){glow(X,0,0,110,GEM,.7);icon(I_GIFT,0,0,112,GEM);}else icon(I_GIFT,0,0,112,0xff8c5574);X.restore();X.restore();}
-    if(ok){tag(I_GEM,"100",PLUM);tag(I_SCRL,"3",PLUM);tags();button("Open gift",null,-1,GOLD,-1,null,true,DO_GIFT,0);}else{final int h=24-Calendar.getInstance().get(Calendar.HOUR_OF_DAY);para("Opened. The next one is ready at midnight, in "+h+(h>1?" hours.":" hour."),CRM);}
+    title(-1,"Daily gift");final boolean ok=day!=today();final int d=giftDay();
+    if(row(ok?108:92,6)){final float w=(T%1.8)/1.8,a=!ok||calm||w<.6?0:sin((w-.6)*PI*7.5)*.16*(1-(w-.6)*2);X.save();X.rotate(a);if(ok){glow(X,0,0,104,GEM,.7);icon(I_GIFT,0,0,102,GEM);}else icon(I_GIFT,0,0,88,0xff8c5574);X.restore();X.restore();}
+    if(ok){tag(I_GEM,""+GIFTS[d-1],PLUM);tag(I_SCRL,"3",PLUM);if(d==7)tag(I_ORE,"8",PLUM);tags();button("Open gift",null,-1,GOLD,-1,null,true,DO_GIFT,0);}else{final int h=24-Calendar.getInstance().get(Calendar.HOUR_OF_DAY);para("Opened. The next one is ready at midnight, in "+h+(h>1?" hours.":" hour."),CRM);}
+    head("Day "+d+" of 7");if(row(54,8)){for(int i=0;i<7;i++){final float x=(i-3)*49;final boolean was=i<(ok?d-1:d),now=i==d-1;X.fill=now?GEM:INK;X.round(x-24,-23,48,46,13);X.fill=was?GOLD:now?CRM:0xff574566;X.round(x-20.5,-19.5,41,39,10);say(""+GIFTS[i],x,-1,1,fit(""+GIFTS[i],1,23,38),was||now?DARK:CRM,true);}X.restore();}
+    para("Come back every day and the gift grows. Miss one and it starts over.",SOFT);
   }
   private void stages(){
     title(I_FLAG,"Stages");final int w=(max-1)/10%WORLDS.length,b=max-(max-1)%10;if(row(120,10)){X.fill=INK;X.round(-176,-60,352,120,28);X.image(view(w),-172,-56,344,112);say(WORLDS[w].name,-154,10,0,38,CRM,false);say("Stage "+max,-154,40,1,27,GOLD,false);X.restore();}
@@ -385,16 +420,17 @@ abstract class Menu extends Crystal {
   }
   private void picks(String[] s,int at,int k){if(!row(80,12))return;final int m=s.length;final float w=(344-(m-1)*12)/m;for(int i=0;i<m;i++)half(-172+w/2+i*(w+12),w,72,s[i],-1,null,i==at?GOLD:PLUM,true,k,i);X.restore();}
   private void settings(){
-    title(I_COG,"Settings");toggle("Auto train","Spends coins on your team",auto,DO_AUTO);head("Battle speed");picks(new String[]{"1x","2x","3x"},speed-1,DO_SPEED);
+    title(I_COG,"Settings");toggle("Auto train","Your team first, then gear",auto,DO_AUTO);head("Battle speed");picks(new String[]{"1x","2x","3x"},speed-1,DO_SPEED);
     head("Closes itself after");picks(CLOSES,closes,DO_CLOSES);para(closes==3?"The screen stays on until you leave. That costs a lot of battery.":"Without a touch for that long, the game closes and your team grinds on.",SOFT);
-    head("Battery");picks(POWERS,power,DO_POWER);para(power==0?"60 frames a second, always.":power==1?"60 frames a second when it matters, 30 when nothing much moves. Dims when you only watch.":"30 frames a second and a darker screen. Lasts longest.",SOFT);
+    head("Battery");picks(POWERS,power,DO_POWER);para(power==0?"60 frames a second, always.":power==1?"60 frames a second while you play, 30 when you watch. The stage goes dark first.":"A dark stage and 30 frames a second, 20 when you watch. Lasts longest.",SOFT);
+    final String use=juice();if(use.length()>0)para(use,CRM);para("With your arm down the screen goes black and your team grinds on. Raise it and the fight is back.",SOFT);
     toggle("Buzz","Summons and buttons",buzzOn,DO_BUZZ);refit();head("Updates");if(fit!=null)button("Update the app","Version "+fit[1]+" is ready",I_UP,GOLD,-1,null,true,DO_PAGE,RENEW);para(checking(),CRM);button("Check for updates",null,I_SWAP,0xff1fa79c,-1,null,true,DO_CHECK,0);
     if(!renews)para("New games arrive by themselves. For newer versions of the app itself, run the new installer on your PC once. After that they install from here too.",SOFT);cy+=14;button("Start over",null,-1,PLUM,-1,null,true,DO_PAGE,WIPE);para(about(),SOFT);
   }
 
   /* ---------- the grind ---------- */
   private void grinding(){
-    title(I_MAP,"Grind");para("Close the game and your team fights on by itself, for up to 24 hours.",CRM);tag(I_COIN,fmt(hourly())+" an hour",PLUM);tag(I_GEM,"6 an hour",PLUM);tag(I_ORB,(int)(10*luck())+" an hour",PLUM);tags();final double e=edge(max);
+    title(I_MAP,"Grind");para("Close the game and your team fights on by itself, for up to 24 hours.",CRM);tag(I_COIN,fmt(hourly())+" an hour",PLUM);tag(I_GEM,"6 an hour",PLUM);tag(I_ORB,(int)(10*luck())+" an hour",PLUM);tag(I_ORE,(int)Math.round(1.3d*luck())+" an hour",PLUM);tags();final double e=edge(max);
     final String t=tboss>=0&&!climb?"They stay on the trial you are repeating.":e>.9d?"They will push on through new stages.":"They train and replay bosses until they are ready.";final String[] l=fold(t,2,25,306);final float h=64+l.length*28;
     if(row(h,10)){panel(h);say("Stage "+max+(kindOf(max)==2?" boss":""),-152,-h/2+31,1,30,CRM,false);final String s=e>=1.7d?"Easy":e>.9d?"Close fight":"Too hard";X.font(1,24);final float w=X.measure(s)+28;X.fill=e>=1.7d?0xff8affa0:e>.9d?GOLD:0xffff8a7a;X.round(152-w,-h/2+13,w,36,18);say(s,152-w/2,-h/2+30,1,24,INK,true);for(int k=0;k<l.length;k++)say(l[k],-152,-h/2+66+k*28,2,25,SOFT,false);X.restore();}
     head("Steps");final int feet=reach(1),talk=reach(0);
@@ -430,13 +466,31 @@ abstract class Menu extends Crystal {
     title(-1,"Welcome back");final Log g=log;if(g==null){button("Go on",null,-1,GOLD,-1,null,true,DO_CLOSE,0);return;}
     para("Your team fought on for "+span(g.m)+(g.m>=DAY?", as long as it can alone":"")+(g.walk>0?", and you walked "+fmt(g.walk)+(g.walk==1?" step":" steps"):"")+".",CRM);
     if(max>g.from&&row(64,10)){panel(64);say("Stage "+g.from,-150,0,1,29,SOFT,false);X.save();X.scale(-1,1);icon(I_BACK,0,0,28,GOLD);X.restore();final String s="Stage "+max;X.font(1,29);say(s,150-X.measure(s),0,1,29,GOLD,false);X.restore();}
-    haul[0]=0;put(I_COIN,g.coins);put(I_GEM,g.gems);put(I_MEDAL,g.med);put(I_SCRL,g.scr);for(int i=0;i<5;i++)put(coin(i),g.bm[i]);for(int i=0;i<5;i++)put(gem(i),g.orb[i]);put(I_ROBE,g.gear);
+    haul[0]=0;put(I_COIN,g.coins);put(I_GEM,g.gems);put(I_MEDAL,g.med);put(I_SCRL,g.scr);put(I_ORE,g.ore);for(int i=0;i<5;i++)put(coin(i),g.bm[i]);for(int i=0;i<5;i++)put(gem(i),g.orb[i]);put(I_ROBE,g.gear);
     for(int i=0;i<haul[0];i+=3)if(row(46,4)){final int m=Math.min(3,haul[0]-i);for(int j=0;j<m;j++){final String s="+"+fmt(much[i+j]);final float x=(j-(m-1)/2f)*114;X.font(1,28);final float w=X.measure(s)+38,z=w>110?110/w:1;X.save();X.translate(x,0);X.scale(z,z);icon(haul[i+j+1]%100,-w/2+16,0,34,tint(haul[i+j+1]));say(s,-w/2+38,0,1,28,CRM,false);X.restore();}X.restore();}
     cy+=8;button("Collect",null,-1,GOLD,-1,null,true,DO_COLLECT,0);if(g.notes.isEmpty())return;head("What happened");
     for(int i=g.notes.size()-1,k=0;i>=0&&k<14;i--,k++){final Note o=g.notes.get(i);final String[] l=fold(o.s,1,25,236);final float h=52+l.length*28;if(!row(h,9))continue;panel(h);disc(-134,0,24,LEAF,o.icon,1.3);say(at(o.t),-96,-h/2+25,2,23,SOFT,false);for(int j=0;j<l.length;j++)say(l[j],-96,-h/2+53+j*28,1,25,CRM,false);X.restore();}
   }
   private final int[] haul=new int[20]; private final double[] much=new double[20];
   private void put(int ic,double v){if(v<=0)return;haul[++haul[0]]=ic;much[haul[0]-1]=v;}
+  /** Before the map: what it is, and what it needs from the watch. */
+  private void gate(){
+    title(I_PIN,"Loot map");para("Walk around your own streets and pick up coins, gems, orbs and star ore. Chests and rifts have someone to beat.",CRM);
+    if(senses()==0)skill(I_LOCK,GREY,"Not on this app yet","Run the new installer on your PC once. Then the watch can find you on the map.",false,-1,0,-1);
+    else{button("Use my location","The watch asks you to allow it",I_PIN,GOLD,-1,null,true,DO_PLACE,0);para("Pick \"Precise\" and \"While using\". Where you are stays on your watch. It only asks OpenFreeMap for the street map around you.",SOFT);}
+    button("Practice town","A made-up town, no GPS",I_MAP,PLUM,-1,null,true,DO_TOWN,1);
+  }
+  long chosen; // what the page about one find is about
+  private void found(){
+    final Spot s=spot(chosen);if(s==null){cy=88;title(I_PIN,"Gone");para("Its time was up. Something new turns up every half hour.",CRM);button("Back to the map",null,-1,GOLD,-1,null,true,DO_PAGE,MAPP);return;}
+    final boolean on=near(s),g=guarded(s);final long now=System.currentTimeMillis();if(row(158,0)){glow(X,0,12,104,colour(s),.8);sprite(s,0,64,2.5,1);X.restore();}
+    if(row(54,2)){final String t=called(s);txt(t,0,0,fit(t,0,48,330),CRM,false);X.restore();}para((s.k==POST?"Training post. ":"")+SPD[s.k]+".",CRM);
+    tag(I_PIN,on?"In reach":(int)Math.round(far(s))+" m away",on?0xff8affa0:PLUM);tag(-1,s.wait>0?"Ready in "+span((s.wait-now)/60000d):s.end>0?"Gone in "+span((s.end-now)/60000d):"Ready",PLUM);tags();
+    if(g&&on)button("Fight",s.k==RIFT?"A boss is coming through":"A captain guards it",I_SWORD,RED,-1,null,true,DO_BATTLE,0);else if(g)para((s.k==RIFT?"Close it by beating the boss that comes through.":"Someone strong is sitting on it.")+" Get within "+REACH+" m to fight.",SOFT);
+    final boolean mine=on&&!g&&s.wait==0&&!fast();if(mine)button(s.k==POST?"Train here":"Pick it up",null,I_CHECK,GOLD,-1,null,true,DO_GRAB,0);
+    if(!on){if(town)button("Run there",null,I_SHOE,GOLD,-1,null,true,DO_RUN,0);else button("Walk there","Opens Google Maps",I_PIN,GOLD,-1,null,true,DO_ROUTE,0);}button("Back to the map",null,-1,PLUM,-1,null,true,DO_PAGE,MAPP);
+    if(!town&&reach(2)>1)toggle("Search while walking","Screen off, simple loot only",hunts,DO_HUNT);
+  }
   private void ask(){title(-1,"Browser save");para(askWho,CRM);button("Load it",null,-1,GOLD,-1,null,true,DO_LOAD,1);button("Keep this one",null,-1,PLUM,-1,null,true,DO_LOAD,0);}
   private void invite(){title(I_BELL,"Stay in touch");para("Your team can send you news while the game is closed, and your steps can make drops better.",CRM);button("Turn on","The watch asks you to allow it",-1,GOLD,-1,null,true,DO_ALLOW,0);button("Not now",null,-1,PLUM,-1,null,true,DO_CLOSE,0);para("You can change this on the Grind page.",SOFT);}
   private void renewal(){

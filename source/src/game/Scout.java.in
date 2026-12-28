@@ -1,0 +1,31 @@
+package com.ringbreakers.game;
+
+import android.content.*;
+import java.util.*;
+
+/** Looks for loot while the player walks with the screen off. The app's walking service hands over every position and does what the lines say. */
+public final class Scout {
+  private static final long STILL=20*60000L; // after that long without getting anywhere the search ends
+  private static Game g; private static int turn=-1,finds; private static long moved,kept,start; private static double mx,my,from; private static boolean dirty; private static final ArrayList<Grind.Gain> bag=new ArrayList<Grind.Gain>(); private static final HashSet<Long> told=new HashSet<Long>();
+  private Scout(){}
+
+  /** text = what the quiet notification says, buzz = a pattern, post = news worth a look, stop = the walk is over. */
+  public static String walk(Context c,long now,double lat,double lng,float acc){
+    final SharedPreferences sp=c.getSharedPreferences("save",0);if(acc>120)return "";
+    if(g==null||sp.getInt("turn",0)!=turn){
+      final HashMap<Long,Atlas> had=g==null?null:g.tiles;g=new Game();g.fresh();if(!Keep.load(g,sp)){g=null;return "stop\n";}if(had!=null)g.tiles.putAll(had);turn=sp.getInt("turn",0);dirty=false;kept=now;
+      if(now-moved>STILL||start==0){start=now;from=g.met;finds=0;bag.clear();told.clear();moved=now;mx=my=0;}
+    }
+    final StringBuilder s=new StringBuilder();final double was=g.met;int k=g.fix(lat,lng,acc,now);g.rx=g.tx;g.ry=g.ty;dirty|=g.met!=was;final double x=g.tx,y=g.ty;
+    if(mx==0||Math.hypot(x-mx,y-my)*g.cellM>40){mx=x;my=y;moved=now;}
+    final int tx=(int)x>>4,ty=(int)y>>4;if(!g.tiles.containsKey(Roam.piece(tx,ty))){final Atlas a=Folio.open(c,tx,ty);if(a==null)Folio.want(sp,tx,ty);else{if(g.tiles.size()>3)g.tiles.clear();g.tiles.put(Roam.piece(tx,ty),a);}}
+    final ArrayList<Grind.Gain> got=new ArrayList<Grind.Gain>();for(;k>0;k--)got.addAll(g.prize());final boolean chest=!got.isEmpty();g.scout(now);final int many=g.n[Fight.LOOTS];if(g.hunts)got.addAll(g.forage(now));finds+=g.n[Fight.LOOTS]-many+(chest?1:0);
+    for(Grind.Gain q:got){Grind.Gain o=null;for(Grind.Gain b:bag)if(b.k==q.k&&b.t==q.t)o=b;if(o==null)bag.add(q);else o.n+=q.n;}
+    if(!got.isEmpty()){s.append(chest?"buzz\t0,60,60,120\n":"buzz\t0,70\n");dirty=true;}
+    if(!g.fast())for(Roam.Spot q:g.spots)if(g.guarded(q)&&g.near(q)&&told.add(q.id^q.end))s.append("post\t2\tnews\t").append(q.k==Roam.RIFT?"A rift is open close by":"Guarded chest close by").append("\tOpen the map to fight for it.\t0\t0\n");
+    final boolean over=now-moved>STILL||!g.hunts;
+    if(over||dirty&&(!got.isEmpty()||now-kept>30000)){g.grind(Math.max(0,now-sp.getLong("seen",now)),0,now);turn=Keep.store(g,sp,g.code(),now,true);kept=now;dirty=false;}
+    if(!got.isEmpty()||now-start<6000||finds==0)s.append("text\t").append(finds==0?"Looking for loot":finds==1?"1 find":finds+" finds").append('\t').append(finds==0?"It goes on with the screen off.":Grind.words(bag,3)+". "+Math.round((g.met-from)/10)*10+" m walked.").append('\n');
+    if(over){g=null;start=0;sp.edit().putBoolean("roaming",false).commit();s.append("stop\n");}return s.toString();
+  }
+}

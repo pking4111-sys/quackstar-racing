@@ -1,0 +1,96 @@
+package com.ringbreakers.game;
+
+import java.util.*;
+import static com.ringbreakers.game.Data.*;
+
+/** The loot map's rules: where the player is, what lies about, and what it is worth. Places are counted in cells: the world is 2^18 of them wide, about 95 metres each in London, and one map tile holds 16 by 16. Kept in step with the browser game. */
+abstract class Roam extends Grind {
+  static final int CELLS=262144,REACH=50,LONG=75,TRAIL=500,DENS=50; static final long HALFHOUR=1800000L; // half an hour for each find; metres an arm, a post and a trail chest reach
+  static final int BAG=0,SPRING=1,CLUSTER=2,STAR=3,CASE=4,CHEST=5,RIFT=6,POST=7,CHESTS=8;
+  static final int[] SPW={300,200,165,165,70,80,20},SPI={I_COIN,I_ORB,I_GEM,I_ORE,I_SCRL,I_CROWN,I_SKULL,I_MIS},SPC={GOLD,0,0xffff8ad0,0xff7ff0d0,0xfff6e5bd,0xffff8a5a,0xffb48bff,GOLD};
+  static final String[] SPN={"Coin pouch","Spirit spring","Gem cluster","Fallen star","Scroll case","Guarded chest","Rift","Training post"},SPD={"Coins","Spirit orbs","Gems for summons","Star ore for your gear","Scrolls and medals","Rare gear, star ore and gems","The best gear, star ore and 60 gems","Gems, orbs and star ore"};
+  /** Something on the map. end = when it is gone, wait = when a post is ready again, hit = when it was struck, in = it was already within reach the last time. */
+  static final class Spot { int k,h,ty; double x,y; long id,end,wait; String name; float hit=-9; boolean in; }
+
+  final HashMap<Long,Atlas> tiles=new HashMap<Long,Atlas>(); final HashMap<Long,Long> taken=new HashMap<Long,Long>(),rested=new HashMap<Long,Long>(); final ArrayList<Spot> spots=new ArrayList<Spot>();
+  double rx,ry,tx,ty,ax,ay,cellM=95; long anchored; boolean placed; float wobble,pace; int sheet; // where the figure stands and where it is going, the point the way is measured from, metres in a cell, how sure the GPS is, metres a second; sheet goes up with every new tile
+
+  static Town place; boolean town; ArrayList<double[]> path=new ArrayList<double[]>(); private double[] real; // the practice town, whether the player is in it, and the way they are running
+
+  static double cx(double lng){return (lng+180)/360*CELLS;}
+  static double cy(double lat){final double s=Math.sin(Math.toRadians(lat));return (.5d-Math.log((1+s)/(1-s))/(4*Math.PI))*CELLS;}
+  static double lng(double x){return x/CELLS*360-180;}
+  static double lat(double y){return Math.toDegrees(Math.atan(Math.sinh(Math.PI*(1-2*y/CELLS))));}
+  static double metres(double y){return 40075016.7d/CELLS/Math.cosh(Math.PI*(1-2*y/CELLS));}
+  static long piece(int x,int y){return (long)x<<14|y;}
+  int colour(Spot s){return s.k==SPRING||s.k==POST?TCOL[s.ty]:SPC[s.k];}
+  String called(Spot s){return s.k==POST?s.name:s.k==SPRING?TYPE[s.ty]+" spring":SPN[s.k];}
+  double far(Spot s){return Math.hypot(s.x-rx,s.y-ry)*cellM;}
+  boolean near(Spot s){return far(s)<=(s.k==POST?LONG:REACH);}
+  boolean guarded(Spot s){return s.k==CHEST||s.k==RIFT;}
+
+  /** What a cell holds right now. The same place holds the same thing for everyone until its half hour is up. */
+  Spot spawn(int x,int y,long now){
+    final long ph=hsh(x,y,1)%HALFHOUR,t=(now+ph)/HALFHOUR;final int n=(int)t;if(hsh(x,y,n+2)%100>=(town?17:DENS))return null;final int h=hsh(x+7,y-3,n);final Atlas a=tiles.get(piece(x>>4,y>>4));final Spot s=new Spot();
+    if(a!=null){final int[] w=a.walk[(y&15)*16+(x&15)];if(w.length==0)return null;final int i=(h>>10)%(w.length>>1)*2;s.x=(x>>4)*16+w[i]/256d;s.y=(y>>4)*16+w[i+1]/256d;}else{s.x=x+.12d+.76d*((h>>4)%97)/97;s.y=y+.12d+.76d*((h>>12)%89)/89;}
+    int q=h%1000,k=0;while(k<SPW.length-1&&(q-=SPW[k])>=0)k++;s.k=k;s.h=h;s.id=(long)x<<18|y;s.end=(t+1)*HALFHOUR-ph;s.ty=(h>>7)%10<6?hsh(x>>2,y>>2,9)%5:(h>>14)%5;return s;
+  }
+  /** Looks round again for whatever is within a few hundred metres. Gives back how many more things have come within reach. */
+  int scout(long now){
+    for(Iterator<Long> i=taken.values().iterator();i.hasNext();)if(i.next()<now)i.remove();for(Iterator<Long> i=rested.values().iterator();i.hasNext();)if(i.next()<now)i.remove();
+    final ArrayList<Spot> was=new ArrayList<Spot>(spots);spots.clear();final int x=(int)rx,y=(int)ry;for(int j=-5;j<6;j++)for(int i=-5;i<6;i++){final Spot s=spawn(x+i,y+j,now);if(s!=null){final Long e=taken.get(s.id);if(e==null||e!=s.end)spots.add(s);}}
+    for(Atlas a:tiles.values())for(Atlas.Place p:a.places){final Spot s=new Spot();s.k=POST;s.x=a.x*16+p.x/256d;s.y=a.y*16+p.y/256d;if(far(s)>520)continue;s.name=p.name;s.ty=hsh(p.x,p.y,3)%5;s.h=hsh(p.x,p.y,4);s.id=1L<<52|(long)(a.x*4096+p.x)<<26|a.y*4096+p.y;final Long w=rested.get(s.id);s.wait=w==null?0:w;spots.add(s);}
+    for(Spot s:spots)for(Spot o:was)if(o.id==s.id){s.hit=o.hit;s.in=o.in;}Collections.sort(spots,new Comparator<Spot>(){public int compare(Spot a,Spot b){return Double.compare(a.y,b.y);}});
+    int more=0;for(Spot s:spots){final boolean at=s.wait==0&&near(s);if(at&&!s.in)more++;s.in=at;}return more;
+  }
+  Spot spot(long id){for(Spot s:spots)if(s.id==id)return s;return null;}
+  /** The nearest thing that can be picked up or fought for, or null. */
+  Spot nearest(){Spot b=null;for(Spot s:spots)if(s.wait==0&&(b==null||far(s)<far(b)))b=s;return b;}
+
+  private int amount(double lo,double hi,int h){return some((lo+h%997/997d*(hi-lo))*luck());}
+  private Gain pouch(double m,int h){return new Gain(COINS,Math.round(ecoin(Math.max(1,max-1))*m*(.85d+h%89/300d)*luck()),0);}
+  /** What a find is worth. */
+  ArrayList<Gain> spoils(int k,int h,int ty){
+    final ArrayList<Gain> r=new ArrayList<Gain>();
+    switch(k){
+      case BAG:r.add(pouch(150,h));break;case SPRING:r.add(new Gain(ORBS,Math.max(1,amount(3,6,h)),ty));break;case CLUSTER:r.add(new Gain(GEMS,8+h%11,0));break;case STAR:r.add(new Gain(ORE,Math.max(1,amount(2,4.6d,h)),0));break;case CASE:r.add(new Gain(SCROLLS,3+h%4,0));r.add(new Gain(MEDALS,1+h%2,0));break;
+      case CHEST:r.add(new Gain(GEMS,20,0));r.add(new Gain(ORE,Math.max(2,amount(3,5,h)),0));r.add(pouch(200,h));break;case RIFT:r.add(new Gain(GEMS,60,0));r.add(new Gain(ORE,amount(7,10,h),0));r.add(new Gain(MEDALS,5,0));r.add(new Gain(ORBS,amount(6,10,h),ty));break;
+      case CHESTS:r.add(new Gain(GEMS,10,0));r.add(new Gain(ORE,Math.max(1,amount(2,3,h)),0));r.add(pouch(120,h));break;default:r.add(new Gain(GEMS,4,0));if(h%2==1)r.add(new Gain(ORE,1,0));r.add(new Gain(ORBS,Math.max(1,amount(1,2,h)),ty));
+    }
+    return r;
+  }
+  /** Picks something up, or strikes a post. */
+  ArrayList<Gain> pick(Spot s,long now){
+    if(s.k==POST){s.wait=now+(town?3600000L:600000L);rested.put(s.id,s.wait);}else{taken.put(s.id,s.end);spots.remove(s);}n[LOOTS]++;final ArrayList<Gain> q=spoils(s.k,s.k==POST?hsh((int)s.id,s.h,(int)(now/60000)):s.h,s.ty);for(Gain g:q)take(g,null);return q;
+  }
+
+  /** A new position. Returns how many trail chests the way just walked has paid for. The way is measured from an anchor that only moves on once it is longer than the GPS's own wobble. */
+  int fix(double la,double lo,float acc,long now){
+    final double x=cx(lo),y=cy(la);cellM=metres(y);if(Math.hypot(x-rx,y-ry)*cellM>400||!placed&&Math.abs(now-anchored)>600000){rx=ax=x;ry=ay=y;anchored=now;pace=0;}placed=true;tx=x;ty=y;wobble=acc;
+    final double d=Math.hypot(x-ax,y-ay)*cellM,t=(now-anchored)/1000d;int c=0;if(d>Math.max(8,Math.min(30,acc*.7d))){pace=(float)(d/Math.max(1,t));if(pace<4.5&&acc<45)c=stride(d);ax=x;ay=y;anchored=now;}else if(t>12)pace=0;return c;
+  }
+  /** Into the practice town, or back to the real streets. */
+  void visit(boolean yes){
+    if(yes==town)return;town=yes;path.clear();spots.clear();tiles.clear();sheet++;
+    if(yes){real=new double[]{rx,ry,cellM,placed?1:0};if(place==null)place=new Town();tiles.put(piece(Town.AT,Town.AT),place.map);cellM=95;rx=tx=Town.AT*16+8.4d;ry=ty=Town.AT*16+8.5d;placed=true;}
+    else{rx=tx=real[0];ry=ty=real[1];cellM=real[2];placed=false;}
+  }
+  /** Runs along the streets of the town. */
+  void runTo(double x,double y){final double lo=Town.AT*16+1.2d,hi=Town.AT*16+15;path=place.way(rx,ry,Math.max(lo,Math.min(hi,x)),Math.max(lo,Math.min(hi,y)));}
+  /** Picks up everything within reach that nobody guards, for a player who isn't looking. Gives back what it was. */
+  ArrayList<Gain> forage(long now){final ArrayList<Gain> l=new ArrayList<Gain>();if(fast()||!placed)return l;for(Spot s:new ArrayList<Spot>(spots))if(near(s)&&!guarded(s)&&s.wait==0)l.addAll(pick(s,now));return l;}
+  /** What a trail chest holds. */
+  ArrayList<Gain> prize(){final ArrayList<Gain> q=spoils(CHESTS,hsh((int)met,n[WALKS],7),rnd.nextInt(5));for(Gain g:q)take(g,null);return q;}
+  int stride(double d){met+=d;trail+=d;n[WALKS]=(int)(met/1000);int c=0;while(trail>=TRAIL){trail-=TRAIL;c++;}return c;}
+  /** Driving hides the loot. */
+  boolean fast(){return pace>8;}
+
+  /* ---------- kept between two starts ---------- */
+  private static String list(HashMap<Long,Long> m){final StringBuilder s=new StringBuilder();for(Map.Entry<Long,Long> e:m.entrySet())s.append(e.getKey()).append(':').append(e.getValue()).append(';');return s.toString();}
+  private static void list(HashMap<Long,Long> m,String s){m.clear();try{for(String q:s.split(";"))if(q.length()>0){final String[] v=q.split(":");m.put(Long.parseLong(v[0]),Long.parseLong(v[1]));}}catch(RuntimeException e){}}
+  String visited(){final double[] r=town&&real!=null?real:new double[]{rx,ry,cellM,placed?1:0};return list(taken)+"|"+list(rested)+"|"+r[0]+";"+r[1]+";"+r[2]+";"+ax+";"+ay+";"+anchored;}
+  void visited(String s){
+    final String[] p=s.split("\\|",-1);if(p.length<2)return;list(taken,p[0]);list(rested,p[1]);
+    if(p.length>2&&!town)try{final String[] v=p[2].split(";");final double x=Double.parseDouble(v[0]),y=Double.parseDouble(v[1]);if(x>0&&y>0){rx=tx=x;ry=ty=y;cellM=Double.parseDouble(v[2]);ax=Double.parseDouble(v[3]);ay=Double.parseDouble(v[4]);anchored=Long.parseLong(v[5]);}}catch(RuntimeException e){}
+  }
+}

@@ -1,0 +1,59 @@
+package com.ringbreakers.game;
+
+import android.content.*;
+import android.net.*;
+import java.io.*;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.regex.*;
+import java.util.zip.*;
+
+/** Pieces of street map, kept on the watch so that they are there on a walk without internet. They come from OpenFreeMap, which gives away OpenStreetMap's data. */
+final class Folio {
+  static final int MOST=150; static String HOME="https://tiles.openfreemap.org/planet"; private static String at; private static long asked;
+  private Folio(){}
+  private static File dir(Context c){final File d=new File(c.getFilesDir(),"streets");d.mkdirs();return d;}
+  private static File file(Context c,int x,int y){return new File(dir(c),x+"."+y);}
+  static boolean has(Context c,int x,int y){return file(c,x,y).exists();}
+  /** Old enough to be worth fetching again. */
+  static boolean stale(Context c,int x,int y){return System.currentTimeMillis()-file(c,x,y).lastModified()>60*86400000L;}
+
+  /** A piece that is on the watch, or null. */
+  static Atlas open(Context c,int x,int y){
+    final File f=file(c,x,y);if(!f.exists())return null;
+    try{final InputStream i=new FileInputStream(f);final byte[] b;try{b=all(i);}finally{i.close();}final Atlas a=Atlas.read(plain(b),x,y);if(a==null)f.delete();return a;}catch(IOException e){f.delete();return null;}
+  }
+  private static byte[] all(InputStream i)throws IOException{final ByteArrayOutputStream o=new ByteArrayOutputStream();final byte[] b=new byte[16384];int n;while((n=i.read(b))>0){o.write(b,0,n);if(o.size()>12000000)throw new IOException("too big");}return o.toByteArray();}
+  private static boolean packed(byte[] b){return b.length>2&&b[0]==31&&(b[1]&255)==139;}
+  static byte[] plain(byte[] b)throws IOException{return packed(b)?all(new GZIPInputStream(new ByteArrayInputStream(b))):b;}
+
+  /** Fetches a piece and keeps it. w = the network to use, or null for the usual one. */
+  static void fetch(Context c,Network w,int x,int y)throws IOException{
+    if(at==null||System.currentTimeMillis()-asked>6*3600000L){final Matcher m=Pattern.compile("\"tiles\"\\s*:\\s*\\[\\s*\"([^\"]+)\"").matcher(new String(get(HOME,w),"UTF-8"));if(!m.find()||HOME.startsWith("https:")&&!m.group(1).replace("\\/","/").startsWith("https://"))throw new IOException("no map there");at=m.group(1).replace("\\/","/");asked=System.currentTimeMillis();}
+    byte[] b=get(at.replace("{z}","14").replace("{x}",""+x).replace("{y}",""+y),w);if(Atlas.read(plain(b),x,y)==null)throw new IOException("not a map");
+    if(!packed(b)){final ByteArrayOutputStream o=new ByteArrayOutputStream();final GZIPOutputStream z=new GZIPOutputStream(o);z.write(b);z.close();b=o.toByteArray();}
+    final File f=file(c,x,y),t=new File(dir(c),"new");final FileOutputStream o=new FileOutputStream(t);try{o.write(b);}finally{o.close();}f.delete();if(!t.renameTo(f))throw new IOException("no room");
+  }
+  /** What lies at an address; nothing at all where there is no map, out at sea. */
+  private static byte[] get(String u,Network w)throws IOException{
+    final URL a=new URL(u);final HttpURLConnection h=(HttpURLConnection)(w==null?a.openConnection():w.openConnection(a));
+    try{h.setConnectTimeout(9000);h.setReadTimeout(20000);h.setRequestProperty("User-Agent","Ringbreakers watch game (github.com/pking4111-sys/quackstar-racing)");h.setRequestProperty("Accept-Encoding","gzip");final int k=h.getResponseCode();if(k==204||k==404)return new byte[0];if(k!=200)throw new IOException("answer "+k);final byte[] b=all(h.getInputStream());return u.equals(HOME)?plain(b):b;}finally{h.disconnect();}
+  }
+  /** Keeps the pieces used last and throws the rest away. */
+  static void tidy(Context c){
+    final File[] l=dir(c).listFiles();if(l==null||l.length<=MOST)return;Arrays.sort(l,new Comparator<File>(){public int compare(File a,File b){return Long.compare(a.lastModified(),b.lastModified());}});for(int i=0;i<l.length-MOST;i++)l[i].delete();
+  }
+
+  /** Something to do once there is internet. */
+  interface Errand { void run(Network w)throws IOException; }
+  /** Runs an errand over Wi-Fi that is switched on just for this. False when there is none. */
+  static boolean overWifi(Context c,Errand e){
+    final ConnectivityManager m=(ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);if(m==null)return false;final BlockingQueue<Network> got=new LinkedBlockingQueue<Network>();final ConnectivityManager.NetworkCallback cb=new ConnectivityManager.NetworkCallback(){@Override public void onAvailable(Network n){got.offer(n);}};
+    try{m.requestNetwork(new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),cb);try{final Network w=got.poll(20,TimeUnit.SECONDS);if(w==null)return false;e.run(w);return true;}finally{m.unregisterNetworkCallback(cb);}}catch(Exception x){return false;}
+  }
+
+  /** Places that were visited without a street map; they are fetched the next time there is internet. */
+  static void want(SharedPreferences sp,int x,int y){final String k=x+"."+y+";",s=sp.getString("wanted","");if(!s.contains(k))sp.edit().putString("wanted",(s.length()>400?s.substring(s.indexOf(';')+1):s)+k).apply();}
+  static ArrayList<int[]> wanted(SharedPreferences sp){final ArrayList<int[]> l=new ArrayList<int[]>();for(String s:sp.getString("wanted","").split(";"))try{final int i=s.indexOf('.');if(i>0)l.add(new int[]{Integer.parseInt(s.substring(0,i)),Integer.parseInt(s.substring(i+1))});}catch(NumberFormatException e){}return l;}
+}

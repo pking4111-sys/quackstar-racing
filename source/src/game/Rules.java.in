@@ -8,24 +8,28 @@ abstract class Rules extends Fight {
   static final int[] CAP={20,40,60,85,150},MED={4,10,24,50},SKL={3,10,18,32,50};
   static final String[] RANK={"R","SR","SSR","UR","LR"},RAR={"Rare","Epic","Legend","Mythic","Cosmic","Fusion"};
   static final float[] ODDS={58,28,9,3.7,1.3};
-  static final int COSMIC=4,FUSED=5,BONUS[]={4,6,10,20,40};
+  static final int COSMIC=4,FUSED=5,BONUS[]={4,6,10,20,40},REFUND[]={5,8,15,35,60};
   // zenith awakening: medals each step costs, the best step a rank allows, and which boss carries each type's medals
   static final int[] ZC={10,20,35,60,90,130,180},ZCAP={0,0,2,4,7},WB={4,3,0,2,1};
   static final double ZM=1.25d; static final int FCOST=20,OLD=15,MID=33; // OLD and MID = how many fighters the first and the second watch version knew
   // potential: what each of its ten steps costs in spirit orbs of the fighter's own type
   static final int[] PC={8,14,22,34,50,70,95,125,160,200}; static final double PM=1.06d;
-  static final int[] RCOL={0xff7fb4d8,0xffd98cff,GOLD,0xffff5a76,0xff9be8ff,0xffff9ad8},RKC={0xff9cc6dc,0xff7fe0b0,0xffd98cff,0xffffa04a,0xffffe14d},GCOL={0xffb8b0c0,0xff5cc4ff,0xffd98cff,GOLD};
+  static final int[] RCOL={0xff7fb4d8,0xffd98cff,GOLD,0xffff5a76,0xff9be8ff,0xffff9ad8},RKC={0xff9cc6dc,0xff7fe0b0,0xffd98cff,0xffffa04a,0xffffe14d},GCOL={0xffb8b0c0,0xff5cc4ff,0xffd98cff,GOLD,0xffff5a76,0xff9be8ff};
   static final String[] SKN={"Flurry","Sharp eye","Ghost step","Second wind","Iron guard","Deep breath","Counter","Giant slayer","Hot blood","Last stand"};
   static final int[] SKI={I_COMBO,I_EYE,I_GALE,I_HEART,I_SHIELD,I_STAR,I_SWAP,I_SKULL,I_BLAZE,I_UP};
-  static final String[][] GEARN={{"Worn wraps","Fang gloves","Meteor gauntlets","Titan fists"},{"Patched gi","Monk robe","Dragon silk","Star mantle"},{"Cord charm","Jade charm","Storm bell","Eclipse seal"}};
+  static final String[][] GEARN={{"Worn wraps","Fang gloves","Meteor gauntlets","Titan fists","Godsplitters","Hands of the first fight"},{"Patched gi","Monk robe","Dragon silk","Star mantle","Phoenix vestment","Robe of every sky"},{"Cord charm","Jade charm","Storm bell","Eclipse seal","Heart of the storm","The first light"}};
+  // how strong each grade is, how often it drops (from fights, from chests, from a rift), what a rank multiplies, what it costs in star ore, and what else it brings
+  static final double[] GM={1,1.3d,1.7d,2.2d,2.8d,3.5d}; static final float[][] GO={{.55,.83,.955,.994,.9994,1},{.1,.4,.72,.93,.988,1},{0,.1,.4,.78,.95,1}};
+  static final int GKN=10,OC[]={5,8,12,18,26,36,48,62,78,96}; static final double GKM=1.7d; static final float[] GP={1.5,1.5,5};
   static final String[] GEART={"Attack","Health","Crit damage"},SLOT={"gloves","robe","charm"};
-  static final String[] MISN={"Defeat enemies","Land super attacks","Defeat bosses","Transform in battle","Awaken fighters","Summon fighters","Land team-up supers","Clear boss rushes","Clear trial levels","Take Zenith steps","Fuse fighters","Finish expeditions","Break titan layers","Unlock potential"};
-  static final int[] MISG={25,20,1,3,1,5,5,1,5,2,1,3,10,5},MISR={30,30,60,40,80,40,50,100,50,80,150,60,60,50};
+  static final String[] MISN={"Defeat enemies","Land super attacks","Defeat bosses","Transform in battle","Awaken fighters","Summon fighters","Land team-up supers","Clear boss rushes","Clear trial levels","Take Zenith steps","Fuse fighters","Finish expeditions","Break titan layers","Unlock potential","Find loot on the map","Walk with the map open, in km","Ascend gear"};
+  static final int[] MISG={25,20,1,3,1,5,5,1,5,2,1,3,10,5,10,1,1},MISR={30,30,60,40,80,40,50,100,50,80,150,60,60,50,60,60,80};
 
   static final class Own { int lv=1,aw,st,z,p; int[] sl={1,1,1,1,1}; }
   /** Three fighters on the road: where to, how many minutes it takes in all, and how many are left. */
   static final class Trip { int d,m; double left; int[] ids; }
-  static final class Gear { int p,r,up; }
+  /** p = the piece itself, r = its grade, up = forged 0 to 10, k = ranks taken. Forging and ranks belong to the slot, so a better piece keeps them. */
+  static final class Gear { int p,r,up,k; }
   static final class Toast { String s; int icon,col; float t; }
   static final class Got { int id; String t; boolean fresh; }
 
@@ -35,10 +39,13 @@ abstract class Rules extends Fight {
   Own[] own; Gear[] gear; int[] mt; boolean auto; int speed=1;
   final java.util.ArrayList<Toast> toasts=new java.util.ArrayList<Toast>();
 
+  int ore; double met,trail; // star ore, metres walked with the map open, and how far along the next trail chest is
+  int streak,dqDay,dqDone,cupDay,cupUsed,goalDay,goalDone; int[] dqI={},dqB={}; boolean[] alb=new boolean[N]; boolean roams=true; // the gift streak, today's tasks, tournament and step goals, which fighters the album has paid for, and whether this watch can show the map
+
   abstract void save();
 
   void fresh(){
-    coins=60;gems=150;med=scr=pity=pity2=cool=farm=day=0;bm=new int[5];tr=new int[5];orb=new int[5];tt=new int[5];trips=new Trip[3];loop=true;raid=null;tboss=-1;fz=null;stage=max=tier=1;own=new Own[N];own[KIRO_]=new Own();own[MARIS_]=new Own();own[BRONT_]=new Own();gear=new Gear[3];mt=new int[COUNTS];n=new int[COUNTS];auto=true;team=new int[]{KIRO_,MARIS_,BRONT_};
+    coins=60;gems=150;med=scr=pity=pity2=cool=farm=day=0;bm=new int[5];tr=new int[5];orb=new int[5];tt=new int[5];trips=new Trip[3];loop=true;ore=0;met=trail=0;streak=dqDay=dqDone=cupDay=cupUsed=goalDay=goalDone=0;dqI=new int[0];dqB=new int[0];alb=new boolean[N];raid=null;tboss=-1;fz=null;stage=max=tier=1;own=new Own[N];own[KIRO_]=new Own();own[MARIS_]=new Own();own[BRONT_]=new Own();gear=new Gear[3];mt=new int[COUNTS];n=new int[COUNTS];auto=true;team=new int[]{KIRO_,MARIS_,BRONT_};
     for(int i=0;i<N;i++)units[i]=null;link=turn=0;
   }
 
@@ -48,15 +55,22 @@ abstract class Rules extends Fight {
   static double eatk(int s){return 15*Math.pow(1.095d,s-1);}
   static int kindOf(int s){return s%10==0?2:s%10==5?1:0;}
   static double tcost(int l){return Math.round(9*Math.pow(1.066d,l));}
-  double gv(int i){return gear[i]==null?0:gear[i].p*(1+.06d*gear[i].up)/100;}
-  double gcost(Gear g){return Math.round(ecoin(max)*9*(1+g.up));}
+  double gv(int i){final Gear g=gear[i];return g==null?0:g.p*(1+.06d*g.up)*Math.pow(GKM,g.k)/100;}
+  double gcost(Gear g){return Math.round(ecoin(max)*9*(1+g.up)*(1+.6d*g.k));}
+  boolean canAscend(int i){final Gear g=gear[i];return g!=null&&g.up>9&&g.k<GKN&&ore>=OC[g.k];}
+  int set(){int k=GKN;for(Gear g:gear)k=Math.min(k,g==null?0:g.k);return k;}
+  @Override float perk(int i){return gear[i]==null?0:gear[i].k*GP[i];}
+  private double sets(){return 1+.04d*set();}
+  boolean forge(int i){final Gear g=gear[i];if(g==null||g.up>9)return false;final double c=gcost(g);if(coins<c)return false;coins-=c;g.up++;n[FORGED]++;return true;}
+  /** How many steps of forging the coins would pay for. */
+  int forges(int i){final Gear g=new Gear();g.up=gear[i].up;g.k=gear[i].k;double c=coins;int k=0;while(g.up<10&&c>=gcost(g)){c-=gcost(g);g.up++;k++;}return k;}
   boolean mixed(){int a=FIGHTERS[team[0]].type,b=FIGHTERS[team[1]].type,c=FIGHTERS[team[2]].type;return a!=b&&b!=c&&a!=c;}
   private double bonus(int id){return 1+(FIGHTERS[id].type==FIGHTERS[team[0]].type?.15d:0)+(mixed()?.1d:0);}
   double mul(int id){Own o=own[id];return Math.pow(1.055d,o.lv-1)*Math.pow(1.38d,o.aw)*Math.pow(ZM,o.z)*Math.pow(PM,o.p)*(1+.1d*o.st)*RM[FIGHTERS[id].rare];}
   int sharers(int k){int c=0;for(int id:team)for(int q:FIGHTERS[id].links)if(q==k)c++;return c;}
   @Override float link(int k){final int c=sharers(k);return c>1?LINKV[k]*(c-1):0;}
-  @Override double atk(int id){return FIGHTERS[id].atk*mul(id)*(1+gv(0))*(1+link(L_TEMPER)/100)*bonus(id);}
-  @Override double hpOf(int id){return FIGHTERS[id].hp*mul(id)*(1+gv(1))*(1+link(L_ROOTS)/100)*bonus(id);}
+  @Override double atk(int id){return FIGHTERS[id].atk*mul(id)*(1+gv(0))*(1+link(L_TEMPER)/100)*bonus(id)*sets();}
+  @Override double hpOf(int id){return FIGHTERS[id].hp*mul(id)*(1+gv(1))*(1+link(L_ROOTS)/100)*bonus(id)*sets();}
   @Override double crit(){return gv(2);}
   @Override int maxForm(int id){final Own o=own[id];return o==null||o.aw<1?0:o.aw<3?1:o.z<3?2:3;}
   @Override int ultimate(int id){return own[id].aw<4?0:own[id].z>=7?2:3;}
@@ -67,7 +81,7 @@ abstract class Rules extends Fight {
   boolean canZenith(int id){final Own o=own[id];return o!=null&&o.z<ZCAP[o.aw]&&bm[WB[FIGHTERS[id].type]]>=ZC[o.z];}
   boolean canGrow(int id){final Own o=own[id];return o!=null&&o.p<10&&orb[FIGHTERS[id].type]>=PC[o.p];}
   /** What today's steps are worth: twice the drops at 10,000, and a little more after that. */
-  double luck(){return 1+Math.min(1,steps/10000d)+Math.max(0,Math.min(.5d,(steps-10000)/20000d));}
+  double luck(){return 1+Math.min(1,steps/10000d)+Math.max(0,Math.min(.5d,(steps-10000)/20000d))+perk(2)/100;}
   static int some(double q){final int k=(int)q;return k+(R()<q-k?1:0);}
   // titan raids: the level comes from what was broken before, ten layers each
   static final double TITAN=.42d;
@@ -92,24 +106,54 @@ abstract class Rules extends Fight {
   boolean hush; // no messages while the grind is being worked out
   void toast(String s,int icon,int col){if(hush)return;Toast t=new Toast();t.s=s;t.icon=icon;t.col=col;toasts.add(t);if(toasts.size()>4)toasts.remove(0);}
   int train(int id,int k){Own o=own[id];int d=0;while(d<k&&o.lv<CAP[o.aw]&&coins>=tcost(o.lv)){coins-=tcost(o.lv);o.lv++;d++;for(int i=0;i<5;i++)if(SKL[i]==o.lv)toast(FIGHTERS[id].name+" learned "+SKN[FIGHTERS[id].skills[i]],I_STAR,GOLD);}return d;}
-  void autoTrain(){if(!auto)return;for(int g=0;g<60;g++){int b=-1;for(int id:team)if(own[id].lv<CAP[own[id].aw]&&(b<0||own[id].lv<own[b].lv))b=id;if(b<0||train(b,1)==0)return;}}
-  void drop(int s){
-    final int i=rnd.nextInt(3),r;final float q=R();r=q<.55?0:q<.83?1:q<.96?2:3;final int p=(int)Math.round((5+s*1.1d)*new double[]{1,1.3d,1.7d,2.2d}[r]*(.85d+R()*.3d));final Gear o=gear[i];
-    if(o==null||p>o.p*(1+.06d*o.up)){Gear g=new Gear();g.p=p;g.r=r;gear[i]=g;toast("New gear: "+GEARN[i][r],I_GEAR+i,GCOL[r]);}else coins+=ecoin(s)*2;
+  void autoTrain(){if(!auto)return;for(int g=0;g<60;g++){int b=-1;for(int id:team)if(own[id].lv<CAP[own[id].aw]&&(b<0||own[id].lv<own[b].lv))b=id;if(b<0)break;if(train(b,1)==0)return;}
+    // a team that can't learn more for now lets the coins go into its gear
+    for(int g=0;g<30;g++){int b=-1;for(int i=0;i<3;i++)if(gear[i]!=null&&gear[i].up<10&&(b<0||gcost(gear[i])<gcost(gear[b])))b=i;if(b<0||!forge(b))return;}}
+  void drop(int s){drop(s,0);}
+  /** A piece of gear: b = 0 from a fight, 1 from a chest, 2 from a rift. */
+  void drop(int s,int b){
+    final int i=rnd.nextInt(3);final float q=R();int r=0;while(r<5&&q>=GO[b][r])r++;final int p=(int)Math.round((5+s*1.1d)*GM[r]*(.85d+R()*.3d));final Gear o=gear[i];
+    if(o==null||p>o.p){final Gear g=new Gear();g.p=p;g.r=r;if(o!=null){g.up=o.up;g.k=o.k;}gear[i]=g;toast("New gear: "+GEARN[i][r],I_GEAR+i,GCOL[r]);}else{coins+=ecoin(s)*2;if(r>2)ore++;}
   }
   /** One summon. A Legend or better comes at least every 20, a Mythic or better every 60, and the first is never Rare. */
   Got pull(){
     pity++;pity2++;float x=R()*100;int r=0;for(int i=COSMIC;i>0;i--){if(x<ODDS[i]){r=i;break;}x-=ODDS[i];}if(pity>=20)r=Math.max(r,2);if(pity2>=60&&r<3)r=R()<.25?COSMIC:3;if(n[PULLS]==0)r=Math.max(r,1);if(r>1)pity=0;if(r>2)pity2=0;n[PULLS]++;
     int k=0;for(Fighter f:FIGHTERS)if(f.rare==r)k++;k=rnd.nextInt(k);int id=0;for(int i=0;i<N;i++)if(FIGHTERS[i].rare==r&&k--==0)id=i;
-    final Got g=new Got();g.id=id;final Own o=own[id];if(o==null){own[id]=new Own();g.fresh=true;g.t="New fighter!";}else if(o.st<5){o.st++;g.t="Bond "+o.st+" of 5: +10% stats";}else{scr+=BONUS[r];g.t="Max bond: +"+BONUS[r]+" scrolls";}return g;
+    final Got g=new Got();g.id=id;final Own o=own[id];if(o==null){own[id]=new Own();g.fresh=true;g.t="New fighter!";}else if(o.st<5){o.st++;g.t="Bond "+o.st+" of 5: +10% stats";}else{scr+=BONUS[r];gems+=REFUND[r];g.t="Max bond: +"+REFUND[r]+" gems";}return g;
   }
   /** Fuses recipe i: a new fighter as far along as the weaker half. */
   int merge(int i){
     final int[] q=FUSES[i];final Own a=own[q[0]],b=own[q[1]],o=new Own();o.aw=Math.min(a.aw,b.aw);o.lv=Math.min(CAP[o.aw],Math.max(a.lv,b.lv));o.z=Math.min(a.z,b.z);scr-=FCOST;n[FUSIONS]++;own[q[2]]=o;return q[2];
   }
+  /* ---------- more ways to gems ---------- */
+  static final int[] GIFTS={100,110,120,140,160,180,300},ALBG={15,25,40,70,110,90},CUPG={10,15,25,40,60},STEPG={2000,4000,7000,10000,15000},STEPR={20,30,50,80,120}; static final int DAYG=30,DAYB=60,CUPT=3;
+  static final String[] DAYN={"Defeat enemies","Land super attacks","Defeat bosses","Transform in battle","Break titan layers","Clear trial levels","Finish expeditions","Find loot on the map","Win tournament rounds","Forge gear"},CUPN={"First round","Second round","Quarter-final","Semi-final","Final"};
+  static final int[] DAYC={KILLS,SUPERS,BOSSES,FORMS,BROKEN,TRIALS,TRIPS,LOOTS,ROUNDS,FORGED},DAYM={60,30,3,8,5,2,2,3,3,5};
+  static int hsh(int x,int y,int s){int h=x*73856093^y*19349663^s*83492791;h=(h^h>>>15)*-2048144789;h=(h^h>>>13)*-1028477387;return (h^h>>>16)&0x7fffffff;}
+  /** Which day of the seven today's gift is. */
+  int giftDay(){if(day==today())return Math.max(1,streak);final java.util.Calendar c=java.util.Calendar.getInstance();c.add(java.util.Calendar.DAY_OF_MONTH,-1);return day==date(c)?streak%7+1:1;}
+  private boolean fits(int i){final int k=DAYC[i];if(k==BROKEN||k==TRIALS)return max>10;if(k==ROUNDS)return max>5;if(k==LOOTS)return roams;if(k==FORGED)return gear[0]!=null||gear[1]!=null||gear[2]!=null;if(k==FORMS){for(int id:team)if(maxForm(id)>0)return true;return false;}if(k==TRIPS){int c=0;for(Own o:own)if(o!=null)c++;return c>3;}return true;}
+  /** Four tasks a day, picked by the date from the ones this player can do. They count from where things stood when the day began. */
+  void daily(){
+    final int d=today();if(dqDay==d)return;final int[] l=new int[DAYC.length];int k=0;for(int i=0;i<l.length;i++)if(fits(i)){int j=k++;while(j>0&&hsh(d,l[j-1],5)>hsh(d,i,5)){l[j]=l[j-1];j--;}l[j]=i;}
+    k=Math.min(4,k);dqI=java.util.Arrays.copyOf(l,k);dqB=new int[k];for(int i=0;i<k;i++)dqB[i]=n[DAYC[l[i]]];dqDone=0;dqDay=d;
+  }
+  int task(int j){return Math.min(DAYM[dqI[j]],Math.max(0,n[DAYC[dqI[j]]]-dqB[j]));}
+  boolean taskReady(int j){return j<dqI.length&&(dqDone>>j&1)==0&&task(j)>=DAYM[dqI[j]];}
+  boolean anyTask(){daily();for(int j=0;j<dqI.length;j++)if(taskReady(j))return true;return false;}
+  int cupLeft(){return max>5?CUPT-(cupDay==today()?cupUsed:0):0;}
+  int albCount(){int c=0;for(int i=0;i<N;i++)if(own[i]!=null&&!alb[i])c++;return c;}
+  int albGems(){int c=0;for(int i=0;i<N;i++)if(own[i]!=null&&!alb[i])c+=ALBG[FIGHTERS[i].rare];return c;}
+  boolean stepTaken(int i){return goalDay==today()&&(goalDone>>i&1)>0;}
+  boolean stepReady(int i){return steps>=STEPG[i]&&!stepTaken(i);}
+  boolean anyStep(){for(int i=0;i<STEPG.length;i++)if(stepReady(i))return true;return false;}
+
   int goal(int i){return MISG[i]<<mt[i];}
   boolean done(int i){return n[i]>=goal(i);}
-  static int today(){java.util.Calendar c=java.util.Calendar.getInstance();return c.get(1)*10000+(c.get(2)+1)*100+c.get(5);}
+  private static int date(java.util.Calendar c){return c.get(1)*10000+(c.get(2)+1)*100+c.get(5);}
+  private static int dayNow; private static long dayAt;
+  /** Asked for many times a second, so the calendar is only looked at once a second. */
+  static int today(){final long t=System.currentTimeMillis();if(dayNow==0||t<dayAt||t-dayAt>1000){dayNow=date(java.util.Calendar.getInstance());dayAt=t;}return dayNow;}
 
   /* ---------- the save, as one short line that the browser game can write too ---------- */
   private static String b(long v){return Long.toString(Math.max(0,v),36);}
@@ -120,21 +164,31 @@ abstract class Rules extends Fight {
   /** A team an older version understands: whoever it doesn't know is stood in for by someone it does. */
   private String known(int most){final StringBuilder s=new StringBuilder();int k=0;for(int id:team)if(id<most)s.append(b(id));else{while(own[k]==null||inTeam(k))k++;s.append(b(k++));}return s.toString();}
   private static String or(StringBuilder s){return s.length()>0?s.toString():"_";}
-  static final int V2=26,V3=48; // how many counters the lines of those versions have
+  static final int V2=26,V3=48,V5=73; // how many counters the lines of those versions have
   /** The first version knew 15 fighters: they and a team of theirs stay where it looks, everything newer follows the counters. The second one knew 33; whatever came later stands at the very end, with two letters for each fighter. */
   String code(){
     final StringBuilder s=new StringBuilder("R1");s.append('.').append(b((long)coins));for(int v:new int[]{gems,med,scr,stage,max,tier,pity})s.append('.').append(b(v));
     s.append('.').append(known(OLD)).append('.');for(int i=0;i<OLD;i++)s.append(cell(i));
-    s.append('.');for(int i=0;i<3;i++){if(i>0)s.append('-');if(gear[i]==null)s.append('_');else s.append(b(gear[i].r)).append(b(gear[i].up)).append(b(gear[i].p));}
+    s.append('.');for(int i=0;i<3;i++){if(i>0)s.append('-');if(gear[i]==null)s.append('_');else s.append(b(Math.min(3,gear[i].r))).append(b(gear[i].k>0?10:gear[i].up)).append(b(gear[i].p));}
     s.append('.');for(int i=0;i<11;i++){if(i>0)s.append('-');s.append(b(n[i]));}
     s.append('-').append(b(pity2));for(int v:bm)s.append('-').append(b(v));for(int v:tr)s.append('-').append(b(v));s.append('-');if(tboss>=0&&!climb)s.append(b(tboss)).append(b(tlev));else s.append('_');s.append('-').append(known(MID));
     final StringBuilder z=new StringBuilder(),w=new StringBuilder(),z3=new StringBuilder(),w3=new StringBuilder(),p=new StringBuilder();
     for(int i=0;i<N;i++){final Own o=own[i];if(o==null)continue;if(o.z>0){if(i<MID)z.append(b(i)).append(b(o.z));else z3.append(two(i)).append(b(o.z));}if(o.p>0)p.append(two(i)).append(b(o.p));if(i>=MID)w3.append(cell(i));else if(i>=OLD)w.append(cell(i));}
     s.append('-').append(or(z)).append('-').append(or(w)).append('-').append(or(w3)).append('-');for(int id:team)s.append(two(id));s.append('-').append(or(z3)).append('-').append(or(p));for(int v:orb)s.append('-').append(b(v));for(int v:tt)s.append('-').append(b(v));
     for(int i=11;i<14;i++)s.append('-').append(b(n[i]));s.append('-');for(int i=11;i<14;i++)s.append(b(mt[i]));
-    for(Trip t:trips){s.append('-');if(t==null){s.append('_');continue;}s.append(b(t.d)).append(two(Math.max(1,(long)Math.ceil(t.left))));for(int i=0;i<3;i++)s.append(i<t.ids.length?two(t.ids[i]):"__");}s.append('-').append(loop?1:0);
+    for(Trip t:trips)s.append('-').append(t==null||t.d>6?"_":cell(t));s.append('-').append(loop?1:0);
+    // from here on what came with the fifth version: grades, ranks and forging, star ore, the map, the new missions, the quarry, and what pays gems
+    s.append('-');for(Gear g:gear)if(g==null)s.append("___");else s.append(b(g.r)).append(b(g.k)).append(b(g.up));for(long v:new long[]{ore,(long)met,(long)trail,n[LOOTS],n[WALKS],n[ASCENDS]})s.append('-').append(b(v));s.append('-');for(int i=14;i<17;i++)s.append(b(mt[i]));
+    for(Trip t:trips)s.append('-').append(t==null||t.d<7?"_":cell(t));s.append('-').append(b(streak)).append('-').append(b(dqDay)).append('-');for(int i:dqI)s.append(b(i));s.append(b(dqDone));for(int i=0;i<4;i++)s.append('-').append(b(i<dqB.length?dqB[i]:0));
+    long al=0;for(int i=0;i<N;i++)if(alb[i])al|=1L<<i;for(long v:new long[]{cupDay,cupUsed,n[ROUNDS],n[FORGED],al,goalDay,goalDone})s.append('-').append(b(v));
     s.append('.');for(int i=0;i<11;i++)s.append(b(mt[i]));s.append('.').append(b(day)).append('.').append(b((auto?1:0)|speed<<1));
     final String q=s.toString();return q+'.'+check(q);
+  }
+  private static String cell(Trip t){final StringBuilder s=new StringBuilder(b(t.d)).append(two(Math.max(1,(long)Math.ceil(t.left))));for(int i=0;i<3;i++)s.append(i<t.ids.length?two(t.ids[i]):"__");return s.toString();}
+  /** Reads an expedition. Null for none, or when someone on it is in the team t as well; someone nobody has makes the whole line wrong. */
+  private static Trip trip(String q,Own[] w,int[] t){
+    if(q.equals("_"))return null;final Trip r=new Trip();r.d=(int)u(q.substring(0,1));r.m=Grind.TRIPM[r.d];r.left=u(q.substring(1,3));int k=0;while(k<3&&!q.startsWith("__",3+k*2))k++;if(k==0)throw new RuntimeException();r.ids=new int[k];boolean home=false;
+    for(int j=0;j<k;j++){final int id=r.ids[j]=(int)u(q.substring(3+j*2,5+j*2));if(w[id]==null)throw new RuntimeException();home|=id==t[0]||id==t[1]||id==t[2];}return home?null:r;
   }
   /** Reads fighters, with d letters for who it is and seven more each; false when one of them can't be right. */
   private static boolean cells(String s,Own[] w,int d){
@@ -156,10 +210,19 @@ abstract class Rules extends Fight {
       final int[] ob=new int[5],ti=new int[5];final Trip[] ex=new Trip[3];boolean go=true;
       if(all){
         for(int i=0;i<5;i++){ob[i]=(int)u(z[30+i]);ti[i]=(int)u(z[35+i]);}for(int i=0;i<3;i++){a[11+i]=(int)u(z[40+i]);m[11+i]=(int)u(z[43].substring(i,i+1));}go=!z[47].equals("0");
-        for(int i=0;i<3;i++){final String q3=z[44+i];if(q3.equals("_"))continue;final Trip r=new Trip();r.d=(int)u(q3.substring(0,1));r.m=Grind.TRIPM[r.d];r.left=u(q3.substring(1,3));int k=0;while(k<3&&!q3.startsWith("__",3+k*2))k++;r.ids=new int[k];for(int j=0;j<k;j++){r.ids[j]=(int)u(q3.substring(3+j*2,5+j*2));if(w[r.ids[j]]==null)return false;}if(k==0)return false;boolean home=false;for(int id:r.ids)home|=id==t[0]||id==t[1]||id==t[2];if(!home)ex[i]=r;}
+        for(int i=0;i<3;i++)ex[i]=trip(z[44+i],w,t);
       }
+      final int[] e5=new int[9];double far=0,part=0;int[] di={},db={};final boolean[] al=new boolean[N];
+      if(z.length>=V5){
+        // an older version may have changed a piece in between: then what it says about grade and forging counts, and only the ranks stay
+        for(int i=0;i<3;i++)if(g[i]!=null&&z[48].charAt(i*3)!='_'){final int r=(int)u(z[48].substring(i*3,i*3+1)),k=(int)u(z[48].substring(i*3+1,i*3+2)),up=(int)u(z[48].substring(i*3+2,i*3+3));if(r>5||k>GKN||up>10)return false;g[i].k=k;if(Math.min(3,r)==g[i].r&&(k>0?10:up)==g[i].up){g[i].r=r;g[i].up=up;}}
+        e5[0]=(int)u(z[49]);far=u(z[50]);part=u(z[51]);a[LOOTS]=(int)u(z[52]);a[WALKS]=(int)u(z[53]);a[ASCENDS]=(int)u(z[54]);for(int i=0;i<3;i++){m[14+i]=(int)u(z[55].substring(i,i+1));if(ex[i]==null&&z[44+i].equals("_"))ex[i]=trip(z[56+i],w,t);}
+        e5[1]=(int)u(z[59]);e5[2]=(int)u(z[60]);final int k=z[61].length()-1;e5[3]=(int)u(z[61].substring(k));di=new int[k];db=new int[k];for(int i=0;i<k;i++){di[i]=(int)u(z[61].substring(i,i+1));db[i]=(int)u(z[62+i]);if(di[i]>=DAYC.length)return false;}
+        e5[4]=(int)u(z[66]);e5[5]=(int)u(z[67]);a[ROUNDS]=(int)u(z[68]);a[FORGED]=(int)u(z[69]);final long s=u(z[70]);for(int i=0;i<N;i++)al[i]=(s>>i&1)>0;e5[6]=(int)u(z[71]);e5[7]=(int)u(z[72]);
+      }
+      for(Gear x:g)if(x!=null&&x.up>10)x.up=10;
       final double money=u(f[1]);final int d=(int)u(f[14]),x=(int)u(f[15]);
-      coins=money;gems=v[0];med=v[1];scr=v[2];stage=v[3];max=v[4];tier=Math.max(1,v[5]);pity=v[6];pity2=p2;bm=b5;tr=t5;orb=ob;tt=ti;trips=ex;loop=go;raid=null;tboss=tb;tlev=tl;climb=false;team=t;own=w;gear=g;n=a;mt=m;day=d;auto=(x&1)==1;speed=Math.max(1,Math.min(3,x>>1));for(int i=0;i<N;i++)units[i]=null;link=turn=0;fz=null;return true;
+      coins=money;gems=v[0];med=v[1];scr=v[2];stage=v[3];max=v[4];tier=Math.max(1,v[5]);pity=v[6];pity2=p2;bm=b5;tr=t5;orb=ob;tt=ti;trips=ex;loop=go;ore=e5[0];met=far;trail=part;streak=e5[1];dqDay=e5[2];dqDone=e5[3];dqI=di;dqB=db;cupDay=e5[4];cupUsed=e5[5];goalDay=e5[6];goalDone=e5[7];alb=al;raid=null;tboss=tb;tlev=tl;climb=false;team=t;own=w;gear=g;n=a;mt=m;day=d;auto=(x&1)==1;speed=Math.max(1,Math.min(3,x>>1));for(int i=0;i<N;i++)units[i]=null;link=turn=0;fz=null;return true;
     }catch(RuntimeException e){return false;}
   }
   /** If an older version ran in between, its line lacks everything it didn't know about; this puts those parts back from the last full one. */

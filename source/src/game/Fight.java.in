@@ -17,7 +17,7 @@ abstract class Fight extends Ink {
   /** Two teammates fighting as one: the fused fighter, who they are, and the turns that are left. */
   static final class Fused { Unit u; int a,b,t; }
   Fused fz;
-  static final int KILLS=0,SUPERS=1,BOSSES=2,FORMS=3,AWAKE=4,PULLS=5,DUOS=6,RUSHES=7,TRIALS=8,ZENITHS=9,FUSIONS=10,TRIPS=11,BROKEN=12,POTENTIAL=13,COUNTS=14;
+  static final int KILLS=0,SUPERS=1,BOSSES=2,FORMS=3,AWAKE=4,PULLS=5,DUOS=6,RUSHES=7,TRIALS=8,ZENITHS=9,FUSIONS=10,TRIPS=11,BROKEN=12,POTENTIAL=13,LOOTS=14,WALKS=15,ASCENDS=16,ROUNDS=17,FORGED=18,COUNTS=19,MISSIONS=17; // the first MISSIONS of them have missions of their own
   int[] n=new int[COUNTS]; // lifetime counts, for missions
   /** How the watch buzzes: pause, buzz, pause, buzz ... in thousandths of a second. */
   interface Feel { void buzz(long... p); }
@@ -45,6 +45,9 @@ abstract class Fight extends Ink {
   abstract float link(int k);
   abstract float has(int id,int k);
   abstract double crit();
+  /** What the ranks of a piece of gear bring, in percent: critical chance, less damage taken, bigger drops. */
+  abstract float perk(int slot);
+  String event; // what the line over the enemy says in a tournament or at a chest
 
   Unit unit(int id){if(units[id]==null){units[id]=new Unit();units[id].id=id;}return units[id];}
   static float adv(int a,int b){int d=(b-a+5)%5;return d==1?1.4:d==4?.75:1;}
@@ -328,7 +331,7 @@ abstract class Fight extends Ink {
       if(fz==null)link=Math.min(9,link+1);final Object[] pr=link>=9?pairOf(id):null;
       if(pr!=null){final int o=(Integer)pr[0]==id?(Integer)pr[1]:(Integer)pr[0],k=fusion(id,o);if(k>=0)fuseUp(u,unit(o),k);else duo(u,unit(o),(String)pr[2]);return;}
     }
-    double d=might(u)*FM[u.form]*adv(f.type,E.ty)*(.92+R()*.16)*(E.k>0?1+(has(id,S_BOSS)+link(L_CROWN))/100:1);final boolean cr=R()*100<10+has(id,S_CRIT)+link(L_SHOW);if(cr)d*=1.6+crit()*.5;
+    double d=might(u)*FM[u.form]*adv(f.type,E.ty)*(.92+R()*.16)*(E.k>0?1+(has(id,S_BOSS)+link(L_CROWN))/100:1);final boolean cr=R()*100<10+has(id,S_CRIT)+link(L_SHOW)+perk(0);if(cr)d*=1.6+crit()*.5;
     if(adv(f.type,E.ty)>1&&R()<.5)num(E.x,GY-120*E.s,"Weak!",GOLD,22);
     if(u.ki>=8){
       u.ki=0;u.sc++;n[SUPERS]++;final int every=ultimate(id);final boolean ult=every>0&&u.sc%every==0;special(a,E,d*(ult?5:2.6)*(1+link(L_NIGHT)/100),f.move,ult?f.ult:f.sup,ult,cr,.42*u.form);u.fu+=22;
@@ -337,16 +340,16 @@ abstract class Fight extends Ink {
     u.fu+=20*(1+(has(id,S_FURY)+link(L_WILD))/100);u.tap=0;if(u.form>0&&--u.ft<=0){u.form=0;u.fu=0;a.l=look(id,0);a.au=0;ring(a.x,GY-50,WHITE,60,.35);}u.fu=Math.min(100,u.fu);if(u.two!=null&&fz!=null&&--fz.t<=0&&E.hp>0)split();
   }
   void enemyTurn(Unit u){
-    final int id=u.id;E.c++;double d=E.atk*adv(E.ty,FIGHTERS[id].type)*(.88+R()*.24)*(1-has(id,S_GUARD)/100)*(1+link(L_WALL)/100)/(1+.12*u.form)*(1+.25*E.ph);
+    final int id=u.id;E.c++;double d=E.atk*adv(E.ty,FIGHTERS[id].type)*(.88+R()*.24)*(1-has(id,S_GUARD)/100)*(1-perk(1)/100)*(1+link(L_WALL)/100)/(1+.12*u.form)*(1+.25*E.ph);
     final boolean sup=E.k>0&&E.c%(E.k==2?3:4)==0;final float more=13*(1+(has(id,S_FURY)+link(L_WILD))/100);
     if(!sup&&R()*100<has(id,S_DODGE)+link(L_SKY)){pose(E,DASH);E.gh=.3;tw(E,.17,OUT,PX,H.x+50);Y(.15);H.gh=.3;tw(H,.1,OUT,PX,90);pose(E,P1);num(H.x,GY-110,"Dodge!",0xff9ff3ff,28);Y(.25);tw(H,.15,OUT,PX,150);tw(E,.2,OUT,PX,330);pose(E,DASH);Y(.2);pose(E,IDLE);return;}
     if(!sup&&R()*100<has(id,S_COUNTER)){catchIt(E,H,might(u)*FM[u.form]*adv(FIGHTERS[id].type,E.ty)*1.1,.42*u.form);u.fu=Math.min(100,u.fu+more);return;}
-    if(sup)special(E,H,d*2,E.mv,E.k==2?BMOVE[world()]:"Heavy Strike",false,false,E.ph>0?.6:0);else melee(E,H,d,E.k>0?3:2,false);
+    if(sup)special(E,H,d*2,E.mv,E.sn!=null?E.sn:E.k==2?BMOVE[world()]:"Heavy Strike",false,false,E.ph>0?.6:0);else melee(E,H,d,E.k>0?3:2,false);
     lastStand(id);u.fu=Math.min(100,u.fu+more);
   }
   private void lastStand(int id){final float ls=has(id,S_LAST);if(hp<=0&&ls>0&&!last){last=true;hp=mx*ls/100;num(H.x,GY-110,"Last stand!",GOLD,30);ring(H.x,GY-50,GOLD,130,.35);}}
   void titanTurn(Unit u){
-    final int id=u.id;E.c++;double d=E.atk*adv(E.ty,FIGHTERS[id].type)*(.88+R()*.24)*(1-has(id,S_GUARD)/100)*(1+link(L_WALL)/100)/(1+.12*u.form);final boolean sup=E.c%4==0,miss=!sup&&R()*100<has(id,S_DODGE)+link(L_SKY);
+    final int id=u.id;E.c++;double d=E.atk*adv(E.ty,FIGHTERS[id].type)*(.88+R()*.24)*(1-has(id,S_GUARD)/100)*(1-perk(1)/100)*(1+link(L_WALL)/100)/(1+.12*u.form);final boolean sup=E.c%4==0,miss=!sup&&R()*100<has(id,S_DODGE)+link(L_SKY);
     if(!sup&&!miss&&R()*100<has(id,S_COUNTER)){d*=.4;num(H.x,GY-116,"Blocked!",GOLD,28);}
     if(sup)special(E,H,d*2,E.mv,TITANS[raid.i].move,false,false,0);else crush(E,H,d,miss);lastStand(id);u.fu=Math.min(100,u.fu+13*(1+(has(id,S_FURY)+link(L_WILD))/100));
   }

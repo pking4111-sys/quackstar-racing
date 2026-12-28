@@ -1,0 +1,69 @@
+package com.ringbreakers.game;
+
+import android.content.*;
+import android.hardware.*;
+import android.location.*;
+import android.net.*;
+import android.os.*;
+import java.io.IOException;
+import java.util.*;
+
+/** The watch's side of the loot map: where the player is, which way they face, and the streets around them. */
+final class Trek implements LocationListener, SensorEventListener {
+  private static final int ROUND=2; // how many pieces of map around the one the player is on are fetched ahead
+  private final Context c; private final Game g; private final SharedPreferences sp; private final Handler ui=new Handler(Looper.getMainLooper());
+  private LocationManager m; private SensorManager s; private boolean on,facing; private final float[] rot=new float[9],way=new float[3];
+  private volatile boolean busy; private long tried=-99999,wifi=-9999999,sure; private float best=999; private String last=""; boolean asleep; // nobody is looking
+
+  Trek(Context c,Game g,SharedPreferences sp){this.c=c;this.g=g;this.sp=sp;}
+
+  void on(){
+    if(on)return;on=true;best=999;
+    try{
+      m=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);final List<String> l=m.getAllProviders();Location last=null;
+      for(String p:new String[]{"gps","fused"})if(l.contains(p)){final Location q=m.getLastKnownLocation(p);if(q!=null&&(last==null||q.getTime()>last.getTime()))last=q;m.requestLocationUpdates(p,2000,0,this,Looper.getMainLooper());}
+      if(last!=null&&Math.abs(System.currentTimeMillis()-last.getTime())<180000)onLocationChanged(last);else{sure=0;streets();}
+    }catch(RuntimeException e){}
+    face();
+  }
+  void off(){if(!on)return;on=false;try{if(m!=null)m.removeUpdates(this);}catch(RuntimeException e){}face();}
+  /** The compass only runs while somebody looks at a map that turns. */
+  void face(){
+    final boolean yes=on&&g.turns&&!g.town&&!asleep;if(yes==facing)return;facing=yes;try{if(s==null)s=(SensorManager)c.getSystemService(Context.SENSOR_SERVICE);if(!yes){s.unregisterListener(this);return;}Sensor q=s.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);if(q==null)q=s.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);if(q==null||!s.registerListener(this,q,SensorManager.SENSOR_DELAY_UI))facing=false;}catch(RuntimeException e){facing=false;}
+  }
+  @Override public void onSensorChanged(SensorEvent e){try{SensorManager.getRotationMatrixFromVector(rot,e.values);SensorManager.getOrientation(rot,way);g.heading=way[0];}catch(RuntimeException x){}}
+  @Override public void onAccuracyChanged(Sensor q,int a){}
+
+  @Override public void onLocationChanged(Location l){
+    if(!on||g.town)return;final long t=SystemClock.uptimeMillis();final float a=l.hasAccuracy()?l.getAccuracy():60;
+    // two sources answer: a rough one doesn't count while a good one is fresh
+    if(t-sure<10000&&a>Math.max(25,best*1.6))return;sure=t;best=a;g.at(l.getLatitude(),l.getLongitude(),a,asleep);streets();
+  }
+  @Override public void onStatusChanged(String p,int k,Bundle b){}
+  @Override public void onProviderEnabled(String p){}
+  @Override public void onProviderDisabled(String p){}
+
+  /** Opens the pieces of map around the player, fetches what is missing, and then a few more for later. */
+  void streets(){
+    if(busy||g.town||g.rx<=0)return;final ArrayList<int[]> near=new ArrayList<int[]>();final int px=(int)g.rx,py=(int)g.ry;for(int j=-4;j<5;j+=8)for(int i=-4;i<5;i+=8){final int[] q={px+i>>4,py+j>>4};boolean in=g.tiles.containsKey(Roam.piece(q[0],q[1]));for(int[] o:near)in|=o[0]==q[0]&&o[1]==q[1];if(!in)near.add(q);}
+    final long t=SystemClock.uptimeMillis();boolean here=false;String now="";for(int[] q:near){here|=Folio.has(c,q[0],q[1]);now+=q[0]+"."+q[1]+" ";}if(!here&&(near.isEmpty()||now.equals(last))&&t-tried<(near.isEmpty()?600000:30000))return;last=now;
+    final boolean call=t-wifi>(near.isEmpty()?3600000:900000); // Wi-Fi is only switched on for this now and then
+   busy=true;tried=t;final Thread w=new Thread(new Runnable(){public void run(){try{load(near,px>>4,py>>4,call);}catch(Throwable e){}finally{busy=false;}}},"streets");w.setPriority(Thread.MIN_PRIORITY);w.start();
+  }
+  private void load(ArrayList<int[]> near,int x,int y,boolean call){
+    final ArrayList<int[]> miss=new ArrayList<int[]>(),more=new ArrayList<int[]>();for(int[] q:near){final Atlas a=Folio.open(c,q[0],q[1]);if(a==null)miss.add(q);else give(a);}
+    int round=ROUND;try{if(((ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE)).isActiveNetworkMetered())round=1;}catch(RuntimeException e){} // paid by the megabyte: only what is close
+    for(int r=0;r<=round;r++)for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++)if(Math.max(Math.abs(i),Math.abs(j))==r&&(!Folio.has(c,x+i,y+j)||Folio.stale(c,x+i,y+j)))more.add(new int[]{x+i,y+j});for(int[] q:Folio.wanted(sp))if(!Folio.has(c,q[0],q[1]))more.add(q);
+    if(miss.isEmpty()&&more.isEmpty())return;if(!miss.isEmpty())say("Fetching the streets...");
+    final Folio.Errand job=new Folio.Errand(){public void run(Network w)throws IOException{
+      for(int[] q:miss){Folio.fetch(c,w,q[0],q[1]);final Atlas a=Folio.open(c,q[0],q[1]);if(a!=null)give(a);}miss.clear();say("");
+      for(int[] q:more){if(!on)return;if(Folio.has(c,q[0],q[1])&&!Folio.stale(c,q[0],q[1]))continue;Folio.fetch(c,w,q[0],q[1]);}sp.edit().putString("wanted","").apply();Folio.tidy(c);}};
+    try{job.run(null);return;}catch(IOException e){}
+    // no internet: what is missing is remembered for later, and now and then Wi-Fi gets a chance
+    if(!miss.isEmpty()){for(int[] q:miss)Folio.want(sp,q[0],q[1]);say("The streets come over Wi-Fi");}if(call&&!Folio.overWifi(c,job))wifi=SystemClock.uptimeMillis();
+  }
+  private void say(final String s){ui.post(new Runnable(){public void run(){g.quest=s;}});}
+  private void give(final Atlas a){
+    ui.post(new Runnable(){public void run(){if(g.town)return;g.tiles.put(Roam.piece(a.x,a.y),a);for(Iterator<Atlas> i=g.tiles.values().iterator();i.hasNext();){final Atlas q=i.next();if(Math.abs(q.x+.5d-g.rx/16)>1.7d||Math.abs(q.y+.5d-g.ry/16)>1.7d)i.remove();}g.sheet++;g.quest="";}});
+  }
+}

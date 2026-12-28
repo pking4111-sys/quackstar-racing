@@ -1,0 +1,103 @@
+package com.ringbreakers.game;
+
+import java.util.*;
+
+/** A square of the real world about a kilometre and a half wide: streets, water, parks, houses and places of note, read from a vector tile with OpenStreetMap's data. Points are counted in 4096ths of the square. Kept in step with the browser game. */
+final class Atlas {
+  static final int BIG=0,MAIN=1,STREET=2,SERVICE=3,PATH=4,RAIL=5,RIVER=6,STREAM=7; // lines
+  static final int GREEN=0,WATER=1,HOUSE=2,SAND=3,SQUARE=4; // areas
+  static final class Line { int kind; short[] p; int x0,y0,x1,y1; }
+  static final class Area { int kind; short[][] r; int x0,y0,x1,y1; }
+  static final class Place { int x,y; String name; }
+
+  final int x,y; Line[] lines; Area[] areas; int[] trees; Place[] places; final int[][] walk=new int[256][]; // where people can walk, sorted into 16 by 16 cells
+  private final ArrayList<Line> li=new ArrayList<Line>(); private final ArrayList<Area> ar=new ArrayList<Area>(); private final ArrayList<short[][]> no=new ArrayList<short[][]>(); private final ArrayList<Object[]> feet=new ArrayList<Object[]>(),notes=new ArrayList<Object[]>();
+  private final byte[] b; private int p;
+
+  Atlas(byte[] b,int x,int y){this.b=b;this.x=x;this.y=y;}
+
+  /** Reads a tile; null when it isn't one. */
+  static Atlas read(byte[] b,int x,int y){try{final Atlas a=new Atlas(b,x,y);a.layers();a.finish();return a;}catch(RuntimeException e){return null;}}
+
+  /* ---------- the tile's own format ---------- */
+  private int num(){int r=0,s=0,c;do{c=b[p++];r|=(c&127)<<s;s+=7;}while(c<0);return r;}
+  private String str(){final int n=num();p+=n;try{return new String(b,p-n,n,"UTF-8");}catch(java.io.UnsupportedEncodingException e){return "";}}
+  private void skip(int t){if(t==0)num();else if(t==1)p+=8;else if(t==2){final int n=num();p+=n;}else if(t==5)p+=4;else throw new RuntimeException("not a map tile");}
+  private static int layer(String s){final String[] l={"transportation","water","waterway","landcover","landuse","park","building","poi"};for(int i=0;i<l.length;i++)if(l[i].equals(s))return i;return -1;}
+
+  private void layers(){
+    while(p<b.length){
+      final int f=num();if(f!=26){skip(f&7);continue;}final int end=num()+p;int kind=-1,ext=4096;final ArrayList<String> keys=new ArrayList<String>();final ArrayList<Object> vals=new ArrayList<Object>();int[] fe=new int[256];int nf=0;
+      while(p<end){
+        final int q=num();if(q==10){kind=layer(str());if(kind<0)break;}
+        else if(q==18){final int n=num();if(nf+2>fe.length)fe=Arrays.copyOf(fe,fe.length*2);fe[nf++]=p;fe[nf++]=p+n;p+=n;}else if(q==26)keys.add(str());
+        else if(q==34){final int e=num()+p;Object v="";while(p<e){final int k=num();if(k==10)v=str();else if((k&7)==0)v=(long)num();else skip(k&7);}vals.add(v);}
+        else if(q==40)ext=num();else skip(q&7);
+      }
+      if(kind>=0)for(int i=0;i<nf;i+=2)feature(kind,ext,fe[i],fe[i+1],keys,vals);p=end;
+    }
+  }
+  private void feature(int kind,int ext,int from,int to,ArrayList<String> keys,ArrayList<Object> vals){
+    String c="",s="",name="",latin="",en="",tunnel="",access="";int type=0,a=0,e=0;p=from;
+    while(p<to){
+      final int f=num();if(f==18){final int z=num()+p;while(p<z){final String k=keys.get(num());final Object v=vals.get(num());if(k.equals("class"))c=""+v;else if(k.equals("subclass"))s=""+v;else if(k.equals("name"))name=""+v;else if(k.equals("name:latin"))latin=""+v;else if(k.equals("name:en"))en=""+v;else if(k.equals("brunnel"))tunnel=""+v;else if(k.equals("access"))access=""+v;}}
+      else if(f==24)type=num();else if(f==34){e=num()+p;a=p;p=e;}else skip(f&7);
+    }
+    final ArrayList<short[]> parts=new ArrayList<short[]>();int x=0,y=0,m=0;short[] l=null;p=a;
+    while(p<e){
+      final int q=num(),n=q>>3;if((q&7)==7)continue;
+      for(int j=0;j<n;j++){
+        final int u=num(),v=num();x+=u>>>1^-(u&1);y+=v>>>1^-(v&1);if((q&7)==1){if(l!=null)parts.add(Arrays.copyOf(l,m));l=new short[16];m=0;}if(l==null)continue;final short X=(short)Math.round(x*4096f/ext),Y=(short)Math.round(y*4096f/ext);
+        if(m>1&&j<n-1&&Math.abs(l[m-2]-X)+Math.abs(l[m-1]-Y)<7)continue;if(m+2>l.length)l=Arrays.copyOf(l,m*2);l[m++]=X;l[m++]=Y;
+      }
+    }
+    if(l!=null)parts.add(Arrays.copyOf(l,m));if(!parts.isEmpty())sort(kind,c,s,en.length()>0?en:latin.length()>0?latin:name,tunnel.equals("tunnel"),access.equals("no"),type,parts);
+  }
+
+  /* ---------- what the game makes of it ---------- */
+  private static boolean in(String s,String l){return s.length()>0&&(" "+l+" ").contains(" "+s+" ");}
+  private static int road(String c){return in(c,"motorway trunk primary")?BIG:in(c,"secondary tertiary")?MAIN:in(c,"minor busway")?STREET:in(c,"service track")?SERVICE:c.equals("path")?PATH:in(c,"rail transit")?RAIL:-1;}
+  /** How gladly a place is taken for a training post; 0 = not at all. */
+  private static int worth(String c){return in(c,"attraction museum art_gallery castle monument library theatre cinema zoo aquarium")?1:in(c,"park garden stadium town_hall harbor railway")?2:c.equals("music")?3:in(c,"cafe post ice_cream bicycle")?4:0;}
+  private void sort(int kind,String c,String s,String name,boolean tunnel,boolean shut,int type,ArrayList<short[]> parts){
+    if(kind==7){final int k=worth(c);if(type==1&&k>0&&name.length()>0&&(!c.equals("railway")||in(s,"station halt subway")))notes.add(new Object[]{k,(int)parts.get(0)[0],(int)parts.get(0)[1],name});return;}
+    if(kind==0){
+      if(tunnel||in(s,"corridor platform"))return;final int k=road(c);if(k<0)return;if(type==3){if(k==PATH)area(SQUARE,parts,false);return;}
+      if(type==2)for(short[] l:parts)if(l.length>3){line(k,l);if(!shut&&(k==MAIN||k==STREET||k==PATH&&!s.equals("cycleway")))feet.add(new Object[]{k==PATH?0:18,l});}return;
+    }
+    if(kind==2){if(type==2&&!tunnel)for(short[] l:parts)if(l.length>3)line(in(c,"river canal")?RIVER:STREAM,l);return;}
+    if(type!=3||c.equals("swimming_pool"))return;final boolean keep=kind==4&&in(c,"school kindergarten hospital military cemetery railway playground");
+    area(kind==1?WATER:kind==6?HOUSE:kind==5?GREEN:in(c,"grass wood cemetery zoo theme_park")?GREEN:in(c,"sand pitch stadium track")?SAND:-1,parts,keep);
+  }
+  void foot(int side,short[] l){feet.add(new Object[]{side,l});}
+  void note(int k,int x,int y,String name){notes.add(new Object[]{k,x,y,name});}
+  void line(int k,short[] l){final Line q=new Line();q.kind=k;q.p=l;q.x0=q.y0=9999;q.x1=q.y1=-9999;for(int i=0;i<l.length;i+=2){q.x0=Math.min(q.x0,l[i]);q.x1=Math.max(q.x1,l[i]);q.y0=Math.min(q.y0,l[i+1]);q.y1=Math.max(q.y1,l[i+1]);}li.add(q);}
+  static double size(short[] l){double s=0;for(int i=0,j=l.length-2;i<l.length;j=i,i+=2)s+=l[j]*(double)l[i+1]-l[i]*(double)l[j+1];return s/2;}
+  /** One feature can hold many shapes: each outline that runs the outer way round begins a new one, the others are holes in it. off = nothing is hidden there. */
+  void area(int k,ArrayList<short[]> parts,boolean off){
+    if(k<0&&!off)return;int i=0;while(i<parts.size()){
+      int j=i+1;while(j<parts.size()&&size(parts.get(j))<=0)j++;final short[][] r=parts.subList(i,j).toArray(new short[0][]);i=j;if(off)no.add(r);if(k<0||k==HOUSE&&Math.abs(size(r[0]))<=430)continue;
+      final Area q=new Area();q.kind=k;q.r=r;q.x0=q.y0=9999;q.x1=q.y1=-9999;final short[] l=r[0];for(int n=0;n<l.length;n+=2){q.x0=Math.min(q.x0,l[n]);q.x1=Math.max(q.x1,l[n]);q.y0=Math.min(q.y0,l[n+1]);q.y1=Math.max(q.y1,l[n+1]);}ar.add(q);}
+  }
+  static boolean inside(short[][] r,double x,double y){boolean c=false;for(short[] l:r)for(int i=0,j=l.length-2;i<l.length;j=i,i+=2)if(l[i+1]>y!=l[j+1]>y&&x<(l[j]-l[i])*(y-l[i+1])/(l[j+1]-l[i+1])+l[i])c=!c;return c;}
+  private boolean shut(int x,int y){for(short[][] r:no)if(inside(r,x,y))return true;return false;}
+  private boolean wet(double x,double y){for(Area a:ar)if(a.kind==WATER&&x>=a.x0&&x<=a.x1&&y>=a.y0&&y<=a.y1&&inside(a.r,x,y))return true;return false;}
+  /** Works out where people can walk, plants a few trees in the parks, and picks the places of note that lie next to a path. */
+  void finish(){
+    final int[] n=new int[256];
+    for(Object[] w:feet){
+      final int side=(Integer)w[0];final short[] l=(short[])w[1];double d=32;
+      for(int i=2;i<l.length;i+=2){final int x=l[i-2],y=l[i-1],dx=l[i]-x,dy=l[i+1]-y;final double m=Math.hypot(dx,dy);for(;d<m;d+=64){final double u=d/m,k=((i+(int)d&64)!=0?side:-side)/m;final int X=(int)Math.floor(x+dx*u-dy*k+.5d),Y=(int)Math.floor(y+dy*u+dx*k+.5d);if(X<0||Y<0||X>=4096||Y>=4096||shut(X,Y))continue;final int c=(Y>>8)*16+(X>>8);if(walk[c]==null)walk[c]=new int[16];else if(n[c]+2>walk[c].length)walk[c]=Arrays.copyOf(walk[c],n[c]*2);walk[c][n[c]++]=X;walk[c][n[c]++]=Y;}d-=m;}
+    }
+    for(int i=0;i<256;i++)walk[i]=walk[i]==null?new int[0]:Arrays.copyOf(walk[i],n[i]);
+    int[] t=new int[600];int k=0;for(Area q:ar)if(q.kind==GREEN&&k<1400){final int m=(int)Math.min(90,Math.abs(size(q.r[0]))/7000);final int x0=q.x0,y0=q.y0;for(int j=0;j<m;j++){final int h=Rules.hsh(x0+j,y0,j);final double x=x0+h%1009/1009d*(q.x1-x0),y=y0+(h>>10)%1013/1013d*(q.y1-y0);if(!inside(q.r,x,y)||wet(x,y))continue;if(k+3>t.length)t=Arrays.copyOf(t,k*2);t[k++]=(int)Math.round(x);t[k++]=(int)Math.round(y);t[k++]=h%3;}}trees=Arrays.copyOf(t,k);
+    Collections.sort(notes,new Comparator<Object[]>(){public int compare(Object[] a,Object[] b){for(int i=0;i<3;i++){final int d=((Integer)a[i]).compareTo((Integer)b[i]);if(d!=0)return d;}return 0;}});
+    final ArrayList<Place> l=new ArrayList<Place>();
+    for(Object[] q:notes){
+      final int rank=(Integer)q[0],px=(Integer)q[1],py=(Integer)q[2];final String name=(String)q[3];if(l.size()>=(rank>3?16:30)||px<0||py<0||px>4095||py>4095)continue;boolean near=false;for(Place o:l)near|=Math.hypot(o.x-px,o.y-py)<320||o.name.equals(name);if(near)continue;
+      double best=210;int bx=-1,by=0;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){final int cx=(px>>8)+i,cy=(py>>8)+j;if(cx<0||cy<0||cx>15||cy>15)continue;final int[] w=walk[cy*16+cx];for(int z=0;z<w.length;z+=2){final double d=Math.hypot(w[z]-px,w[z+1]-py);if(d<best){best=d;bx=w[z];by=w[z+1];}}}
+      if(bx>=0){final Place o=new Place();o.x=bx;o.y=by;o.name=name;l.add(o);}
+    }
+    places=l.toArray(new Place[0]);lines=li.toArray(new Line[0]);areas=ar.toArray(new Area[0]);li.clear();ar.clear();no.clear();feet.clear();notes.clear();
+  }
+}

@@ -13,7 +13,7 @@ public final class Bot {
     for(int id:g.team)if(g.canAwaken(id)){g.show(Menu.HERO,id);g.act(Menu.DO_AWAKEN,0);return true;}
     if(m%10==0){List<Integer> best=new ArrayList<>();for(int i=0;i<Rules.N;i++)if(g.own[i]!=null)best.add(i);best.sort((x,y)->Double.compare(worth(g,y),worth(g,x)));best=best.subList(0,3);for(int c:best)if(!g.inTeam(c)&&g.busy(c)<0)for(int j=0;j<3;j++)if(!best.contains(g.team[j])){g.show(Menu.HERO,c);g.act(Menu.DO_PUT,j);break;}}
     for(int id:g.team)for(int q=0;q<3;q++)if(g.canGrow(id)){g.show(Menu.HERO,id);g.act(Menu.DO_GROW,0);}if(m%10==5)for(int i=0;i<3;i++)if(g.trips[i]==null&&g.max>Grind.TRIPO[i]&&g.bench().length>0){g.show(Menu.EXP,i);g.act(Menu.DO_SEND,new int[]{1,2,4}[(i+m/10)%3]);}g.shut();
-    for(int i=0;i<Fight.COUNTS;i++)if(g.done(i))g.act(Menu.DO_CLAIM,i);for(int i=0;i<3;i++)if(g.gear[i]!=null)g.act(Menu.DO_FORGE,i);
+    for(int i=0;i<Fight.MISSIONS;i++)if(g.done(i))g.act(Menu.DO_CLAIM,i);for(int i=0;i<3;i++)if(g.gear[i]!=null){g.act(Menu.DO_FORGE,i);g.act(Menu.DO_ASCEND,i);}g.daily();for(int i=0;i<4;i++)g.act(Menu.DO_TASK,i);if(g.max>9)g.act(Menu.DO_ALBUM,0);if(m%40==35&&g.raid==null&&g.tboss<0&&g.max>9&&g.cupLeft()>0){g.act(Menu.DO_CUP,0);return false;}
     for(int id:g.team)for(int i=0;i<5;i++)if(g.own[id].lv>=Rules.SKL[i]&&g.own[id].sl[i]<3&&g.scr>=g.own[id].sl[i]*2+24){g.show(Menu.HERO,id);g.act(Menu.DO_SKILL,i);}g.shut();
     if(g.max>10){
       final List<Integer> t=new ArrayList<>();for(int id:g.team)if(g.own[id].aw>=2)t.add(Rules.WB[Data.FIGHTERS[id].type]);
@@ -31,7 +31,7 @@ public final class Bot {
         final String z=sane(g);if(z!=null)throw new RuntimeException(z);if(m==nx){log.append(m+":"+g.max+" ");nx=m<30?m+5:m+30;}
       }
       final StringBuilder t=new StringBuilder();for(int id:g.team){final Rules.Own o=g.own[id];t.append(Data.FIGHTERS[id].name+" "+o.lv+"/"+Rules.RANK[o.aw]+(o.z>0?" Z"+o.z:"")+", ");}int k=0;for(Rules.Own o:g.own)if(o!=null)k++;
-      System.out.println("seed "+seed+"  minute:stage "+log+" | medals "+g.med+", scrolls "+g.scr+" | "+t+"| boss medals "+Arrays.toString(g.bm)+", trials "+Arrays.toString(g.tr)+", fighters "+k+", counts "+Arrays.toString(g.n)+", titans "+Arrays.toString(g.tt)+", orbs "+Arrays.toString(g.orb)+", potential "+g.own[g.team[0]].p+"/"+g.own[g.team[1]].p+"/"+g.own[g.team[2]].p);
+      System.out.println("seed "+seed+"  minute:stage "+log+" | medals "+g.med+", scrolls "+g.scr+" | "+t+"| boss medals "+Arrays.toString(g.bm)+", trials "+Arrays.toString(g.tr)+", fighters "+k+", counts "+Arrays.toString(g.n)+", titans "+Arrays.toString(g.tt)+", orbs "+Arrays.toString(g.orb)+", potential "+g.own[g.team[0]].p+"/"+g.own[g.team[1]].p+"/"+g.own[g.team[2]].p+", ore "+g.ore+", gear "+g.gear[0].p+"/"+g.gear[0].r+"/"+g.gear[0].up+"/"+g.gear[0].k+" "+g.gear[1].p+"/"+g.gear[1].r+"/"+g.gear[1].up+"/"+g.gear[1].k);
     }
     System.exit(0);
   }

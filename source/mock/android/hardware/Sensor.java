@@ -1,1 +1,1 @@
-package android.hardware; public class Sensor{public static final int TYPE_STEP_COUNTER=19;}
+package android.hardware; public class Sensor{public static final int TYPE_ACCELEROMETER=1,TYPE_ROTATION_VECTOR=11,TYPE_GEOMAGNETIC_ROTATION_VECTOR=20,TYPE_STEP_COUNTER=19;private final int t;public Sensor(int t){this.t=t;}public int getType(){return t;}}

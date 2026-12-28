@@ -246,7 +246,7 @@ abstract class Stage extends People {
   static final class Actor implements Props {
     Look l; float x,y,f,s; final float[] p=P[IDLE].clone(),v=new float[9]; int q=IDLE; float pt=1,pd=.12,al=1,fl,au,gh,rot,lx,ly,cx,cy,cu,cw,sq,ht,wd; boolean pw; Morph m; final ArrayList<Ghost> trail=new ArrayList<Ghost>();
     Unit u;                                                            // a hero's place in the team
-    String n; int ty,mv,k,ph,c; double hp,mx,sh,atk; Look[] fs;        // an enemy's name, type, move, kind (1 captain, 2 boss), form, turns and numbers
+    String n,sn; int ty,mv,k,ph,c; double hp,mx,sh,atk; Look[] fs;        // an enemy's name, type, move, kind (1 captain, 2 boss), form, turns and numbers
     boolean titan; int lay; float ice;                                 // a giant and its layers of health; ice = the moment someone was frozen at
     Actor(Look l,float x,float f,float s){this.l=l;this.x=lx=x;this.f=f;this.s=s;}
     public float get(int k){return k==PX?x:k==PY?y:k==ROT?rot:k==SQ?sq:k==AU?au:k==WD?wd:k==SZ?s:al;}
