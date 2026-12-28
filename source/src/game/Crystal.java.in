@@ -26,9 +26,6 @@ abstract class Crystal extends Hud {
   }
   /** The three colours of a crystal. A Cosmic one never settles on any. */
   private int[] cry(int t){if(t<COSMIC)return CRY[t];final float h=pq.T*80%360;return new int[]{hsl(h,.95,.68),hsl((h+60)%360,.8,.36),hsl((h+25)%360,1,.89)};}
-  private static void star4(Pen c,float x,float y,float r,int f,float w,float a){
-    if(r<=0)return;c.begin();for(int i=0;i<8;i++){final float q=a+i*PI/4,z=i%2==1?r*.36:r;c.lineTo(x+cos(q)*z,y+sin(q)*z);}c.close();if(w>0){c.roundJoin=true;c.line=INK;c.width=w;c.stroke();}c.fill=f;c.fill();
-  }
 
   private static ArrayList<Step> plan(int id){
     final int r=FIGHTERS[id].rare;final float x=R();final ArrayList<Step> s=new ArrayList<Step>();int t=0;while(x>=START[r][t])t++;s.add(new Step(CIN,.6,t,t,1));s.add(new Step(CHOLD,.4,t,t,1));

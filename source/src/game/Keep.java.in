@@ -1,0 +1,29 @@
+package com.ringbreakers.game;
+
+import android.content.SharedPreferences;
+import java.util.Calendar;
+
+/** Where progress lives between two starts. Shared by the game on screen and by the part that works while it is closed. */
+final class Keep {
+  /** Fills a fresh game with what was kept; false when nothing was. An older version only writes "code" and "full", so "full3" still holds what it doesn't know. */
+  static boolean load(Game g,SharedPreferences sp){
+    final String a=sp.getString("code",null),b=sp.getString("full3",sp.getString("full",null)),s=a!=null&&b!=null?Rules.join(a,b):a,c=sp.getString("backup",null);
+    boolean ok=s!=null&&g.load(s);if(ok)sp.edit().putString("backup",s).apply();else ok=b!=null&&g.load(b)||c!=null&&g.load(c);
+    g.log=Grind.recall(sp.getString("log",""));g.spare=sp.getInt("spare",0)/1000d;g.ticks=sp.getInt("ticks",0);g.tell=sp.getInt("tell",Grind.ALL);g.steps=steps(sp,System.currentTimeMillis());return ok;
+  }
+  /** Gives back the number of this writing, so that whoever kept the last one can tell whether somebody else has been here since. */
+  static int store(Game g,SharedPreferences sp,String code,long now,boolean sure){
+    final int turn=sp.getInt("turn",0)+1;final SharedPreferences.Editor e=sp.edit().putInt("turn",turn).putString("code",code).putString("full",code).putString("full3",code).putLong("seen",now).putString("log",g.written()).putInt("spare",(int)(g.spare*1000)).putInt("ticks",g.ticks);if(sure)e.commit();else e.apply();return turn;
+  }
+
+  private static int day(Calendar c){return c.get(Calendar.YEAR)*10000+(c.get(Calendar.MONTH)+1)*100+c.get(Calendar.DAY_OF_MONTH);}
+  /** Steps walked today, as far as the watch has told. */
+  static int steps(SharedPreferences sp,long now){final Calendar c=Calendar.getInstance();c.setTimeInMillis(now);return sp.getInt("stepDay",0)==day(c)?sp.getInt("stepped",0):0;}
+  /** Takes a reading of the step counter, which counts from the moment the watch was switched on. Gives back the steps since the last reading. */
+  static int walk(SharedPreferences sp,long raw,long now){
+    if(raw<0)return 0;final Calendar c=Calendar.getInstance();c.setTimeInMillis(now);final int day=day(c);final long was=sp.getLong("raw",-1),at=sp.getLong("rawAt",now),k=was<0?0:raw>=was?raw-was:raw;double today=k;
+    if(sp.getInt("stepDay",0)==day)today+=sp.getInt("stepped",0);
+    else{c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);today*=Math.max(0,Math.min(1,(now-c.getTimeInMillis())/(double)Math.max(1,now-at)));} // a reading that spans midnight counts for today by the hour
+    sp.edit().putLong("raw",raw).putLong("rawAt",now).putInt("stepDay",day).putInt("stepped",(int)Math.min(today,200000)).apply();return (int)Math.min(k,200000);
+  }
+}

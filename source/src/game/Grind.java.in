@@ -1,0 +1,134 @@
+package com.ringbreakers.game;
+
+import java.util.ArrayList;
+import static com.ringbreakers.game.Data.*;
+
+/** The team goes on while nobody watches, in steps of five minutes, and fighters outside the team go on expeditions. Kept in step with the browser game. */
+abstract class Grind extends Rules {
+  static final int TICK=5,DAY=1440; // minutes: how long a step is, and the most the team can do alone
+  static final int COINS=0,GEMS=1,SCROLLS=2,MEDALS=3,BOSSMED=4,ORBS=5;
+  // expeditions: where to, minutes, the type that does best there, an icon, what they bring, and the stage that opens each squad
+  static final String[] TRIPN={"Market errand","Spirit spring","Gem vein","Windy archive","Fighting pit","Boss tracks","Edge of the map"},TRIPW={"Coins","Orbs of their own types","Gems","Scrolls","Awakening medals","Boss medals for your leader","Gems, orbs and gear"};
+  static final int[] TRIPM={30,60,120,240,360,480,720},TRIPT={3,4,2,1,0,-1,-1},TRIPI={I_COIN,I_ORB,I_GEM,I_SCRL,I_MEDAL,I_SKULL,I_STAR},TRIPO={0,20,50};
+  private static final double[] CREW={0,.5d,.75d,1};
+
+  /** Something that was brought home: what kind, how much, and which type of orb or whose medal. */
+  static final class Gain { final int k,t; double n; Gain(int k,double n,int t){this.k=k;this.n=n;this.t=t;} }
+  /** One line of the report. big = worth a buzz, told = already sent as a notification, trips = how often the same squad came home. */
+  static final class Note { long t; int icon,trips=1; String s,key=""; boolean big,told; ArrayList<Gain> sum; }
+  /** Everything since the player last looked. walk = steps, extra = minutes those steps added. */
+  static final class Log { int m,gems,scr,med,gear,from,walk; double coins,real,extra; int[] orb=new int[5],bm=new int[5]; final ArrayList<Note> notes=new ArrayList<Note>(); }
+  Log log; double spare; int ticks; // minutes that didn't make a whole step yet, and steps so far
+
+  /* ---------- strength ---------- */
+  /** How the team measures up to a stage: 1 is an even fight. */
+  double edge(int s){final int k=kindOf(s);double a=0,h=0;for(int id:team){a+=atk(id)*(1+.3d*maxForm(id))/3;h+=hpOf(id);}return 3*a*h/((k==2?13.5d:k==1?4.5d:2.8d)*ehp(s)*eatk(s));}
+  double hourly(){return ecoin(Math.max(1,max-1))*540*luck();}
+
+  /* ---------- expeditions ---------- */
+  int[] bench(){int k=0;final int[] o=new int[N];for(int i=0;i<N;i++)if(own[i]!=null&&!inTeam(i)&&busy(i)<0)o[k++]=i;return java.util.Arrays.copyOf(o,k);}
+  boolean canSend(){if(bench().length==0)return false;for(int i=0;i<3;i++)if(trips[i]==null&&max>TRIPO[i])return true;return false;}
+  /** The best three who are free: the place's favourite type first, then the strongest. */
+  int[] squad(int d){
+    final int[] b=bench();final int m=Math.min(3,b.length);for(int i=0;i<m;i++){int at=i;for(int j=i+1;j<b.length;j++){final int x=FIGHTERS[b[j]].type==TRIPT[d]?1:0,y=FIGHTERS[b[at]].type==TRIPT[d]?1:0;if(x>y||x==y&&power(b[j])>power(b[at]))at=j;}final int t=b[i];b[i]=b[at];b[at]=t;}return java.util.Arrays.copyOf(b,m);
+  }
+  ArrayList<Gain> gain(int d,int[] ids){
+    final ArrayList<Gain> r=new ArrayList<Gain>();if(ids.length==0)return r;double lv=0;int fit=0;for(int id:ids){lv+=own[id].lv;if(FIGHTERS[id].type==TRIPT[d])fit++;}final double k=CREW[ids.length]*(1+lv/ids.length/150)*(1+.15d*fit);
+    switch(d){
+      case 0:r.add(new Gain(COINS,Math.round(ecoin(Math.max(1,max-1))*180*k),0));break;case 1:orbs(r,ids,6*k);break;case 2:r.add(new Gain(GEMS,many(13*k),0));break;case 3:r.add(new Gain(SCROLLS,many(7*k),0));break;case 4:r.add(new Gain(MEDALS,many(8*k),0));break;
+      case 5:{final int i=WB[FIGHTERS[team[0]].type];r.add(new Gain(BOSSMED,many(5*trialPay(Math.max(1,tr[i]))*k),i));break;}default:r.add(new Gain(GEMS,many(48*k),0));orbs(r,ids,5*k);
+    }
+    return r;
+  }
+  private static double many(double q){return Math.max(1,Math.round(q));}
+  private static void orbs(ArrayList<Gain> r,int[] ids,double each){for(int id:ids){final int t=FIGHTERS[id].type;Gain g=null;for(Gain q:r)if(q.k==ORBS&&q.t==t)g=q;if(g==null)r.add(g=new Gain(ORBS,0,t));g.n+=many(each);}}
+  /** Hands something over, and writes it into the report if there is one. */
+  private void take(Gain q,Log g){
+    final int n=(int)Math.min(q.n,2e9);switch(q.k){case COINS:coins+=q.n;if(g!=null)g.coins+=q.n;break;case GEMS:gems+=n;if(g!=null)g.gems+=n;break;case SCROLLS:scr+=n;if(g!=null)g.scr+=n;break;case MEDALS:med+=n;if(g!=null)g.med+=n;break;case BOSSMED:bm[q.t]+=n;if(g!=null)g.bm[q.t]+=n;break;default:orb[q.t]+=n;if(g!=null)g.orb[q.t]+=n;}
+  }
+  private void take(int k,double n,int t,Log g){take(new Gain(k,n,t),g);}
+  static String words(Gain g){
+    final String s=g.k==COINS?"coin":g.k==GEMS?"gem":g.k==SCROLLS?"scroll":g.k==MEDALS?"medal":g.k==BOSSMED?WORLDS[g.t].boss+" medal":TYPE[g.t]+" orb";return "+"+fmt(g.n)+" "+s+(g.n==1?"":"s");
+  }
+  static String words(ArrayList<Gain> l,int most){final StringBuilder s=new StringBuilder();for(int i=0;i<l.size()&&i<most;i++){if(i>0)s.append(", ");s.append(words(l.get(i)));}return s.toString();}
+  static int iconOf(int k){return k==COINS?I_COIN:k==GEMS?I_GEM:k==SCROLLS?I_SCRL:k==ORBS?I_ORB:I_MEDAL;}
+  private void wear(int s,Log g){final Gear a=gear[0],b=gear[1],c=gear[2];drop(s);if(g!=null&&(gear[0]!=a||gear[1]!=b||gear[2]!=c))g.gear++;}
+
+  /** Moves every expedition on by m minutes. g = the report being written, or null while the game is open. */
+  void travel(double m,long t,Log g){
+    for(int i=0;i<3;i++){
+      final Trip e=trips[i];if(e==null||(e.left-=m)>0)continue;final ArrayList<Gain> q=gain(e.d,e.ids);for(Gain x:q)take(x,g);n[TRIPS]++;if(e.d==6)wear(max,g);int low=999;for(int id:team)low=Math.min(low,own[id].lv);boolean stay=!loop;for(int id:e.ids)stay|=inTeam(id);
+      for(int id:e.ids){final Own o=own[id];o.lv=Math.max(o.lv,Math.min(Math.min(CAP[o.aw],low),o.lv+Math.round(e.m/30f)));}
+      if(g!=null)home(g,t,i,e,q,stay);else toast("Squad back, "+words(q,1),iconOf(q.get(0).k),q.get(0).k==ORBS?TCOL[q.get(0).t]:q.get(0).k==GEMS?0xffff8ad0:GOLD);
+      if(stay)trips[i]=null;else e.left+=e.m;
+    }
+  }
+  /** The same squad coming home from the same place again stays one line that counts up. */
+  private void home(Log g,long t,int i,Trip e,ArrayList<Gain> q,boolean stay){
+    final StringBuilder k=new StringBuilder().append(i).append('/').append(e.d);for(int id:e.ids)k.append('/').append(id);Note o=null;for(Note x:g.notes)if(x.key.equals(k.toString()))o=x;
+    if(o==null){o=new Note();o.key=k.toString();o.icon=TRIPI[e.d];o.sum=q;}else{g.notes.remove(o);o.trips++;for(int j=0;j<q.size()&&j<o.sum.size();j++)o.sum.get(j).n+=q.get(j).n;}
+    o.t=t;o.big|=stay||e.m>=120;o.told=false;o.s=FIGHTERS[e.ids[0]].name+"'s squad"+(o.trips>1?", "+o.trips+" trips":"")+": "+words(o.sum,9);put(g,o);
+  }
+  private static void put(Log g,Note o){g.notes.add(o);if(g.notes.size()>30)g.notes.remove(0);}
+  private static void write(Log g,long t,int icon,String s,boolean big){final Note o=new Note();o.t=t;o.icon=icon;o.s=s;o.big=big;put(g,o);}
+
+  /* ---------- the grind ---------- */
+  private void tick(long t){
+    final Log g=log;final double L=luck();final boolean[] up=new boolean[3],star=new boolean[3];for(int i=0;i<3;i++){up[i]=canAwaken(team[i]);star[i]=canZenith(team[i]);}final int had=gems;
+    g.m+=TICK;ticks++;take(COINS,ecoin(Math.max(1,max-1))*9*TICK*L,0,g);if(ticks%2==0)take(GEMS,1,0,g);if(ticks%8==0)take(SCROLLS,1,0,g);
+    final int o=some(.85d*L);if(o>0)take(ORBS,o,R()<.5?WORLDS[(max-1)/10%WORLDS.length].type:rnd.nextInt(5),g);if(R()<.07d*L)wear(max,g);autoTrain();
+    if(tboss>=0&&!climb){if(ticks%3==0)take(BOSSMED,trialPay(tlev),tboss,g);}
+    else if(R()<(edge(max)-.9d)/.8d){
+      final int s=max,k=kindOf(s);take(GEMS,k==2?80:k==1?30:10,0,g);if(k==2){take(MEDALS,5+s/50,0,g);take(SCROLLS,1,0,g);n[BOSSES]++;write(g,t,I_SKULL,"Beat "+WORLDS[(s-1)/10%WORLDS.length].boss+", stage "+s,true);}if(k==1){take(MEDALS,1,0,g);take(SCROLLS,2,0,g);}
+      n[KILLS]+=k>0?1:3;max++;if(farm==0){stage=max;cool=0;}
+    }else{n[KILLS]+=3;if(max>10&&ticks%4==0){take(MEDALS,1,0,g);n[BOSSES]++;}}
+    travel(TICK,t,g);
+    for(int i=0;i<3;i++){final int id=team[i];if(canAwaken(id)&&!up[i])write(g,t,I_UP,FIGHTERS[id].name+" can awaken to "+RANK[own[id].aw+1],true);if(canZenith(id)&&!star[i])write(g,t,I_STAR,FIGHTERS[id].name+" can take a Zenith step",true);}
+    if(had<450&&gems>=450)write(g,t,I_GEM,"Enough gems for 10 summons",true);
+    if(g.m>=DAY)write(g,t,I_FLAG,"24 hours are up. The team is waiting for you",true);
+  }
+  /** Works out what happened in ms of being alone, with walked steps on top. 100 steps push the clock on by a minute, but never more than it moved by itself. */
+  int grind(long ms,int walked,long now){
+    if(log==null){log=new Log();log.from=max;}final Log g=log;final double real=Math.max(0,ms)/60000d;g.walk+=walked;g.real+=real;final double more=Math.max(0,Math.min(walked/100d,g.real-g.extra));g.extra+=more;spare+=real+more;
+    final int k=(int)Math.min(spare/TICK,(DAY-g.m)/TICK);hush=true;try{for(int i=0;i<k;i++)tick(now-ms+(i+1)*ms/k);}finally{hush=false;}spare=g.m>=DAY?0:spare-k*TICK;return k;
+  }
+  /** Minutes in words. */
+  static String span(double m){final int k=Math.max(1,(int)Math.ceil(m));return k<60?k+" min":k/60+" h"+(k%60>0?" "+k%60+" min":"");}
+
+  /* ---------- the report as text, to keep between two starts ---------- */
+  String written(){
+    final Log g=log;if(g==null)return "";final StringBuilder s=new StringBuilder("1 ").append(g.m).append(' ').append(g.gems).append(' ').append(g.scr).append(' ').append(g.med).append(' ').append(g.gear).append(' ').append(g.from).append(' ').append(g.walk).append(' ').append(g.coins).append(' ').append(g.real).append(' ').append(g.extra);
+    for(int v:g.orb)s.append(' ').append(v);for(int v:g.bm)s.append(' ').append(v);
+    for(Note o:g.notes){s.append('\n').append(o.t).append('|').append(o.icon).append('|').append(o.trips).append('|').append(o.big?1:0).append(o.told?1:0).append('|').append(o.key).append('|');if(o.sum!=null)for(Gain q:o.sum)s.append(q.k).append(':').append(q.n).append(':').append(q.t).append(';');s.append('|').append(o.s);}
+    return s.toString();
+  }
+  static Log recall(String s){
+    try{
+      if(s==null||s.length()==0)return null;final String[] l=s.split("\n"),a=l[0].split(" ");if(!a[0].equals("1"))return null;final Log g=new Log();g.m=Integer.parseInt(a[1]);g.gems=Integer.parseInt(a[2]);g.scr=Integer.parseInt(a[3]);g.med=Integer.parseInt(a[4]);g.gear=Integer.parseInt(a[5]);g.from=Integer.parseInt(a[6]);g.walk=Integer.parseInt(a[7]);g.coins=Double.parseDouble(a[8]);g.real=Double.parseDouble(a[9]);g.extra=Double.parseDouble(a[10]);
+      for(int i=0;i<5;i++){g.orb[i]=Integer.parseInt(a[11+i]);g.bm[i]=Integer.parseInt(a[16+i]);}
+      for(int i=1;i<l.length;i++){
+        final String[] p=l[i].split("\\|",7);final Note o=new Note();o.t=Long.parseLong(p[0]);o.icon=Integer.parseInt(p[1]);if(o.icon<0||o.icon>=ICONS.length)o.icon=I_STAR;o.trips=Integer.parseInt(p[2]);o.big=p[3].charAt(0)=='1';o.told=p[3].charAt(1)=='1';o.key=p[4];o.s=p[6];
+        if(p[5].length()>0){o.sum=new ArrayList<Gain>();for(String q:p[5].split(";")){final String[] v=q.split(":");o.sum.add(new Gain(Integer.parseInt(v[0]),Double.parseDouble(v[1]),Integer.parseInt(v[2])));}}g.notes.add(o);}
+      return g;
+    }catch(RuntimeException e){return null;}
+  }
+
+  /* ---------- notifications: what to say, one instruction a line ---------- */
+  static final int ALL=0,BIG=1,NONE=2; int tell=ALL;
+  private static String line(String... p){final StringBuilder s=new StringBuilder();for(int i=0;i<p.length;i++){if(i>0)s.append('\t');s.append(p[i].replace('\t',' ').replace('\n',' '));}return s.append('\n').toString();}
+  private String haul(){
+    final Log g=log;int o=0;for(int v:g.orb)o+=v;final StringBuilder s=new StringBuilder();if(max>g.from)s.append(max-g.from).append(max-g.from==1?" new stage, ":" new stages, ");s.append('+').append(fmt(g.coins)).append(" coins");if(g.gems>0)s.append(", +").append(g.gems).append(g.gems==1?" gem":" gems");if(o>0)s.append(", +").append(o).append(o==1?" orb":" orbs");if(g.med>0)s.append(", +").append(g.med).append(g.med==1?" medal":" medals");return s.toString();
+  }
+  /** "post" puts up a notification (number, channel, title, text, steps to the next boss, steps done), "wake" says when to look again. */
+  String tidings(long now){
+    if(tell==NONE||log==null)return "";final Log g=log;final StringBuilder s=new StringBuilder();final String feet=steps>=100?steps+" steps today: +"+Math.round((luck()-1)*100)+"% drops":"";
+    String first=null;final StringBuilder rest=new StringBuilder();for(int i=g.notes.size()-1;i>=0;i--){final Note o=g.notes.get(i);if(!o.big||o.told)continue;o.told=true;if(first==null)first=o.s;else if(rest.length()<160)rest.append(o.s).append(". ");}
+    if(first!=null)s.append(line("post","2","news",first,(rest+(tell==BIG||rest.length()==0?haul()+".":"")).trim(),"0","0"));
+    if(tell==ALL){
+      final int next=(max-1)/10*10+10,at=(max-1)%10;if(g.m>=TICK)s.append(line("post","1","progress","Grinding for "+span(g.m)+", stage "+max,haul()+(feet.length()>0?". "+feet:"")+"."+(tboss>=0&&!climb?"":edge(max)>.9d?" Next boss: stage "+next+".":(kindOf(max)==2?" The stage "+max+" boss":" Stage "+max)+" is too hard for now. Train your team."),"10",""+at));
+      else s.append(line("post","1","progress","Your team is off to grind",feet.length()>0?feet+". You'll hear how it goes.":"You'll hear how it goes.","0","0"));
+    }
+    if(g.m<DAY){double soon=tell==ALL?30:60;for(Trip e:trips)if(e!=null&&(e.m>=120||!loop))soon=Math.min(soon,Math.max(10,e.left+.2d));s.append(line("wake",""+(now+(long)(soon*60000))));}
+    return s.toString();
+  }
+}

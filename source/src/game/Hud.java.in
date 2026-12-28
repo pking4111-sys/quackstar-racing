@@ -4,7 +4,7 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import static com.ringbreakers.game.Data.*;
 
 /** Everything drawn on top of the fight, sized for a watch. */
-abstract class Hud extends Rules {
+abstract class Hud extends Grind {
   private static final float[] PX_={146,240,334},PY_={334,346,334};
   private final Pen.Shape[] icons=new Pen.Shape[ICONS.length];
   private final AtomicReferenceArray<Pen.Img> faces=new AtomicReferenceArray<Pen.Img>(N*4);
@@ -53,9 +53,9 @@ abstract class Hud extends Rules {
     if(gFoe[bi]==null)gFoe[bi]=Pen.grad(x0,0,bi>0?0xffff2f3c:0xffff8a2b,x0+bw,0,bi>0?0xffff8f3c:0xffffd84e);
     slab(x0-5,y-4,bw+8,26,INK,13);slab(x0,y,bw,18,DIM,9);slab(x0,y,bw*es,18,CRM,9);if(e>0){X.shader=gFoe[bi];slab(x0,y,bw*e,18,WHITE,9);X.shader=null;X.alpha=.4;slab(x0+6,y,bw*e,6,WHITE,3);X.alpha=1;}
     if(E.fs!=null)for(int i=1;i<E.fs.length;i++)slab(x0+bw*(1-i/(float)E.fs.length)-1.5,y,3,18,INK,9);
-    disc(x0-9,y+4,22,TCOL[E.ty],E.ty,1.25);float z=29;X.font(0,z);final float nw=X.measure(E.n);if(nw>bw-22)z*=(bw-22)/nw;txt(E.n,x0+21,y-18,z,CRM,true);
+    disc(x0-9,y+4,22,TCOL[E.ty],E.ty,1.25);if(E.titan)txt("x"+E.lay,x0+bw-19,y+10,28,GOLD,false);float z=29;X.font(0,z);final float nw=X.measure(E.n);if(nw>bw-22)z*=(bw-22)/nw;txt(E.n,x0+21,y-18,z,CRM,true);
     final float ad=u!=null?adv(FIGHTERS[u.id].type,E.ty):1;if(ad!=1){X.save();X.translate(x0+bw-2,y-18);if(ad<1)X.rotate(PI);icon(I_UP,0,0,24,ad>1?0xff8affa0:0xffff8a7a);X.restore();}
-    final String ls=rushing?"Boss rush":tboss>=0?"Trial level "+tlev:kind==2?"Stage "+st+" boss":kind==1?"Stage "+st+" captain":"Stage "+st;X.font(1,22);final float lw=X.measure(ls),gx=240-(lw+(waves>1?8+waves*16:0))/2;lab(ls,gx+lw/2,24,22,CRM);
+    final String ls=raid!=null&&E.titan?raid.left+(raid.left==1?" turn left":" turns left"):rushing?"Boss rush":tboss>=0?"Trial level "+tlev:kind==2?"Stage "+st+" boss":kind==1?"Stage "+st+" captain":"Stage "+st;X.font(1,22);final float lw=X.measure(ls),gx=240-(lw+(waves>1?8+waves*16:0))/2;lab(ls,gx+lw/2,24,22,CRM);
     if(waves>1)for(int i=0;i<waves;i++){X.save();X.translate(gx+lw+17+i*16,24);X.rotate(PI/4);X.fill=INK;X.fillRect(-7.5,-7.5,15,15);X.fill=i<wave?GOLD:i==wave?CRM:0xff6d5580;X.fillRect(-4.8,-4.8,9.6,9.6);X.restore();}
     // team portraits, with the link of a team-up pair between them
     final Object[] pr=pair();int li=0,lj=0;final float lv=cl(link/9f,0,1);
@@ -84,12 +84,18 @@ abstract class Hud extends Rules {
   void peek(){callT=0;}
   abstract boolean news();
 
-  /** Speed on the left, rest on the right, the menu in the middle. */
+  boolean walking; private float stride; // the player is on the move, and how far the badge has come in
+  /** While the player walks, a shoe beats time on the right: fights run half as fast again. */
+  private void drawStride(float dt){
+    stride+=((walking?1:0)-stride)*Math.min(1,dt*6);if(stride<.02)return;final float q=ease(BACK,cl(stride,0,1)),b=.5+.5*sin(clock*9);X.save();X.translate(384+60*(1-stride),142);X.scale(q,q);X.rotate(-.1+.2*b);disc(0,0,23+b*1.5,0xff2f9a5a,I_SHOE,1.35);X.rotate(.1-.2*b);txt("x1.5",0,33,24,CRM,false);X.restore();
+  }
+
+  /** Speed on the left, off to grind on the right, the menu in the middle. */
   void drawButtons(float dt){
     knob(137,405,-1,press==H_SPEED);X.font(0,30);X.center=true;X.fill=CRM;X.text(speed+"x",136,407);knob(343,405,I_MOON,press==H_REST);
-    X.save();X.translate(240,434);if(press==H_MENU)X.scale(.94,.94);plate(-68,-29,136,58,29,GOLD);X.font(0,36);X.center=true;X.fill=0xff2a1200;X.text("Menu",0,-1);if(news())dot(58,-23);X.restore();
-    final int c=rushing?3:tboss>=0?climb?4:2:farm>0?2:cool>0?1:0;if(c!=call){call=c;callT=0;}if(c==0)return;callT+=dt;if(press==H_CALL)callT=Math.min(callT,2);
-    final float q=ease(BOTH,cl((callT-2.6)/.3,0,1));final String t=c==4?"Leave trial":c==3?"Leave rush":c==2?"Stop repeating":"Retry stage "+max;X.font(1,27);final float w=(X.measure(t)+82)*(1-q)+52*q;
+    X.save();X.translate(240,434);if(press==H_MENU)X.scale(.94,.94);plate(-68,-29,136,58,29,GOLD);X.font(0,36);X.center=true;X.fill=0xff2a1200;X.text("Menu",0,-1);if(news())dot(58,-23);X.restore();drawStride(dt);
+    final int c=raid!=null?5:rushing?3:tboss>=0?climb?4:2:farm>0?2:cool>0?1:0;if(c!=call){call=c;callT=0;}if(c==0)return;callT+=dt;if(press==H_CALL)callT=Math.min(callT,2);
+    final float q=ease(BOTH,cl((callT-2.6)/.3,0,1));final String t=c==5?"Leave raid":c==4?"Leave trial":c==3?"Leave rush":c==2?"Stop repeating":"Retry stage "+max;X.font(1,27);final float w=(X.measure(t)+82)*(1-q)+52*q;
     X.save();X.translate(240-144*q,130+8*q);if(press==H_CALL||press==H_PEEK)X.scale(.93,.93);plate(-w/2,-26,w,52,26,RED);icon(c>1?I_X:I_FLAG,(-w/2+32)*(1-q),-2,28,CRM);if(q<.4){X.alpha=1-q*2.5;X.font(1,27);X.center=false;X.fill=CRM;X.text(t,-w/2+54,-3);}X.restore();
   }
   private void knob(float x,float y,int ic,boolean in){X.save();X.translate(x,y);if(in)X.scale(.9,.9);ball(X,0,0,34,INK,0);ball(X,0,0,30.5,0xff3a2a50,0);ball(X,0,-2,28.5,0xff55406f,0);X.alpha=.35;X.fill=WHITE;X.round(-14,-27,28,5,2.5);X.alpha=1;if(ic>=0)icon(ic,0,-1,33,CRM);X.restore();}

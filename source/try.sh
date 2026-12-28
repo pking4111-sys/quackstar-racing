@@ -6,6 +6,6 @@ javac -nowarn -encoding UTF-8 -d $T/cls $(find mock -name "*.java" | grep -v /ga
 game(){ # version, line to add
   rm -rf $T/g/$1; mkdir -p $T/g/$1/src $T/g/$1/cls; cp gen/game/*.java mock/com/ringbreakers/game/Probe.java $T/g/$1/src; [ -n "$2" ] && sed -i "$2" $T/g/$1/src/GameView.java
   javac -nowarn -encoding UTF-8 -cp $T/cls -d $T/g/$1/cls $T/g/$1/src/*.java 2>&1 | grep -v "^Note" || true; (cd $T/g/$1/cls && zip -q -r ../../../jars/$1.jar .); }
-game 2; game 3 's/super(c);host=h;/super(c);host=h;if(host!=null)throw new RuntimeException("Broken on purpose");/'; game 4 's/if(!on)return;$/if(!on)return;if(SystemClock.uptimeMillis()-touched>3000)throw new RuntimeException("Fell over on purpose");/'; game 5
+game 2; game 3 's/super(c);host=h;/super(c);host=h;if(host!=null)throw new RuntimeException("Broken on purpose");/'; game 4 's/idle=up-touched;g.walking/idle=up-touched;if(idle>3000)throw new RuntimeException("Fell over on purpose");g.walking/'; game 5
 cp assets/*.ttf $T/assets; echo 1 > $T/assets/game.txt
-java -Djava.awt.headless=true -Dfonts=$PWD/assets/ -cp $T/cls com.ringbreakers.watch.Try $1 "$(cat test/save.txt)" $2 2>&1
+exec java -Djava.awt.headless=true -Dfonts=$PWD/assets/ -cp $T/cls com.ringbreakers.watch.Try $1 "$(cat test/save.txt)" $2 2>&1

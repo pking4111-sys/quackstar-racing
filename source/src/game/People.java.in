@@ -12,14 +12,14 @@ abstract class People extends Base {
   float T; // seconds since the game began
 
   // lean, front arm 1/2, back arm 1/2, front leg 1/2, back leg 1/2 (0 = down, + = forward)
-  static final int IDLE=0,IDLE2=1,DASH=2,P1=3,P2=4,KICK=5,KNEE=6,UP=7,CAST=8,HOLD=9,POWER=10,CROUCH=11,CURL=12,BURST=13,IAI=14,WP=15,WK=16,WU=17,FLY=18,SLIDE=19,CUT=20,DIVE=21,FLOAT=22,OVER=23,HURT=24,KO=25,WIN=26,GUARD=27,CATCH=28;
+  static final int IDLE=0,IDLE2=1,DASH=2,P1=3,P2=4,KICK=5,KNEE=6,UP=7,CAST=8,HOLD=9,POWER=10,CROUCH=11,CURL=12,BURST=13,IAI=14,WP=15,WK=16,WU=17,FLY=18,SLIDE=19,CUT=20,DIVE=21,FLOAT=22,OVER=23,HURT=24,KO=25,WIN=26,GUARD=27,CATCH=28,SMASH=29;
   static final float[][] P={
     {.12,.55,2.1,.1,1.75,.45,-.05,-.3,-.7},{.16,.5,2,.15,1.7,.52,-.12,-.36,-.78},{.85,-1.1,-.9,-1.4,-1.2,1.15,-.3,-.8,-1.4},
     {.38,1.55,1.6,-.7,1.3,.75,0,-.6,-.85},{.45,-.3,1.7,1.5,1.55,.7,0,-.65,-.9},{-.45,.5,1.6,-.9,-.3,1.75,1.65,-.05,-.2},{.1,.9,2.2,-.6,.4,1.6,-.2,-.3,-.5},
     {-.15,2.75,2.9,-.5,.2,.3,-.2,-.35,-.5},{.22,1.5,1.55,1.35,1.5,.8,0,-.65,-.75},{-.05,-.5,.7,-.75,.4,.75,-.1,-.6,-.6},{-.12,.75,2,-.75,-2,.65,-.05,-.65,-.15},
     {.6,-.9,-.6,-1.1,-.7,1.3,-.5,.2,-1.2},{.38,.9,2.6,1,2.7,.75,-.35,-.3,-.9},{-.28,1.85,2.15,-1.85,-2.15,.75,.1,-.8,-.25},{.68,-.2,.9,-.5,1.1,1.3,-.3,-.7,-1.35},
     {-.14,-.75,.9,.7,1.7,.45,-.3,-.5,-.9},{-.1,.6,1.9,-.5,.5,.95,-.9,-.15,-.3},{.55,-.3,.6,.4,1.4,1.05,-.6,-.2,-1.1},{-1,1.6,1.9,.9,1.4,1.1,.7,.5,-.1},{.4,-.4,.6,.9,1.6,.9,.1,-.5,-1.05},{.55,1.95,1.75,-1.4,-1.2,1.15,-.1,-.9,-1.25},{-.5,1.7,2.3,-1.7,-1.4,1.05,.95,-.2,-1.5},{-.08,.7,.3,-.7,-.3,.5,-.5,-.1,-.9},
-    {-.2,2.9,3.1,2.7,3,.3,-.6,-.2,-1},{-.55,1.1,1.3,.7,.9,.6,.3,-.05,-.5},{-1.5,-2.2,-2.3,-1.9,-1.8,1.35,1.4,1.5,1.55},{-.05,2.8,3,-.3,.9,.2,0,-.2,-.25},{-.05,1,2.7,.8,2.6,.45,-.1,-.5,-.7},{-.18,1.5,1.62,-.95,1.05,.62,-.2,-.78,-.9}};
+    {-.2,2.9,3.1,2.7,3,.3,-.6,-.2,-1},{-.55,1.1,1.3,.7,.9,.6,.3,-.05,-.5},{-1.5,-2.2,-2.3,-1.9,-1.8,1.35,1.4,1.5,1.55},{-.05,2.8,3,-.3,.9,.2,0,-.2,-.25},{-.05,1,2.7,.8,2.6,.45,-.1,-.5,-.7},{-.18,1.5,1.62,-.95,1.05,.62,-.2,-.78,-.9},{.78,1.05,.8,.85,.6,1.2,-.35,-.55,-1.2}};
 
   static void pol(Pen c,int f,int s,float w,float... p){
     c.begin();c.moveTo(p[0],p[1]);for(int i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.close();
@@ -40,6 +40,14 @@ abstract class People extends Base {
     c.roundCap=true;c.begin();for(int i=0;i<q.length;i+=4){c.moveTo(q[i],q[i+1]);c.lineTo(q[i+2],q[i+3]);}c.line=o;c.width=w+3.4;c.stroke();c.line=col;c.width=w;c.stroke();
   }
 
+  /** A soft light without a picture behind it, for lanterns. */
+  private static void lamp(Pen c,float x,float y,float r,int col,float a){c.save();c.alpha*=a*.4;ball(c,x,y,r,col,0);ball(c,x,y,r*.72,col,0);c.restore();}
+  static void star4(Pen c,float x,float y,float r,int f,float w,float a){
+    if(r<=0)return;c.begin();for(int i=0;i<8;i++){final float q=a+i*PI/4,z=i%2==1?r*.36:r;c.lineTo(x+cos(q)*z,y+sin(q)*z);}c.close();if(w>0){c.roundJoin=true;c.line=INK;c.width=w;c.stroke();}c.fill=f;c.fill();
+  }
+  private static final float[] SHARD_A={-2.75,-2.35,-1.95,-1.6,-3.15},SHARD_R={30,40,34,30,22},SHARD_K={-.2,.1,-.1,.2,.05};
+  private static final float[] FEATHER={-2.5,1,-2.05,1.12,-1.62,.95};
+
   /** l = look, m = one flat colour for flashes and afterimages (0 = none). */
   static void head(Pen c,Look l,float t,int m,float cx,float cy){
     final int h=m!=0?m:l.h,sk=m!=0?m:l.skin,o=m!=0?m:INK,hs=l.hs,horn=m!=0?m:0xfff2e6cc,g2=m!=0?m:l.g2;final float w=sin(t*4)*2.5,w2=cos(t*3.3)*2,hz=l.hz,H=l.hl;
@@ -59,11 +67,23 @@ abstract class People extends Base {
       case BRUTE:crv(c,g2,o,-7,-12,-22,-18,-27,-38,-33,-14,-13,-2);break;
       case IMAGO:for(int i=0;i<2;i++){final float q=i==0?1:.8;crv(c,m!=0?m:i==0?shade(l.g2,-.2):l.g2,o,-2,-13,-20*q,-27*q,-46*q,-25*q+w*q,-25*q,-15*q,-8,-6);}break;
       case SHARK:crv(c,m!=0?m:shade(l.h,-.18),o,-2,-15,-10,-33,-25,-32+w*.4,-18,-20,-15,-8);break;
+      case CAP:crv(c,h,o,-9,-6,-21,-7,-19,3+w*.5,-23,6,-18,10+w*.6,-12,11,-6,7);break;
+      case GOGGLE:crv(c,h,o,-6,-12,-20,-20,-26,-9+w,-20,-7,-27,3+w2,-18,3,-22,12+w,-13,8,-8,8);break;
+      case RAM:crv(c,h,o,-4,-14,-26,-10,-22,10*H,-29,20*H,-27+w,34*H,-17,30*H,-15+w2,40*H,-6,30*H,-3,14*H,2,2,-4,-14);break;
+      case LANTERN:if(m==0)lamp(c,0,-3,40+w,l.a,.5);break;
+      case CRYSTAL:for(int i=0;i<5;i++){
+        final float r=SHARD_R[i],u=cos(SHARD_A[i]),v=sin(SHARD_A[i]),x=u*r,y=v*r,p=-v*5.5,q=u*5.5;
+        pol(c,m!=0?m:shade(l.h,SHARD_K[i]),o,2,p-3,q-3,x*.72+p-3,y*.72+q-3,x-3,y-3,x*.72-p-3,y*.72-q-3,-p-3,-q-3);if(m==0)pol(c,0x66ffffff,0,0,x*.3-3,y*.3-3,x*.72+p*.5-3,y*.72+q*.5-3,x-3,y-3);}break;
+      case VOID:for(int i=0;i<7;i++){
+        final float a=t*1.4+i*PI*2/7;crv(c,h,o,cos(a)*13,sin(a)*13,cos(a-.5)*26,sin(a-.5)*26,cos(a-1.05)*(25+w),sin(a-1.05)*(25+w),cos(a-.75)*17,sin(a-.75)*17,cos(a-.75)*12,sin(a-.75)*12);}break;
       default:
     }
     c.restore();ball(c,0,0,13,sk,o);
     if(m==0){c.save();c.begin();c.arc(0,0,12,0,7);c.clip();ball(c,-7,5,12,shade(l.skin,-.16),0);ball(c,4,-1,11.5,sk,0);c.restore();}
-    if(m==0&&hs!=HELM&&hs!=BRUTE&&hs!=SHARK&&hs!=VISOR&&hs!=NYMPH){
+    if(m==0&&l.bn){
+      ball(c,6.2,.6,5,INK,0);ball(c,-1.6,1.2,3.1,shade(sk,-.22),0);ball(c,7,1,2.1,l.a,0);ball(c,7.4,.6,.9,WHITE,0);pol(c,INK,0,0,11.4,4,13.2,6.6,10.4,6.8);
+      c.line=INK;c.width=1.5;c.begin();c.moveTo(1,9);c.quad(7,11,12,8.6);for(float q=3;q<11;q+=2.55){c.moveTo(q,8);c.lineTo(q,11.6);}c.stroke();
+    }else if(m==0&&hs!=HELM&&hs!=BRUTE&&hs!=SHARK&&hs!=VISOR&&hs!=NYMPH&&hs!=LANTERN&&hs!=DRAKE){
       if(l.ev){pol(c,l.a,0,0,2,-2,11,1,10,3.6,3,2.4);pol(c,INK,0,0,1,-5,12,-1,12,-3,2,-8);}
       else{
         c.fill=WHITE;c.oval(6,1,3.4,3.9,false);c.fill=INK;c.oval(7.3,1.3,1.9,3.1,false);if(l.ir!=0){c.fill=l.ir;c.oval(7.4,1.7,1.35,2.2,false);}ball(c,8,0,.8,WHITE,0);
@@ -72,7 +92,7 @@ abstract class People extends Base {
       c.line=INK;c.width=1.6;c.seg(5,8.2,10,7.6);
     }
     final float fz=1+(hz-1)*.45;c.save();c.scale(fz,fz);
-    if(hs==PONY||hs==BRAID||hs==LONG||hs==BUNS||hs==SWEPT||hs==ANTLER||hs==TWIN){
+    if(hs==PONY||hs==BRAID||hs==LONG||hs==BUNS||hs==SWEPT||hs==ANTLER||hs==TWIN||hs==RAM){
       crv(c,h,o,-12.5,5,-17,-13,0,-16.5,12,-16,13,-4,8,-7,6,-3.5,3,-9,-1,-3,-4,-7,-6,-1,-7,3,-8,6);
       if(hs==PONY)pol(c,g2,o,1.4,-12.6,-5,12.8,-5.8,12.6,-8.6,-11.6,-8.4);
     }
@@ -107,6 +127,59 @@ abstract class People extends Base {
       case SHARK:
         crv(c,h,o,-14,9,-20,-13,-3,-17,11,-19,25,-5,14,0,5,1.5,-4,-1,-8,10);
         if(m==0){pol(c,WHITE,INK,1.2,7,1.4,9.5,5.5,11.5,.9,14,4.5,16,-.3,18.5,2.6,20,-2);pol(c,l.a,INK,1.2,6,-9.5,14,-7,13,-4.5,7,-6);c.line=INK;c.width=1.6;for(int q=-9;q<0;q+=3)c.seg(q,1,q-1,7);}break;
+      case CAP:
+        crv(c,h,o,-12.8,5,-16,-6,-8,-9,2,-12,11,-9,9,-3,6,-6.5,2,-1.5,-1,-6,-5,-1,-8,6);crv(c,g2,o,-14.5,-4,-23,-19,-6,-22.5,9,-25,14.5,-9.5,0,-13,-14.5,-4);
+        if(m==0){final int s=shade(l.g2,-.3);c.line=s;c.width=1.6;c.begin();c.moveTo(-3,-21.5);c.quad(-7,-14,-6,-9);c.moveTo(-3,-21.5);c.quad(5,-18,7,-11);c.stroke();ball(c,-3,-22,1.9,s,INK);}
+        crv(c,m!=0?m:shade(l.g2,-.28),o,3,-11.5,14,-13.5,22,-5,14,-7,4,-7.5);crv(c,m!=0?m:l.a,o,-9,-13,-22,-22,-24,-34+w,-14,-28,-7,-15);break;
+      case MOSS:
+        crv(c,h,o,-14,10,-22,2,-17,-11,-9,-21,3,-18.5,16,-16,15,0,13,6,9.5,2.5,7,7,3.5,3,0,8,-4,3.5,-8,12,-14,10);
+        if(m==0){c.line=shade(l.h,-.28);c.width=1.7;c.roundCap=true;c.begin();c.moveTo(-10,-9);c.quad(-13,-2,-12,4);c.moveTo(-2,-13);c.quad(-3,-6,-2,-1);c.moveTo(6,-12);c.quad(8,-7,8,-2);c.stroke();}
+        ln(c,o,2.2,m!=0?m:0xff7a5a30,-1,-17,1,-26);crv(c,m!=0?m:shade(l.h,.3),o,1,-25,-11,-38+w*.6,-16,-28+w*.6,-9,-22,1,-25);crv(c,m!=0?m:shade(l.h,.45),o,1,-25,8,-41-w*.6,16,-32-w*.6,11,-23,1,-25);break;
+      case TOPHAT:{
+        crv(c,h,o,-12.8,6,-18,-5,-10,-10,1,-13,11,-10,9,-4,5,-7,1,-2,-3,-6,-6,0,-8,7);c.save();c.translate(-1.5,-9.5);c.rotate(-.16);final int q=m!=0?m:shade(l.g,-.42);crv(c,q,o,-10,1,-9,-12,-13,-25,0,-28.5,13,-25,9,-12,10,1);
+        if(m==0){pol(c,l.g2,INK,1.5,-9.7,-1,-10,-7.6,10,-7.6,9.7,-1);pol(c,0x2effffff,0,0,-9,-10,-10.6,-22,-7,-23,-6,-10);c.save();c.translate(8,-9);c.rotate(.3);pol(c,CRM,INK,1.5,-4,4,-4,-9,4.5,-9,4.5,4);pol(c,0xffe0243c,0,0,.2,-6.5,2.8,-2.8,.2,1,-2.4,-2.8);c.restore();}
+        c.fill=q;c.oval(0,1,19,4.4,false);c.line=o;c.width=2;c.oval(0,1,19,4.4,true);c.restore();break;}
+      case TRICORN:
+        crv(c,h,o,-20,-3,-29,-17,-13,-17,-9,-30,3,-28,12,-27,12,-17,25,-18,22,-5,11,-14,1,-12,-10,-12,-20,-3);
+        if(m==0){c.line=l.g2;c.width=2.4;c.roundCap=true;c.begin();c.moveTo(-19,-5.5);c.quad(-9,-14,1,-14);c.quad(11,-15.5,21,-7);c.stroke();ln(c,o,1.6,CRM,-.5,-24,7,-18,7,-24,-.5,-18);ball(c,3.2,-22.5,3,CRM,INK);}
+        crv(c,m!=0?m:l.a,o,-9,-22,-25,-30,-29,-20+w,-20,-21,-9,-16);break;
+      case GOGGLE:
+        crv(c,h,o,-12.5,8,-19,-6,-9,-13,-2,-20,8,-15.5,15,-12,13,-1,9,-8,5,-3,1,-8,-3,-1,-6,-3,-8,8);
+        if(m==0){pol(c,0xff4a3226,INK,1.4,-13,-5,13,-8.5,12.4,-12,-12.4,-9);for(int i=0;i<2;i++){final float a=i==0?-1:9.5,b=i==0?-11.5:-11,r=i==0?5:5.2;ball(c,a,b,r,l.g2,INK);ball(c,a,b,r*.6,l.a,0);ball(c,a-1.2,b-1.3,1.1,WHITE,0);}}break;
+      case SPHINX:
+        for(int q=-8;q<=4;q+=12){pol(c,h,o,2,q-5.5,-11,q-3.5,-29+w2*.4,q+7,-14);pol(c,m!=0?m:shade(l.h,.4),0,0,q-3,-14,q-2.2,-23+w2*.4,q+3,-15);}
+        crv(c,g2,o,-9,24,-25,19,-20,-2,-19,-17,-3,-18,11,-19,14,-7,5,-11,-1,-7,-7,-3,-5,8,-3,18,-1,25,-6,26,-9,24);
+        if(m==0){c.line=l.g;c.width=2.6;c.roundCap=false;c.begin();c.moveTo(-19.5,2);c.lineTo(-6,1);c.moveTo(-20,10);c.lineTo(-5.5,9);c.moveTo(-17,18);c.lineTo(-3.5,17);c.moveTo(-17,-7);c.lineTo(-6,-6);c.stroke();pol(c,l.g,INK,1.5,-8,-12.5,13.3,-10,13.6,-6.8,-6,-8.2);ball(c,11,-10.5,2.6,l.a,INK);}break;
+      case DRAKE:
+        crv(c,horn,o,-2,-13,-9,-30,-30,-35,-20,-24,-13,-9);crv(c,m!=0?m:shade(l.skin,-.2),o,5,10,15,10,25,7,26,13,15,16,4,17,0,12);if(m==0)for(int i=0;i<4;i++)pol(c,WHITE,INK,1,11+i*4,9.5,13+i*4,4.5,14.6+i*4,9);
+        crv(c,sk,o,-14,11,-22,-13,-5,-17,8,-20,16,-9,25,-11,31,-3,32,4,24,7,14,7,7,10,0,15,-14,11);
+        if(m==0){for(int i=0;i<3;i++)pol(c,WHITE,INK,1,15+i*5,6.4,17+i*5,11,19+i*5,5.8);pol(c,l.a,INK,1.4,5,-7,15,-3.6,13,.4,6,-1.6);pol(c,INK,0,0,10,-5.2,11.4,-4.6,10.6,-.6,9.4,-1);ball(c,27,-3.4,1.5,INK,0);
+          c.line=shade(l.skin,-.35);c.width=1.6;c.begin();for(int q=-9;q<2;q+=5){c.moveTo(q,3);c.quad(q+3,6,q+1,10);}c.stroke();}
+        crv(c,m!=0?m:0xfffff6e2,o,1,-14,0,-32,-17,-42,-9,-27,-9,-12);for(int i=0;i<3;i++)pol(c,h,o,1.6,-12-i*3,-8+i*8,-25-i*2,-9+i*9+w2*.4,-14-i*2,-1+i*8);break;
+      case SWAN:
+        ball(c,-9,-15,7,h,o);crv(c,h,o,-12.5,5,-17,-12,0,-16,12,-16,12.8,-5,5,-11,-3,-7,-7,-4,-8,6);
+        for(int i=0;i<6;i+=2){final float u=cos(FEATHER[i]+w*.012),v=sin(FEATHER[i]+w*.012),z=FEATHER[i+1];crv(c,g2,o,-7,-6,-7+u*18*z-v*7,-6+v*18*z+u*7,-7+u*33*z,-6+v*33*z,-7+u*18*z+v*7,-6+v*18*z-u*7,-7,-6);}
+        if(m==0){pol(c,l.a,INK,1.4,-2,-14.5,0,-20,3,-15.5,6.5,-22.5,8.5,-14.5,12,-17,12.4,-10,4,-13);ball(c,6.5,-22,1.5,WHITE,0);}break;
+      case VOID:
+        c.roundCap=true;ball(c,-3,-7,3.4,0x22ffffff,0);crv(c,h,o,-12.5,4,-16,-12,0,-15.5,11,-15,12.6,-5,6,-9,0,-6,-6,-5,-8,5);
+        c.save();c.translate(0,1);c.rotate(-.28);for(int i=0;i<3;i++){c.line=i==0?o:i==1?g2:m!=0?m:WHITE;c.width=i==0?6.4:i==1?3.4:1.2;c.begin();c.ellipse(0,0,25,6.5,.25,PI-.25,false);c.stroke();}c.restore();break;
+      case RAM:{
+        c.roundCap=true;final int ivory=m!=0?m:0xfff2e2b8,dark=m!=0?m:shade(0xfff2e2b8,-.18);
+        for(int e=0;e<2;e++)for(int i=1;i<=16;i++){final float a0=-1.9-(i-1)*.36,a1=-1.9-i*.36,r0=12-(i-1)*.53,r1=12-i*.53;c.line=e==0?o:i%3!=0?ivory:dark;c.width=8.4-i*.36+(e==0?3.6:0);c.seg(-9+cos(a0)*r0,-5+sin(a0)*r0,-9+cos(a1)*r1,-5+sin(a1)*r1);}
+        if(m==0){star4(c,6,-13,6.5,l.g2,3,0);ball(c,6,-13,1.5,WHITE,0);}break;}
+      case LANTERN:
+        ln(c,o,2,m!=0?m:0xff4a3226,-1,-20,-1,-31,-1,-31,8,-31);crv(c,h,o,-10,14,-24,9,-22,-4,-21,-17,-10,-20,1,-22.5,13,-20,24,-16,24,-3,24,10,12,14,1,17,-10,14);
+        if(m==0){
+          c.save();c.begin();c.ellipse(1,-3,22,17,0,7,false);c.clip();ball(c,5,-2,15,mix(l.h,l.a,.55),0);ball(c,7,-1,9,mix(l.h,WHITE,.6),0);c.restore();
+          c.line=shade(l.h,-.35);c.width=1.5;c.begin();for(int i=0;i<4;i++){final float y=i==0?-13.5:i==1?-8:i==2?6:11,e=Math.abs(y+3)*.5;c.moveTo(-19+e,y);c.quad(1,y+(y>0?2.5:-1),21-e,y);}c.stroke();
+          pol(c,INK,0,0,-3,-8,7,-3,6,1.5,-2,-1);pol(c,INK,0,0,20,-8,11,-3,12,1.5,19,-1);pol(c,INK,0,0,-4,5,1,7,4,5,8,7.5,12,5,16,7,21,4,15,11.5,8,13,0,11);}
+        pol(c,g2,o,1.6,-10,-19,-8,-23.5,11,-23.5,13,-19);pol(c,g2,o,1.6,-9,13,-7,17,10,17,12,13);ln(c,o,2.4,m!=0?m:l.a,1.5,17,1.5+w*.6,26);break;
+      case CRYSTAL:
+        pol(c,h,o,2,-12.6,6,-16,-6,-8,-15,2,-18,11,-13,13,-4,8,-9,5,-1,1,-8,-3,0,-6,-6,-8,7);
+        if(m==0){pol(c,0x77ffffff,0,0,-8,-15,2,-18,1,-8,-4,-7);pol(c,shade(l.h,-.18),0,0,11,-13,2,-18,4,-9,8,-9);pol(c,l.a,INK,1.2,7,-12,10,-9,7,-5.5,4,-9);}break;
+      case LAUREL:
+        crv(c,h,o,-12.5,3,-15,-11,-1,-15,10,-15,12,-6,3,-10,-5,-6,-8,4);if(!l.bn)crv(c,h,o,1,6,9,4,12.5,5,12,13,5,16+w*.4,-1,14,-4,8,-1,7,1,6);
+        for(int i=0;i<6;i++){final float a=-3.25+i*.46;c.save();c.translate(cos(a)*15,sin(a)*15-1);c.rotate(a+2.3);crv(c,m!=0?m:i%2==1?l.g2:shade(l.g2,.3),o,0,0,-4,-5,0,-11,4,-5,0,0);c.restore();}break;
       default:
     }
     c.restore();
@@ -137,6 +210,40 @@ abstract class People extends Base {
     for(int i=0;i<6;i++){final float a=t*1.1+i*PI/3;if(sin(a)>0==front)star(c,cos(a)*40*l.xs,hy-22+sin(a)*28*l.xs,(4.6+1.8*sin(t*5+i*2))*l.xs,i%2==1?WHITE:l.a);}
   }
 
+  /** Half of a ring round the body: signs are stars on a thread, a disc is bands of light, rings are broken ones. */
+  private static final float[] BAND={51,2.6,3,1.3, 43,5.4,2,1.9, 35,2.4,2,2.6};
+  private static float turn(float a){a%=PI*2;return a<0?a+PI*2:a;}
+  private static void loop(Pen c,Look l,float t,float hy,boolean front){
+    final float xs=l.xs;c.roundCap=true;
+    if(l.x==X_SIGNS){
+      for(int pass=0;pass<2;pass++)for(int i=0;i<8;i++){
+        final float a=t*.8+i*PI/4,b=a+PI/4,x=cos(a)*44*xs,y=hy-20+sin(a)*13*xs+cos(a)*7,x2=cos(b)*44*xs,y2=hy-20+sin(b)*13*xs+cos(b)*7;
+        if(pass==0){if(sin(a)+sin(b)>0==front){c.line=INK;c.width=4;c.seg(x,y,x2,y2);c.line=l.g2;c.width=1.7;c.seg(x,y,x2,y2);}}
+        else if(sin(a)>0==front)star(c,x,y,(i%2==1?5.4:7.4)*xs,i%2==1?WHITE:l.a);}
+    }else if(l.x==X_DISC){
+      c.save();c.translate(0,hy-13);c.rotate(-.2);
+      for(int q=0;q<12;q+=4)for(int e=0;e<2;e++)for(int i=0;i<BAND[q+2];i++)for(int j=0;j<8;j++){
+        final float r=BAND[q]*xs,u=PI*2/BAND[q+2],m0=turn(t*BAND[q+3]+i*u+j*u*.1);if(sin(m0+u*.05)>0!=front)continue;
+        c.line=e==0?INK:q==0?l.a:q==4?l.g2:WHITE;c.width=(BAND[q+1]*(.35+.65*j/7)+(e==0?3.4:0))*xs;c.arcLine(r,r*.27,m0,u*.1+(e==0?0:.01));}
+      c.restore();
+    }else if(l.x==X_RINGS){
+      for(int n=0;n<2;n++)for(int z=0;z<3;z++)for(int i=0;i<3;i++){
+        final float u=t*.7*(n==0?1:-1)+i*PI*2/3;if(sin(u+.75)>0!=front)continue;c.line=z==0?INK:z==1?l.g2:WHITE;c.width=(z==0?9:z==1?5:1.6)*xs;c.save();c.translate(0,hy-(n==0?6:36));c.arcLine((n==0?46:38)*xs,10*xs,turn(u),1.5);c.restore();}
+    }
+  }
+  /** Small things floating round the body: playing cards, lanterns or splinters. */
+  private static void drift(Pen c,Look l,float t,float hy){
+    for(int i=0;i<4;i++){
+      final float a=t*1.5+i*PI/2,z=l.xs*(1+.14*sin(a));final boolean lamp=l.x==X_LAMPS;c.save();c.translate(cos(a)*(lamp?42:37)*l.xs,hy-(lamp?30:16)+sin(a)*(lamp?9:13)+sin(t*3+i)*3);c.scale(z,z);
+      if(l.x==X_CARDS){
+        c.rotate(sin(t*2.3+i*1.7)*.5);pol(c,CRM,INK,2,-6,-9,6,-9,6,9,-6,9);
+        if(i%2==1){ball(c,-1.8,1,2.3,INK,0);ball(c,1.8,1,2.3,INK,0);ball(c,0,-2.4,2.3,INK,0);pol(c,INK,0,0,0,0,1.7,5.5,-1.7,5.5);}else pol(c,0xffe0243c,0,0,0,-5.5,3.8,0,0,5.5,-3.8,0);
+      }else if(lamp){
+        c.line=INK;c.width=2;c.seg(0,-8,0,-15);lamp(c,0,0,15,l.a,.6);crv(c,i%2==1?l.h:l.g2,INK,-4,8,-11,0,-4,-8,0,-9,4,-8,11,0,4,8,0,9,-4,8);ball(c,0,0,3.6,CRM,0);pol(c,INK,0,0,-4,-9,4,-9,4,-6.5,-4,-6.5);pol(c,INK,0,0,-4,6.5,4,6.5,4,9,-4,9);
+      }else{c.rotate(a+PI/2+sin(t*2+i)*.2);pol(c,l.h,INK,2,0,-14,5.5,-3,3,10,-3,10,-5.5,-3);pol(c,0x88ffffff,0,0,0,-14,1,-2,-1,10,-3,10,-5.5,-3);}
+      c.restore();}
+  }
+
   /** Drawn at the feet, facing right, about 100 units tall. */
   static void body(Pen c,Look l,float[] p,float t,int m,float cx,float cy){
     final int k=m!=0?m:INK,sk=m!=0?m:l.skin,g=m!=0?m:l.g,g2=m!=0?m:l.g2,gd=m!=0?m:shade(l.g,-.28);final float b=l.bulk,LG=l.lg,AL=14*(.5+.5*LG),le=p[0]+l.hc;final boolean bare=l.tn;
@@ -147,6 +254,16 @@ abstract class People extends Base {
       c.translate(sx-5,sy+2);c.rotate(t*.5);c.roundCap=true;c.begin();c.arc(0,0,32,0,7);for(int i=0;i<12;i++){final float a=i*PI/6,r=i%2==1?42:48;c.moveTo(cos(a)*38,sin(a)*38);c.lineTo(cos(a)*r,sin(a)*r);}
       c.line=INK;c.width=8.5;c.stroke();c.line=GOLD;c.width=4.4;c.stroke();c.restore();}
     if(l.x==X_STARS&&m==0&&l.xs>.03)stars(c,l,t,hy,false);
+    final boolean ring=m==0&&l.xs>.03&&(l.x==X_SIGNS||l.x==X_DISC||l.x==X_RINGS);if(ring)loop(c,l,t,hy,false);
+    if(l.x==X_CLOCK&&m==0&&worn(c,l,sx-6,sy+4,0,0,0)){
+      c.translate(sx-6,sy+4);ball(c,0,0,35,INK,0);ball(c,0,0,32,l.g2,0);ball(c,0,0,27,CRM,0);c.roundCap=true;for(int i=0;i<12;i++){c.save();c.rotate(i*PI/6);c.fill=INK;c.fillRect(-1.2,-25,2.4,i%3!=0?4:7.5);c.fill=l.g2;c.fillRect(-3.5,-39,7,6);c.restore();}
+      for(int i=0;i<2;i++){final float a=t*(i==0?.35:2.1),q=i==0?14:21;c.line=INK;c.width=i==0?4.5:3;c.seg(-sin(a)*4,cos(a)*4,sin(a)*q,-cos(a)*q);}ball(c,0,0,3.5,l.a,INK);c.restore();}
+    if(l.x==X_SHELL&&worn(c,l,sx-6,sy+12,0,0,0)){
+      c.translate(sx-9*b,sy+13);c.rotate(le*.8-.12);crv(c,m!=0?m:shade(l.g,-.2),k,7,-20,-14,-31,-25,-10,-33,10,-14,23,0,26,8,17);
+      if(m==0){
+        crv(c,shade(l.g,.16),0,4,-15,-11,-23,-19,-8,-24,7,-11,16,0,18,4,13);c.line=shade(l.g,-.4);c.width=2;c.begin();c.moveTo(-19,-8);c.lineTo(-7,-5);c.lineTo(-7,8);c.lineTo(-16,12);c.moveTo(-7,-5);c.lineTo(3,-12);c.moveTo(-7,8);c.lineTo(3,12);c.stroke();
+        final int leaf=shade(l.h,.1);ball(c,-13,-20,5,leaf,INK);ball(c,-20,-14,4.5,leaf,INK);ball(c,-26,-5,4,leaf,INK);ball(c,-20,-21+w*.4,2.8,0xffff9ac8,INK);ball(c,-28,-11+w*.3,2.4,CRM,INK);}
+      c.restore();}
     if(l.x==X_TAILS&&worn(c,l,0,hy,.4,cx,cy)){for(int i=0;i<6;i++){c.save();c.translate(-2,hy);c.rotate(.95-i*.3+sin(t*2.6+i)*.06);c.scale(.94,.94);tuft(c,m!=0?m:i%2==1?shade(l.h,-.12):l.h,k,m!=0?0:l.g2,0);c.restore();}c.restore();}
     if(l.tl!=0&&worn(c,l,-2,hy-2,.5,cx,cy)){
       if(l.hs==FOX){c.translate(-2,hy);tuft(c,m!=0?m:l.tl,k,m!=0?0:WHITE,w*2.5);}else crv(c,m!=0?m:l.tl,k,0,hy-7,-20,hy-5,-30,hy+12+w*2,-37,hy+24+w*2,-53,hy+13+w*5,-43,hy+37+w*3,-26,hy+27+w*2,-11,hy+16,2,hy+5);c.restore();}
@@ -176,10 +293,19 @@ abstract class People extends Base {
     c.save();drag(c,-6,hy,cx,cy,1);pol(c,g2,k,1.6,co*-6*b+si,hy+si*-6*b-co,-15-w*3,hy+11+w,-11-w*2,hy+15);c.restore();
     c.save();c.translate(nx+1,ny);c.rotate(le*.55);if(l.hd!=1)c.scale(l.hd,l.hd);head(c,l,t,m,cx,cy);c.restore();
     limb(c,k,sx+1,sy+4,p[1],p[2],AL,AL,8*b,bare?sk:g,sk,5.6*b,g2);
+    if(l.x==X_TUTU&&worn(c,l,0,hy-2,.6,cx,cy)){
+      for(int n=0;n<2;n++){
+        final float q=n==0?1:.72,r=n==0?34:25;c.begin();c.moveTo(-7*b,hy-6);for(int i=0;i<=6;i++){final float u=i/3f-1,x1=u*r,y1=hy+3+w*.8*(i%2==1?1:-1)+(1-u*u)*13*q;if(i==0)c.quad(-r*.7,hy-8,x1,y1);else c.quad(x1-r/6,y1+9*q,x1,y1);}
+        c.quad(r*.7,hy-8,7*b,hy-6);c.close();c.fill=n==0&&m==0?shade(l.g2,-.14):g2;c.fill();c.line=k;c.width=2;c.stroke();}
+      torso(c,m!=0?m:l.a,k,1.6,hy,co,si,-7*b,2,-7.2*b,6,7.5*b,6,7.4*b,2);c.restore();}
+    if(l.x==X_BAG&&worn(c,l,sx,sy,0,0,0)){
+      c.roundCap=true;for(int n=0;n<2;n++){c.line=n==0?k:m!=0?m:0xff7a4a2a;c.width=n==0?6:3;c.seg(co*6+si*tl,hy+si*6-co*tl,co*-8*b+si,hy+si*-8*b-co);}
+      c.save();c.translate(-9*b,hy+1+w*.5);c.rotate(.1+cx*.25);if(m==0)pol(c,CRM,INK,1.5,-6,-9,3,-15,8,-6);pol(c,m!=0?m:0xffa8683a,k,2,-11,-7,9,-7,8,9,-10,9);if(m==0){pol(c,0xffc08048,INK,1.5,-11,-7,9,-7,7,1,-1,4,-9,1);ball(c,-1,2.5,2,GOLD,INK);}c.restore();c.restore();}
     if(l.x==X_SCYTHE){final float ex=sx+1+(sin(p[1])+sin(p[2]))*AL,ey=sy+4+(cos(p[1])+cos(p[2]))*AL;if(worn(c,l,ex,ey,0,0,0)){c.translate(ex,ey);c.rotate(-p[2]);crv(c,m!=0?m:0xfff4fff0,k,4,3,-4,14,-9,2,-17,-14,-10,-40,-3,-22,1,-8);c.restore();}}
     if(l.x==X_HALO&&m==0&&worn(c,l,nx-3,ny-22,0,0,0)){c.translate(nx-3,ny-22+w);c.rotate(-.15);c.line=l.a;c.width=3;c.oval(0,0,17,5,true);c.line=WHITE;c.width=1.2;c.oval(0,0,17,5,true);c.restore();}
     if(l.x==X_ORBS&&m==0&&l.xs>.03)for(int i=0;i<4;i++){float a=t*2+i*PI/2;ball(c,cos(a)*32*l.xs,hy-10+sin(a)*9,3.6*l.xs,l.a,WHITE);}
-    if(l.x==X_STARS&&m==0&&l.xs>.03)stars(c,l,t,hy,true);
+    if(m==0&&l.xs>.03&&(l.x==X_CARDS||l.x==X_LAMPS||l.x==X_SHARDS))drift(c,l,t,hy);
+    if(l.x==X_STARS&&m==0&&l.xs>.03)stars(c,l,t,hy,true);if(ring)loop(c,l,t,hy,true);
     c.restore();
   }
 

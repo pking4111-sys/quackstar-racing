@@ -9,7 +9,7 @@ abstract class Stage extends People {
   Pen X; // the screen being drawn
 
   /* ---------- backdrops ---------- */
-  private final AtomicReferenceArray<Pen.Img[]> bgs=new AtomicReferenceArray<Pen.Img[]>(5);
+  private final AtomicReferenceArray<Pen.Img[]> bgs=new AtomicReferenceArray<Pen.Img[]>(WORLDS.length);
   private long seed;private float r(){seed=(seed*16807+11)%2147483647L;return seed/2147483647.0;}
 
   /** The far and near layers of a world. Painted once; after that, reading them never waits for the painter. */
@@ -18,14 +18,31 @@ abstract class Stage extends People {
     if(bgs.get(i)!=null)return bgs.get(i);final World w=WORLDS[i];seed=i*77+5;Pen c=Pen.off(760,480),A=c;
     c.shader=Pen.grad(0,0,w.sky0,0,330,w.sky1);c.fillRect(0,0,760,480);c.shader=null;
     c.alpha=.25;ball(c,470,130,92,w.sun,0);c.alpha=1;ball(c,470,130,62,w.sun,0);if(i==4)ball(c,482,122,56,w.sky0,0);
-    c.fill=w.sun;c.alpha=.2;for(int j=0;j<7;j++){float x=r()*760,y=60+r()*150,rx=70+r()*70,ry=5+r()*7;c.oval(x,y,rx,ry,false);}c.alpha=1;
+    if(w.shape!=W_GRAVES&&w.shape!=W_CRYSTAL){c.fill=w.sun;c.alpha=.2;for(int j=0;j<7;j++){float x=r()*760,y=60+r()*150,rx=70+r()*70,ry=5+r()*7;c.oval(x,y,rx,ry,false);}c.alpha=1;}
+    if(w.shape==W_GRAVES)moonSky(c);
+    if(w.shape==W_CRYSTAL)for(int j=0;j<11;j++){final float x=j*76+r()*30,h=40+r()*90,z=14+r()*16;pol(c,w.far,0,0,x-z,-4,x+z,-4,x+z*.3,h*.7,x,h,x-z*.4,h*.62);pol(c,shade(w.far,.18),0,0,x-z*.2,-4,x+z,-4,x+z*.3,h*.7,x,h);}
     for(int j=0;j<8;j++){float x=j*108+r()*40,W=80+r()*40,H=70+r()*80;shape(c,w.shape,x,312,W,H,w.far,shade(w.far,.25));}
+    if(w.shape==W_CITY)lights(c);
     Pen.Img a=A.img();c=Pen.off(760,480);
     for(int x0:new int[]{30,170,600,730}){float x=x0+r()*20,W=90+r()*30,H=110+r()*90;shape(c,w.shape,x,318,W,H,w.mid,w.top);}
+    if(w.shape==W_GRAVES)for(int x0:new int[]{250,360,480,540}){float x=x0+r()*20,W=46+r()*16,H=48+r()*26;shape(c,w.shape,x,314,W,H,mix(w.mid,WHITE,.1),w.top);}
     c.shader=Pen.grad(0,300,shade(w.ground,.12),0,480,w.ground);c.begin();c.moveTo(0,306);for(int x=0;x<=760;x+=95)c.quad(x+47,300+r()*10,x+95,306);c.lineTo(760,480);c.lineTo(0,480);c.fill();c.shader=null;
     c.line=w.top;c.alpha=.6;c.width=3;c.stroke();c.fill=w.top;c.alpha=.25;for(int j=0;j<26;j++){float x=r()*760,y=322+r()*120,rx=10+r()*30,ry=2+r()*2;c.oval(x,y,rx,ry,false);}
     final Pen.Img[] r={a,c.img()};bgs.set(i,r);return r;
   }
+  /** Stars, and the Earth hanging where the sun would be. */
+  private void moonSky(Pen c){
+    c.fill=WHITE;for(int j=0;j<70;j++){c.alpha=.3+r()*.7;final float z=1+r()*2.4,x=r()*760,y=r()*250;c.fillRect(x,y,z,z);}c.alpha=1;ball(c,470,130,62,0xff5a9ad8,0);c.save();c.begin();c.arc(470,130,62,0,7);c.clip();
+    final float[] land={446,108,26,490,146,30,508,96,14,436,160,16};for(int i=0;i<12;i+=3)ball(c,land[i],land[i+1],land[i+2],0xff6fc08a,0);c.alpha=.5;c.fill=WHITE;for(int y=104;y<160;y+=27)c.oval(470+y%3*9,y,44,5,false);
+    c.alpha=.55;c.fill=0xff0a0c18;c.begin();c.arc(470,130,64,.6,.6+PI*1.32,false);c.quad(370,186,470+64*cos(.6),130+64*sin(.6));c.close();c.fill();c.restore();c.alpha=1;
+  }
+  /** Two strings of paper lanterns across a street. */
+  private static void lights(Pen c){
+    for(int n=0;n<2;n++){final float y=n==0?74:128,q=n==0?46:38;for(int j=0;j<4;j++){
+      final float x=j*200-30+(n==0?4:2)*9;c.line=0xff120a20;c.width=2.5;c.begin();c.moveTo(x,y);c.quad(x+100,y+q*2,x+200,y);c.stroke();
+      for(int u=1;u<6;u++){final float v=u/6f,x0=x+200*v,y0=y+q*4*v*(1-v)+3;final int k=u%2==1?0xffffb04a:0xffff5a5a;c.save();c.alpha=.22;ball(c,x0,y0+9,17,k,0);ball(c,x0,y0+9,12.2,k,0);c.restore();ball(c,x0,y0+9,8,k,0);ball(c,x0,y0+9,4,0xfffff2c0,0);c.fill=0xff120a20;c.fillRect(x0-4,y0-1,8,3);c.fillRect(x0-4,y0+16,8,3);}}}
+  }
+  private static final float[] ROOF={1,.42,.62,.47,.26,.52},SPLIT={-.3,-.22,.12,.62,.28,.26,.13,.74,0,.04,.17,1.1};
   private static void shape(Pen c,int sh,float x,float y,float W,float H,int col,int li){
     final int dark=shade(col,-.22);c.fill=col;c.begin();
     switch(sh){
@@ -33,16 +50,22 @@ abstract class Stage extends People {
       case W_PILLARS:c.rect(x-W*.2,y-H,W*.4,H);c.rect(x-W*.3,y-H,W*.6,H*.1);c.rect(x-W*.27,y-H*.08,W*.54,H*.08);break;
       case W_SPIRES:c.moveTo(x-W*.26,y);c.lineTo(x-W*.13,y-H*.7);c.lineTo(x-W*.2,y-H*.74);c.lineTo(x,y-H*1.15);c.lineTo(x+W*.2,y-H*.74);c.lineTo(x+W*.13,y-H*.7);c.lineTo(x+W*.26,y);break;
       case W_PEAKS:c.moveTo(x-W*.9,y);c.quad(x-W*.3,y-H*.5,x,y-H*1.1);c.quad(x+W*.3,y-H*.6,x+W*.9,y);break;
+      case W_CITY:
+        c.rect(x-W*.3,y-H,W*.6,H);for(int i=0;i<6;i+=2){final float q=ROOF[i],z=ROOF[i+1];c.moveTo(x-W*z,y-H*q);c.quad(x-W*.3,y-H*q-H*.03,x-W*.24,y-H*q-H*.13);c.lineTo(x+W*.24,y-H*q-H*.13);c.quad(x+W*.3,y-H*q-H*.03,x+W*z,y-H*q);c.close();}c.rect(x-W*.03,y-H*1.3,W*.06,H*.2);break;
+      case W_CRYSTAL:for(int i=0;i<12;i+=4){final float u=SPLIT[i],v=SPLIT[i+1],z=SPLIT[i+2],q=SPLIT[i+3];c.moveTo(x+W*(u-z),y);c.lineTo(x+W*(u+v-z*1.1),y-H*q*.76);c.lineTo(x+W*(u+v*1.3),y-H*q);c.lineTo(x+W*(u+v+z*1.1),y-H*q*.72);c.lineTo(x+W*(u+z),y);c.close();}break;
+      case W_GRAVES:{final float u=W*.3,v=H*.72;c.moveTo(x-u,y);c.lineTo(x-u*.92,y-v);c.quad(x-u*.8,y-v-u,x,y-v-u*1.02);c.quad(x+u*.8,y-v-u,x+u*.92,y-v);c.lineTo(x+u,y);c.close();c.rect(x-u*1.25,y-H*.07,u*2.5,H*.07);break;}
       default:c.moveTo(x-W*.25,y);c.quad(x-W*.3,y-H*.7,x+W*.3,y-H*1.15);c.quad(x,y-H*.6,x+W*.28,y);
     }
     c.fill();c.save();c.clip();c.fill=dark;c.fillRect(x-W,y-H*1.3,W*.92,H*1.4);c.fill=li;
     if(sh==W_PEAKS){c.begin();c.moveTo(x-W*.3,y-H*.72);c.lineTo(x-W*.08,y-H*.62);c.lineTo(x+W*.04,y-H*.74);c.lineTo(x+W*.3,y-H*.6);c.lineTo(x,y-H*1.3);c.fill();}
-    else{c.alpha=.5;c.fillRect(x+W*.1,y-H*1.3,W*.07,H*1.4);if(sh==W_MESA){c.alpha=.25;c.fillRect(x-W,y-H*.7,W*2,H*.07);c.fillRect(x-W,y-H*.45,W*2,H*.05);}}
+    else{c.alpha=.5;c.fillRect(x+W*.1,y-H*1.3,W*.07,H*1.4);if(sh==W_MESA){c.alpha=.25;c.fillRect(x-W,y-H*.7,W*2,H*.07);c.fillRect(x-W,y-H*.45,W*2,H*.05);}
+      if(sh==W_CITY){c.alpha=.9;c.fill=0xffffb04a;for(int a=0;a<3;a++)for(int b=0;b<3;b++)if((a*3+b*5+(int)x)%4!=0)c.fillRect(x+W*(-.21+a*.16),y-H*(.9-b*.36),W*.09,H*.1);}
+      if(sh==W_GRAVES){c.alpha=.55;c.fill=dark;c.circle(x,y-H*.74,W*.13);c.fillRect(x-W*.2,y-H*.5,W*.4,H*.05);c.fillRect(x-W*.15,y-H*.39,W*.3,H*.04);}}
     c.restore();
   }
 
   /* ---------- tweens ---------- */
-  static final int PX=0,PY=1,ROT=2,SQ=3,AU=4,AL=5,FR=6,CZ=7,CDIM=8,CFL=9,WD=10;
+  static final int PX=0,PY=1,ROT=2,SQ=3,AU=4,AL=5,FR=6,CZ=7,CDIM=8,CFL=9,WD=10,FU=11,FW=12,FH=13,CICE=14,SZ=15;
   private static final class Tw { Props o; int k,e; float a,b,d,t; }
   final ArrayList<Tw> tws=new ArrayList<Tw>();
   /** Moves the given numbers (key, value, key, value ...) over d seconds. */
@@ -57,10 +80,10 @@ abstract class Stage extends People {
 
   /* ---------- camera ---------- */
   static final class Cam implements Props {
-    float x,y,r,z=1,sh,dim,fl,hold;
-    public float get(int k){return k==PX?x:k==PY?y:k==ROT?r:k==CZ?z:k==CDIM?dim:fl;}
-    public void set(int k,float v){if(k==PX)x=v;else if(k==PY)y=v;else if(k==ROT)r=v;else if(k==CZ)z=v;else if(k==CDIM)dim=v;else fl=v;}
-    void reset(){x=y=r=sh=dim=fl=0;z=1;}
+    float x,y,r,z=1,sh,dim,fl,ice,hold; // ice = the cold light while time stands still
+    public float get(int k){return k==PX?x:k==PY?y:k==ROT?r:k==CZ?z:k==CDIM?dim:k==CICE?ice:fl;}
+    public void set(int k,float v){if(k==PX)x=v;else if(k==PY)y=v;else if(k==ROT)r=v;else if(k==CZ)z=v;else if(k==CDIM)dim=v;else if(k==CICE)ice=v;else fl=v;}
+    void reset(){x=y=r=sh=dim=fl=ice=0;z=1;}
   }
   final Cam cam=new Cam();
   void shake(float v){if(!calm)cam.sh=Math.max(cam.sh,v);}
@@ -71,10 +94,12 @@ abstract class Stage extends People {
   }
 
   /* ---------- effects ---------- */
-  static final int SP=0,RG=1,RK=2,DU=3,SW=4,CK=5,LV=6,CV=7,FB=8,BOLT=9,CR=10,TX=11,HIT=12,PJ=13,BEAM=14,SL=15,DOME=16,PL=17,ORB=18,SK=19,GL=20,ARC=21,MD=22;
+  static final int SP=0,RG=1,RK=2,DU=3,SW=4,CK=5,LV=6,CV=7,FB=8,BOLT=9,CR=10,TX=11,HIT=12,PJ=13,BEAM=14,SL=15,DOME=16,PL=17,ORB=18,SK=19,GL=20,ARC=21,MD=22,DR=23,BH=24,CF=25,MARK=26,DROP=27;
+  /** The way a serpent takes, from 0 to 1. */
+  interface Road { void at(float u,float[] xy); }
   static final class Fx implements Props {
-    int k,c,z2; boolean u,mv; float x,y,x2,vx,vy,r,a,a0,a1,f,w,z,d,t; String s; float[] v;
-    public float get(int q){return q==PX?x:q==PY?y:r;} public void set(int q,float n){if(q==PX)x=n;else if(q==PY)y=n;else r=n;}
+    int k,c,z2; boolean u,mv; float x,y,x2,vx,vy,r,a,a0,a1,f,w,z,d,t; String s; float[] v; Road way;
+    public float get(int q){return q==PX?x:q==PY?y:q==FU?a1:q==FW?w:q==FH?a0:r;} public void set(int q,float n){if(q==PX)x=n;else if(q==PY)y=n;else if(q==FU)a1=n;else if(q==FW)w=n;else if(q==FH)a0=n;else r=n;}
   }
   final ArrayList<Fx> fx=new ArrayList<Fx>();
   Fx add(int k,float x,float y,int c,float r,float d){Fx o=new Fx();o.k=k;o.x=x;o.y=y;o.c=c;o.r=r;o.d=d;o.z=1;fx.add(o);if(fx.size()>170)fx.remove(0);return o;}
@@ -100,10 +125,12 @@ abstract class Stage extends People {
   Fx beam(float x,float y,float x2,float r,int c,float d,int z){Fx o=add(BEAM,x,y,c,r,d);o.x2=x2;o.z2=z;return o;}
   /** A short crackle of lightning beside someone in a late form. */
   void arc(Actor a){final Fx o=add(ARC,a.x+(R()-.5)*58*big(a),GY+a.y-R()*88*big(a),a.l.a,0,.16);o.v=new float[8];for(int i=0;i<8;i++)o.v[i]=(R()-.5)*20;}
+  /** A spirit orb hopping out of a beaten enemy. */
+  void drop(float x,float y,float vx,float vy,int c,String s){mov(add(DROP,x,y,c,0,1.1),vx,vy,0).s=s;}
   void slash(float x,float y,float r,int c,float d){add(SL,x,y,c,0,d).a=r;}
 
   void stepFx(float dt){
-    for(int i=0;i<fx.size();i++){Fx o=fx.get(i);o.t+=dt;if(o.mv){o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.k==RK)o.vy+=900*dt;}}
+    for(int i=0;i<fx.size();i++){Fx o=fx.get(i);o.t+=dt;if(o.mv){o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.k==RK)o.vy+=900*dt;else if(o.k==DROP){o.vy+=620*dt;if(o.y>GY-14&&o.vy>0){o.y=GY-14;o.vy*=-.45;o.vx*=.5;}}}}
     int n=0;for(int i=0;i<fx.size();i++){Fx o=fx.get(i);if(o.t<o.d)fx.set(n++,o);}for(int i=fx.size()-1;i>=n;i--)fx.remove(i);
   }
 
@@ -163,9 +190,43 @@ abstract class Stage extends People {
         X.alpha=1-q*q;X.roundJoin=true;X.begin();X.moveTo(o.x,o.y);float x=o.x,y=o.y;for(int i=0;i<8;i+=2){x+=o.v[i];y+=o.v[i+1];X.lineTo(x,y);}X.line=o.c;X.width=4.5;X.stroke();X.line=WHITE;X.width=1.8;X.stroke();break;}
       case MD:{ // a medal spiralling in
         final float e=q*q,d=o.r*(1-e),a=o.a+o.t*(3+q*5),z=1-.45*e;X.alpha=Math.min(1,q*6);X.translate(o.x+cos(a)*d,o.y+sin(a)*d*.62);X.scale(z,z);ball(X,0,0,15,INK,0);ball(X,0,0,12,o.c,0);ball(X,0,0,8.5,shade(o.c,-.3),0);icon(I_STAR,0,0,15,CRM);break;}
+      case DR:serpent(o);break;
+      case BH:hole(o);break;
+      case CF:clock(o);break;
+      case MARK:{final float z=o.r*(1+.16*sin(o.t*22))*Math.min(1,o.t*14);star4(X,o.x,o.y,z,WHITE,5,o.a);star4(X,o.x,o.y,z*.55,o.c,0,o.a);break;}
+      case DROP:X.alpha=q>.8?(1-q)*5:1;glow(X,o.x,o.y,20,o.c,.9);ball(X,o.x,o.y,8.5,INK,0);ball(X,o.x,o.y,6.5,o.c,0);ball(X,o.x-2,o.y-2,2.4,WHITE,0);txt(o.s,o.x+20,o.y-2,22,o.c,false);break;
       default:
     }
     X.restore();
+  }
+  private final float[] bone=new float[64],spot=new float[2];
+  /** A serpent of light: its head is o.a1 along the way, its mouth open by o.w. */
+  private void serpent(Fx o){
+    final int n=o.z2;final float[] s=bone;for(int i=0;i<=n;i++){o.way.at(Math.max(0,o.a1-i*.0165),spot);s[i*2]=spot[0];s[i*2+1]=spot[1];}
+    final int dk=shade(o.c,-.34),hot=mix(o.c,WHITE,.6);glow(X,s[0],s[1],o.r*4.5,o.c,.7);X.roundCap=true;
+    for(int e=0;e<2;e++)for(int i=n;i>0;i--){
+      final float ax=s[i*2],ay=s[i*2+1],bx=s[i*2-2],by=s[i*2-1];if(Math.abs(ax-bx)+Math.abs(ay-by)<.4)continue;final float w=o.r*2*(1-.8*(float)Math.pow(i/(float)n,1.4d));
+      X.line=e==0?INK:i%2==1?o.c:dk;X.width=w+(e==0?6:0);X.seg(ax,ay,bx,by);if(e==0)continue;X.line=hot;X.width=w*.3;X.seg(ax,ay,bx,by);
+      if(i%2==0&&i<n-1){ // a fin on the upper side
+        final float d=(float)Math.hypot(bx-ax,by-ay),gx=(bx-ax)/d,gy=(by-ay)/d,r=w*.5,k=-gx<0||Math.abs(gx)<.01?1:-1,u=gy*k,v=-gx*k;pol(X,hot,INK,1.5,ax+u*r*.7-gx*r*.6,ay+v*r*.7-gy*r*.6,ax+u*r*1.9-gx*r*1.1,ay+v*r*1.9-gy*r*1.1,ax+u*r*.7+gx*r*.6,ay+v*r*.7+gy*r*.6);}
+    }
+    final float g=(float)Math.atan2(s[1]-s[3],s[0]-s[2]),z=o.r/8.5,w=o.w;X.translate(s[0],s[1]);X.rotate(g);if(cos(g)<0)X.scale(1,-1);X.scale(z,z);
+    X.line=hot;X.width=1.6;X.begin();for(int q=-1;q<2;q+=2){X.moveTo(16,2+q);X.quad(10,q*14,-8+sin(o.t*14+q)*5,q*17);}X.stroke();
+    crv(X,dk,INK,-5,3,8,5+w*7,20,6+w*12,12,12+w*10,-4,11);if(w>.2)crv(X,0xfffff6d0,0,0,3,10,4+w*4,17,4+w*8,10,2,0,3);crv(X,0xfffff2cc,INK,-4,-9,-16,-17,-28,-19,-18,-10,-9,-3);crv(X,o.c,INK,-11,9,-17,-9,-1,-12,8,-13,14,-6,24,-7,26,1,13,4.5,2,4,-4,10,-11,9);
+    for(int i=0;i<3;i++)pol(X,WHITE,INK,1,10+i*5,3.6,12+i*5,8,14+i*5,3);pol(X,WHITE,INK,1.3,3,-6,11,-3.4,9,-.4,4,-2.4);ball(X,22,-2.6,1.2,INK,0);
+  }
+  private void band(float r,int c,boolean front){for(int i=0;i<3;i++){final float z=i==2?2.05:2.25;X.line=i==0?INK:i==1?c:0xfffff6e0;X.width=r*(i==0?.5:i==1?.34:.16);X.arcLine(r*z,r*z*.2,front?0:PI,PI);}}
+  /** A hole in the air, a band of light around it, and everything loose falling in. */
+  private void hole(Fx o){
+    final float r=Math.max(.1,o.r);glow(X,o.x,o.y,r*3.6,o.c,.85);X.translate(o.x,o.y);X.roundCap=true;
+    for(int i=0;i<11;i++){final float q=(o.t*1.35+i*.091)%1,a=i*2.4+q*3.2,z=r*(1.3+(1-q)*2.7);X.alpha=Math.min(1,q*1.5);X.line=i%3!=0?o.c:WHITE;X.width=1+q*2.6;X.arcLine(z,z,a%(PI*2),.45+q*.6);}X.alpha=1;
+    X.save();X.rotate(-.2);band(r,o.c,false);X.restore();ball(X,0,0,r*1.2,0xfffff6e0,0);ball(X,0,0,r*1.08,o.c,0);ball(X,0,0,r,0xff05020a,0);X.rotate(-.2);band(r,o.c,true);
+  }
+  /** A clock face behind the fight. */
+  private void clock(Fx o){
+    final float r=o.r,g=Math.min(1,(o.d-o.t)*6);X.translate(o.x,o.y);X.alpha=g*.34;ball(X,0,0,r,shade(o.c,-.55),0);X.alpha=g;for(int i=0;i<3;i++){X.line=i==0?INK:i==1?o.c:WHITE;X.width=r*(i==0?.13:i==1?.075:.02);X.ring(0,0,r);}
+    for(int i=0;i<12;i++){X.save();X.rotate(i*PI/6);X.fill=INK;X.fillRect(-r*.035,-r*.9,r*.07,r*(i%3!=0?.13:.24));X.fill=i%3!=0?o.c:WHITE;X.fillRect(-r*.018,-r*.885,r*.036,r*(i%3!=0?.1:.21));X.restore();}X.roundCap=true;
+    for(int i=0;i<2;i++){final float a=i==0?o.a0/12:o.a0,L=i==0?.48:.76,u=sin(a),v=-cos(a);for(int e=0;e<2;e++){X.line=e==0?INK:CRM;X.width=r*((i==0?.085:.06)+(e==0?.05:0));X.seg(-u*r*.12,-v*r*.12,u*r*L,v*r*L);}}ball(X,0,0,r*.07,o.c,INK);
   }
   private void drawBeam(Fx o,float q){
     final float g=q<.08?q/.08:q>.85?(1-q)/.15:1,h=Math.max(.2,o.r*g*(1+.1*sin(o.t*55))),x1=o.x+(o.x2-o.x)*Math.min(1,o.t*5),D=Math.signum(o.x2-o.x);
@@ -186,9 +247,10 @@ abstract class Stage extends People {
     Look l; float x,y,f,s; final float[] p=P[IDLE].clone(),v=new float[9]; int q=IDLE; float pt=1,pd=.12,al=1,fl,au,gh,rot,lx,ly,cx,cy,cu,cw,sq,ht,wd; boolean pw; Morph m; final ArrayList<Ghost> trail=new ArrayList<Ghost>();
     Unit u;                                                            // a hero's place in the team
     String n; int ty,mv,k,ph,c; double hp,mx,sh,atk; Look[] fs;        // an enemy's name, type, move, kind (1 captain, 2 boss), form, turns and numbers
+    boolean titan; int lay; float ice;                                 // a giant and its layers of health; ice = the moment someone was frozen at
     Actor(Look l,float x,float f,float s){this.l=l;this.x=lx=x;this.f=f;this.s=s;}
-    public float get(int k){return k==PX?x:k==PY?y:k==ROT?rot:k==SQ?sq:k==AU?au:k==WD?wd:al;}
-    public void set(int k,float n){if(k==PX)x=n;else if(k==PY)y=n;else if(k==ROT)rot=n;else if(k==SQ)sq=n;else if(k==AU)au=n;else if(k==WD)wd=n;else al=n;}
+    public float get(int k){return k==PX?x:k==PY?y:k==ROT?rot:k==SQ?sq:k==AU?au:k==WD?wd:k==SZ?s:al;}
+    public void set(int k,float n){if(k==PX)x=n;else if(k==PY)y=n;else if(k==ROT)rot=n;else if(k==SQ)sq=n;else if(k==AU)au=n;else if(k==WD)wd=n;else if(k==SZ)s=n;else al=n;}
   }
   /** How tall someone really is: their place on the stage times what their form does to the body. */
   static float big(Actor a){return a.s*a.l.sz;}
@@ -198,7 +260,7 @@ abstract class Stage extends People {
   private static final float[] GAP={1,1,.8,1,.8,1,.85,1,.85};
   private final float[] idle=new float[9];
   void stepA(Actor a,float dt){
-    if(dt<=0)return;a.pt=Math.min(1,a.pt+dt/a.pd);float[] to=P[a.q];
+    if(dt<=0||a.ice>0)return;a.pt=Math.min(1,a.pt+dt/a.pd);float[] to=P[a.q];
     if(a.q==IDLE){float k=.5+.5*sin(T*4+(a.f>0?0:1.4));for(int i=0;i<9;i++)idle[i]=P[IDLE][i]+(P[IDLE2][i]-P[IDLE][i])*k;to=idle;}
     // each joint is a light spring: it overshoots and settles, forearms and shins a touch later than the limb above
     final float om=cl(3.6/a.pd,16,72);final int n=(int)Math.ceil(dt/.007);final float h=dt/n;
@@ -211,7 +273,7 @@ abstract class Stage extends People {
   }
   private void put(Actor a,float x,float y,float[] p,int m,float al,float rot,float f){
     final float s=a.s;X.save();X.alpha=al;X.translate(x,GY+y);if(rot!=0){X.translate(0,-45*s);X.rotate(rot);X.translate(0,45*s);}X.scale(s*f*(1-a.sq*.55),s*(1+a.sq));
-    final float cy=a.cy+(a.wd!=0?a.wd*(.72+.28*sin(T*25+x)):0);if(a.m!=null&&m==0)morph(X,a.m,p,a.cx,cy);else body(X,m==0&&a.ht>0?tint(a.l,WHITE,a.ht*.8):a.l,p,T,m,a.cx,cy);X.restore();
+    final float cy=a.cy+(a.wd!=0?a.wd*(.72+.28*sin(T*25+x)):0);if(a.m!=null&&m==0)morph(X,a.m,p,a.cx,cy);else body(X,m!=0?a.l:a.ice>0?tint(a.l,0xff9db4ec,.5):a.ht>0?tint(a.l,WHITE,a.ht*.8):a.l,p,a.ice>0?a.ice:T,m,a.cx,cy);X.restore();
   }
   void drawA(Actor a){
     if(a.al<=0)return;final float s=a.s,g0=Math.max(.2,1+a.y/400);X.save();X.alpha=.35*a.al;X.fill=0xff000000;X.oval(a.x,GY+4,26*s*g0,6*s*g0,false);X.restore();

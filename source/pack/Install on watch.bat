@@ -147,6 +147,9 @@ echo   ==============================================================
 echo   DONE. Ringbreakers is opening on your watch.
 echo   ==============================================================
 echo.
+echo   Tap Turn on when the game offers news and steps, and it can tell
+echo   you how the grind goes while it is closed.
+echo.
 echo   From now on the watch looks for new versions over Wi-Fi by
 echo   itself, a moment after the game opens.
 echo.

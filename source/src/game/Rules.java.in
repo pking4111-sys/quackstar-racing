@@ -11,29 +11,34 @@ abstract class Rules extends Fight {
   static final int COSMIC=4,FUSED=5,BONUS[]={4,6,10,20,40};
   // zenith awakening: medals each step costs, the best step a rank allows, and which boss carries each type's medals
   static final int[] ZC={10,20,35,60,90,130,180},ZCAP={0,0,2,4,7},WB={4,3,0,2,1};
-  static final double ZM=1.25d; static final int FCOST=20,OLD=15; // OLD = how many fighters the first watch version knew
+  static final double ZM=1.25d; static final int FCOST=20,OLD=15,MID=33; // OLD and MID = how many fighters the first and the second watch version knew
+  // potential: what each of its ten steps costs in spirit orbs of the fighter's own type
+  static final int[] PC={8,14,22,34,50,70,95,125,160,200}; static final double PM=1.06d;
   static final int[] RCOL={0xff7fb4d8,0xffd98cff,GOLD,0xffff5a76,0xff9be8ff,0xffff9ad8},RKC={0xff9cc6dc,0xff7fe0b0,0xffd98cff,0xffffa04a,0xffffe14d},GCOL={0xffb8b0c0,0xff5cc4ff,0xffd98cff,GOLD};
   static final String[] SKN={"Flurry","Sharp eye","Ghost step","Second wind","Iron guard","Deep breath","Counter","Giant slayer","Hot blood","Last stand"};
   static final int[] SKI={I_COMBO,I_EYE,I_GALE,I_HEART,I_SHIELD,I_STAR,I_SWAP,I_SKULL,I_BLAZE,I_UP};
   static final String[][] GEARN={{"Worn wraps","Fang gloves","Meteor gauntlets","Titan fists"},{"Patched gi","Monk robe","Dragon silk","Star mantle"},{"Cord charm","Jade charm","Storm bell","Eclipse seal"}};
   static final String[] GEART={"Attack","Health","Crit damage"},SLOT={"gloves","robe","charm"};
-  static final String[] MISN={"Defeat enemies","Land super attacks","Defeat bosses","Transform in battle","Awaken fighters","Summon fighters","Land team-up supers","Clear boss rushes","Clear trial levels","Take Zenith steps","Fuse fighters"};
-  static final int[] MISG={25,20,1,3,1,5,5,1,5,2,1},MISR={30,30,60,40,80,40,50,100,50,80,150};
+  static final String[] MISN={"Defeat enemies","Land super attacks","Defeat bosses","Transform in battle","Awaken fighters","Summon fighters","Land team-up supers","Clear boss rushes","Clear trial levels","Take Zenith steps","Fuse fighters","Finish expeditions","Break titan layers","Unlock potential"};
+  static final int[] MISG={25,20,1,3,1,5,5,1,5,2,1,3,10,5},MISR={30,30,60,40,80,40,50,100,50,80,150,60,60,50};
 
-  static final class Own { int lv=1,aw,st,z; int[] sl={1,1,1,1,1}; }
+  static final class Own { int lv=1,aw,st,z,p; int[] sl={1,1,1,1,1}; }
+  /** Three fighters on the road: where to, how many minutes it takes in all, and how many are left. */
+  static final class Trip { int d,m; double left; int[] ids; }
   static final class Gear { int p,r,up; }
   static final class Toast { String s; int icon,col; float t; }
   static final class Got { int id; String t; boolean fresh; }
 
   double coins; int gems,med,scr,stage,max,tier,pity,pity2,cool,farm,day; int[] bm=new int[5],tr=new int[5]; // boss medals, and the best trial level cleared, for each boss
   int tboss=-1,tlev; boolean climb; // the trial being fought: which boss (-1 for none), level, and whether it goes on upwards
+  int[] orb=new int[5],tt=new int[5]; Trip[] trips=new Trip[3]; boolean loop=true; int steps; // spirit orbs by type, titan layers broken so far, expeditions, and today's steps
   Own[] own; Gear[] gear; int[] mt; boolean auto; int speed=1;
   final java.util.ArrayList<Toast> toasts=new java.util.ArrayList<Toast>();
 
   abstract void save();
 
   void fresh(){
-    coins=60;gems=150;med=scr=pity=pity2=cool=farm=day=0;bm=new int[5];tr=new int[5];tboss=-1;fz=null;stage=max=tier=1;own=new Own[N];own[KIRO_]=new Own();own[MARIS_]=new Own();own[BRONT_]=new Own();gear=new Gear[3];mt=new int[COUNTS];n=new int[COUNTS];auto=true;team=new int[]{KIRO_,MARIS_,BRONT_};
+    coins=60;gems=150;med=scr=pity=pity2=cool=farm=day=0;bm=new int[5];tr=new int[5];orb=new int[5];tt=new int[5];trips=new Trip[3];loop=true;raid=null;tboss=-1;fz=null;stage=max=tier=1;own=new Own[N];own[KIRO_]=new Own();own[MARIS_]=new Own();own[BRONT_]=new Own();gear=new Gear[3];mt=new int[COUNTS];n=new int[COUNTS];auto=true;team=new int[]{KIRO_,MARIS_,BRONT_};
     for(int i=0;i<N;i++)units[i]=null;link=turn=0;
   }
 
@@ -47,7 +52,7 @@ abstract class Rules extends Fight {
   double gcost(Gear g){return Math.round(ecoin(max)*9*(1+g.up));}
   boolean mixed(){int a=FIGHTERS[team[0]].type,b=FIGHTERS[team[1]].type,c=FIGHTERS[team[2]].type;return a!=b&&b!=c&&a!=c;}
   private double bonus(int id){return 1+(FIGHTERS[id].type==FIGHTERS[team[0]].type?.15d:0)+(mixed()?.1d:0);}
-  double mul(int id){Own o=own[id];return Math.pow(1.055d,o.lv-1)*Math.pow(1.38d,o.aw)*Math.pow(ZM,o.z)*(1+.1d*o.st)*RM[FIGHTERS[id].rare];}
+  double mul(int id){Own o=own[id];return Math.pow(1.055d,o.lv-1)*Math.pow(1.38d,o.aw)*Math.pow(ZM,o.z)*Math.pow(PM,o.p)*(1+.1d*o.st)*RM[FIGHTERS[id].rare];}
   int sharers(int k){int c=0;for(int id:team)for(int q:FIGHTERS[id].links)if(q==k)c++;return c;}
   @Override float link(int k){final int c=sharers(k);return c>1?LINKV[k]*(c-1):0;}
   @Override double atk(int id){return FIGHTERS[id].atk*mul(id)*(1+gv(0))*(1+link(L_TEMPER)/100)*bonus(id);}
@@ -60,6 +65,18 @@ abstract class Rules extends Fight {
   double power(int id){return atk(id)*6+hpOf(id);}
   boolean canAwaken(int id){Own o=own[id];return o!=null&&o.aw<4&&o.lv>=CAP[o.aw]&&med>=MED[o.aw];}
   boolean canZenith(int id){final Own o=own[id];return o!=null&&o.z<ZCAP[o.aw]&&bm[WB[FIGHTERS[id].type]]>=ZC[o.z];}
+  boolean canGrow(int id){final Own o=own[id];return o!=null&&o.p<10&&orb[FIGHTERS[id].type]>=PC[o.p];}
+  /** What today's steps are worth: twice the drops at 10,000, and a little more after that. */
+  double luck(){return 1+Math.min(1,steps/10000d)+Math.max(0,Math.min(.5d,(steps-10000)/20000d));}
+  static int some(double q){final int k=(int)q;return k+(R()<q-k?1:0);}
+  // titan raids: the level comes from what was broken before, ten layers each
+  static final double TITAN=.42d;
+  static int titanStage(int l){return 6+l*8;}
+  int titanLevel(int i){return tt[i]/LAYERS+1;}
+  int titanBest(int i){return tt[i]%LAYERS;}
+  static int newLayer(int l){return 2+l;}
+  /** The expedition a fighter is on, or -1. */
+  int busy(int id){for(int i=0;i<3;i++)if(trips[i]!=null)for(int k:trips[i].ids)if(k==id)return i;return -1;}
   /** Whether recipe i is ready: both halves at SSR, the scrolls to pay for it, and nobody made from it yet. */
   boolean canFuse(int i){final int[] q=FUSES[i];return own[q[2]]==null&&ripe(q[0])&&ripe(q[1])&&scr>=FCOST;}
   boolean ripe(int id){return own[id]!=null&&own[id].aw>=2;}
@@ -72,7 +89,8 @@ abstract class Rules extends Fight {
   }
 
   /* ---------- growing ---------- */
-  void toast(String s,int icon,int col){Toast t=new Toast();t.s=s;t.icon=icon;t.col=col;toasts.add(t);if(toasts.size()>4)toasts.remove(0);}
+  boolean hush; // no messages while the grind is being worked out
+  void toast(String s,int icon,int col){if(hush)return;Toast t=new Toast();t.s=s;t.icon=icon;t.col=col;toasts.add(t);if(toasts.size()>4)toasts.remove(0);}
   int train(int id,int k){Own o=own[id];int d=0;while(d<k&&o.lv<CAP[o.aw]&&coins>=tcost(o.lv)){coins-=tcost(o.lv);o.lv++;d++;for(int i=0;i<5;i++)if(SKL[i]==o.lv)toast(FIGHTERS[id].name+" learned "+SKN[FIGHTERS[id].skills[i]],I_STAR,GOLD);}return d;}
   void autoTrain(){if(!auto)return;for(int g=0;g<60;g++){int b=-1;for(int id:team)if(own[id].lv<CAP[own[id].aw]&&(b<0||own[id].lv<own[b].lv))b=id;if(b<0||train(b,1)==0)return;}}
   void drop(int s){
@@ -97,43 +115,61 @@ abstract class Rules extends Fight {
   private static String b(long v){return Long.toString(Math.max(0,v),36);}
   private static long u(String s){return Long.parseLong(s,36);}
   private static String check(String s){int c=0;for(int i=0;i<s.length();i++)c=(c+(i+1)*s.charAt(i))%1296;return b(c+1296).substring(1);}
-  private String cell(int i){final Own o=own[i];if(o==null)return "";int k=0;for(int v:o.sl)k=k*5+v-1;return b(i)+b(o.lv+1296).substring(1)+b(o.aw)+b(o.st)+b(k+46656).substring(1);}
-  /** The first version knew 15 fighters: they and a team of theirs stay where it looks, everything newer follows the counters. */
+  private static String two(long v){return b(v+1296).substring(1);}
+  private String cell(int i){final Own o=own[i];if(o==null)return "";int k=0;for(int v:o.sl)k=k*5+v-1;return (i<MID?b(i):two(i))+two(o.lv)+b(o.aw)+b(o.st)+b(k+46656).substring(1);}
+  /** A team an older version understands: whoever it doesn't know is stood in for by someone it does. */
+  private String known(int most){final StringBuilder s=new StringBuilder();int k=0;for(int id:team)if(id<most)s.append(b(id));else{while(own[k]==null||inTeam(k))k++;s.append(b(k++));}return s.toString();}
+  private static String or(StringBuilder s){return s.length()>0?s.toString():"_";}
+  static final int V2=26,V3=48; // how many counters the lines of those versions have
+  /** The first version knew 15 fighters: they and a team of theirs stay where it looks, everything newer follows the counters. The second one knew 33; whatever came later stands at the very end, with two letters for each fighter. */
   String code(){
     final StringBuilder s=new StringBuilder("R1");s.append('.').append(b((long)coins));for(int v:new int[]{gems,med,scr,stage,max,tier,pity})s.append('.').append(b(v));
-    s.append('.');int k=0;for(int id:team)if(id<OLD)s.append(b(id));else{while(own[k]==null||inTeam(k))k++;s.append(b(k++));}
-    s.append('.');for(int i=0;i<OLD;i++)s.append(cell(i));
+    s.append('.').append(known(OLD)).append('.');for(int i=0;i<OLD;i++)s.append(cell(i));
     s.append('.');for(int i=0;i<3;i++){if(i>0)s.append('-');if(gear[i]==null)s.append('_');else s.append(b(gear[i].r)).append(b(gear[i].up)).append(b(gear[i].p));}
-    s.append('.');for(int i=0;i<COUNTS;i++){if(i>0)s.append('-');s.append(b(n[i]));}
-    s.append('-').append(b(pity2));for(int v:bm)s.append('-').append(b(v));for(int v:tr)s.append('-').append(b(v));s.append('-');if(tboss>=0&&!climb)s.append(b(tboss)).append(b(tlev));else s.append('_');s.append('-');for(int id:team)s.append(b(id));
-    final StringBuilder z=new StringBuilder(),w=new StringBuilder();for(int i=0;i<N;i++){if(own[i]!=null&&own[i].z>0)z.append(b(i)).append(b(own[i].z));if(i>=OLD)w.append(cell(i));}s.append('-').append(z.length()>0?z:"_").append('-').append(w.length()>0?w:"_");
-    s.append('.');for(int v:mt)s.append(b(v));s.append('.').append(b(day)).append('.').append(b((auto?1:0)|speed<<1));
+    s.append('.');for(int i=0;i<11;i++){if(i>0)s.append('-');s.append(b(n[i]));}
+    s.append('-').append(b(pity2));for(int v:bm)s.append('-').append(b(v));for(int v:tr)s.append('-').append(b(v));s.append('-');if(tboss>=0&&!climb)s.append(b(tboss)).append(b(tlev));else s.append('_');s.append('-').append(known(MID));
+    final StringBuilder z=new StringBuilder(),w=new StringBuilder(),z3=new StringBuilder(),w3=new StringBuilder(),p=new StringBuilder();
+    for(int i=0;i<N;i++){final Own o=own[i];if(o==null)continue;if(o.z>0){if(i<MID)z.append(b(i)).append(b(o.z));else z3.append(two(i)).append(b(o.z));}if(o.p>0)p.append(two(i)).append(b(o.p));if(i>=MID)w3.append(cell(i));else if(i>=OLD)w.append(cell(i));}
+    s.append('-').append(or(z)).append('-').append(or(w)).append('-').append(or(w3)).append('-');for(int id:team)s.append(two(id));s.append('-').append(or(z3)).append('-').append(or(p));for(int v:orb)s.append('-').append(b(v));for(int v:tt)s.append('-').append(b(v));
+    for(int i=11;i<14;i++)s.append('-').append(b(n[i]));s.append('-');for(int i=11;i<14;i++)s.append(b(mt[i]));
+    for(Trip t:trips){s.append('-');if(t==null){s.append('_');continue;}s.append(b(t.d)).append(two(Math.max(1,(long)Math.ceil(t.left))));for(int i=0;i<3;i++)s.append(i<t.ids.length?two(t.ids[i]):"__");}s.append('-').append(loop?1:0);
+    s.append('.');for(int i=0;i<11;i++)s.append(b(mt[i]));s.append('.').append(b(day)).append('.').append(b((auto?1:0)|speed<<1));
     final String q=s.toString();return q+'.'+check(q);
   }
-  /** Reads fighters, eight letters each; false when one of them can't be right. */
-  private static boolean cells(String s,Own[] w){
-    for(int i=0;i+8<=s.length();i+=8){final Own o=new Own();o.lv=(int)u(s.substring(i+1,i+3));o.aw=(int)u(s.substring(i+3,i+4));o.st=(int)u(s.substring(i+4,i+5));int k=(int)u(s.substring(i+5,i+8));for(int j=4;j>=0;j--){o.sl[j]=k%5+1;k/=5;}if(o.aw>4||o.lv<1||o.lv>CAP[o.aw]||o.st>5)return false;w[(int)u(s.substring(i,i+1))]=o;}return true;
+  /** Reads fighters, with d letters for who it is and seven more each; false when one of them can't be right. */
+  private static boolean cells(String s,Own[] w,int d){
+    if(s.equals("_"))return true;for(int i=0;i+d+7<=s.length();i+=d+7){final Own o=new Own();final int a=i+d;o.lv=(int)u(s.substring(a,a+2));o.aw=(int)u(s.substring(a+2,a+3));o.st=(int)u(s.substring(a+3,a+4));int k=(int)u(s.substring(a+4,a+7));for(int j=4;j>=0;j--){o.sl[j]=k%5+1;k/=5;}if(o.aw>4||o.lv<1||o.lv>CAP[o.aw]||o.st>5)return false;w[(int)u(s.substring(i,a))]=o;}return true;
   }
   /** Reads a save line; anything odd leaves the current progress alone. */
   boolean load(String c){
     try{
-      c=c.trim();final int e=c.lastIndexOf('.');if(!c.startsWith("R1.")||!check(c.substring(0,e)).equals(c.substring(e+1)))return false;final String[] f=c.split("\\."),z=f[12].split("-");if(f.length!=17)return false;final boolean full=z.length>25;
-      final int[] v=new int[7];for(int i=0;i<7;i++)v[i]=(int)u(f[i+2]);final int[] t=new int[3];for(int i=0;i<3;i++)t[i]=(int)u((full?z[23]:f[9]).substring(i,i+1));
-      final Own[] w=new Own[N];if(!cells(f[10],w)||full&&!z[25].equals("_")&&!cells(z[25],w))return false;
+      c=c.trim();final int e=c.lastIndexOf('.');if(!c.startsWith("R1.")||!check(c.substring(0,e)).equals(c.substring(e+1)))return false;final String[] f=c.split("\\."),z=f[12].split("-");if(f.length!=17)return false;final boolean full=z.length>=V2,all=z.length>=V3;
+      final int[] v=new int[7];for(int i=0;i<7;i++)v[i]=(int)u(f[i+2]);final int[] t=new int[3];for(int i=0;i<3;i++)t[i]=(int)u(all?z[27].substring(i*2,i*2+2):(full?z[23]:f[9]).substring(i,i+1));
+      final Own[] w=new Own[N];if(!cells(f[10],w,1)||full&&!cells(z[25],w,1)||all&&!cells(z[26],w,2))return false;
       if(full&&!z[24].equals("_"))for(int i=0;i+2<=z[24].length();i+=2){final Own o=w[(int)u(z[24].substring(i,i+1))];o.z=(int)u(z[24].substring(i+1,i+2));if(o.z>ZCAP[o.aw])return false;}
+      if(all&&!z[28].equals("_"))for(int i=0;i+3<=z[28].length();i+=3){final Own o=w[(int)u(z[28].substring(i,i+2))];o.z=(int)u(z[28].substring(i+2,i+3));if(o.z>ZCAP[o.aw])return false;}
+      if(all&&!z[29].equals("_"))for(int i=0;i+3<=z[29].length();i+=3){final Own o=w[(int)u(z[29].substring(i,i+2))];o.p=(int)u(z[29].substring(i+2,i+3));if(o.p>10)return false;}
       for(int id:t)if(w[id]==null)return false;if(v[3]<1||v[4]<v[3]||t[0]==t[1]||t[1]==t[2]||t[0]==t[2])return false;
       final Gear[] g=new Gear[3];final String[] q=f[11].split("-");for(int i=0;i<3;i++)if(!q[i].equals("_")){g[i]=new Gear();g[i].r=(int)u(q[i].substring(0,1));g[i].up=(int)u(q[i].substring(1,2));g[i].p=(int)u(q[i].substring(2));}
-      final int[] a=new int[COUNTS],m=new int[COUNTS],b5=new int[5],t5=new int[5];for(int i=0;i<COUNTS;i++){a[i]=i<z.length?(int)u(z[i]):0;m[i]=i<f[13].length()?(int)u(f[13].substring(i,i+1)):0;}
+      final int[] a=new int[COUNTS],m=new int[COUNTS],b5=new int[5],t5=new int[5];for(int i=0;i<11;i++){a[i]=i<z.length?(int)u(z[i]):0;m[i]=i<f[13].length()?(int)u(f[13].substring(i,i+1)):0;}
       int p2=0,tb=-1,tl=0;if(full){p2=(int)u(z[11]);for(int i=0;i<5;i++){b5[i]=(int)u(z[12+i]);t5[i]=(int)u(z[17+i]);}if(!z[22].equals("_")){tb=(int)u(z[22].substring(0,1));tl=(int)u(z[22].substring(1));if(tb>4||tl<1)return false;}}
+      final int[] ob=new int[5],ti=new int[5];final Trip[] ex=new Trip[3];boolean go=true;
+      if(all){
+        for(int i=0;i<5;i++){ob[i]=(int)u(z[30+i]);ti[i]=(int)u(z[35+i]);}for(int i=0;i<3;i++){a[11+i]=(int)u(z[40+i]);m[11+i]=(int)u(z[43].substring(i,i+1));}go=!z[47].equals("0");
+        for(int i=0;i<3;i++){final String q3=z[44+i];if(q3.equals("_"))continue;final Trip r=new Trip();r.d=(int)u(q3.substring(0,1));r.m=Grind.TRIPM[r.d];r.left=u(q3.substring(1,3));int k=0;while(k<3&&!q3.startsWith("__",3+k*2))k++;r.ids=new int[k];for(int j=0;j<k;j++){r.ids[j]=(int)u(q3.substring(3+j*2,5+j*2));if(w[r.ids[j]]==null)return false;}if(k==0)return false;boolean home=false;for(int id:r.ids)home|=id==t[0]||id==t[1]||id==t[2];if(!home)ex[i]=r;}
+      }
       final double money=u(f[1]);final int d=(int)u(f[14]),x=(int)u(f[15]);
-      coins=money;gems=v[0];med=v[1];scr=v[2];stage=v[3];max=v[4];tier=Math.max(1,v[5]);pity=v[6];pity2=p2;bm=b5;tr=t5;tboss=tb;tlev=tl;climb=false;team=t;own=w;gear=g;n=a;mt=m;day=d;auto=(x&1)==1;speed=Math.max(1,Math.min(3,x>>1));for(int i=0;i<N;i++)units[i]=null;link=turn=0;fz=null;return true;
+      coins=money;gems=v[0];med=v[1];scr=v[2];stage=v[3];max=v[4];tier=Math.max(1,v[5]);pity=v[6];pity2=p2;bm=b5;tr=t5;orb=ob;tt=ti;trips=ex;loop=go;raid=null;tboss=tb;tlev=tl;climb=false;team=t;own=w;gear=g;n=a;mt=m;day=d;auto=(x&1)==1;speed=Math.max(1,Math.min(3,x>>1));for(int i=0;i<N;i++)units[i]=null;link=turn=0;fz=null;return true;
     }catch(RuntimeException e){return false;}
   }
   /** If an older version ran in between, its line lacks everything it didn't know about; this puts those parts back from the last full one. */
   static String join(String now,String full){
     try{
-      final String[] a=now.split("\\."),b=full.split("\\.");final String[] x=a[12].split("-"),y=b[12].split("-");if(x.length>8||y.length<26||a.length!=17)return now;
-      final StringBuilder z=new StringBuilder(a[12]);for(int i=8;i<y.length;i++)z.append('-').append(y[i]);a[12]=z.toString();if(a[13].length()==8&&b[13].length()>8)a[13]+=b[13].substring(8);
+      final String[] a=now.split("\\."),b=full.split("\\.");final String[] x=a[12].split("-"),y=b[12].split("-");if(x.length>=y.length||a.length!=17||u(a[6])<u(b[6]))return now; // a lower best stage means that a new game was started
+      // a team chosen in the older version counts, unless it is only the stand-in for the real one
+      final String was=x.length<V2?b[9]:y[23],is=x.length<V2?a[9]:x[23];if(!is.equals(was)){if(y.length>23)y[23]=is;if(y.length>27)y[27]=two(u(is.substring(0,1)))+two(u(is.substring(1,2)))+two(u(is.substring(2,3)));}
+      final StringBuilder z=new StringBuilder(a[12]);for(int i=x.length;i<y.length;i++)z.append('-').append(y[i]);
+      a[12]=z.toString();if(a[13].length()<b[13].length())a[13]+=b[13].substring(a[13].length());
       final StringBuilder s=new StringBuilder(a[0]);for(int i=1;i<16;i++)s.append('.').append(a[i]);final String q=s.toString();return q+'.'+check(q);
     }catch(RuntimeException e){return now;}
   }

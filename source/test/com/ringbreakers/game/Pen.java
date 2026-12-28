@@ -39,6 +39,7 @@ final class Pen {
   void oval(float x,float y,float rx,float ry,boolean l){if(alpha<=0)return;if(rx<0||ry<0)throw new RuntimeException("oval "+rx);go(l);Ellipse2D.Float e=new Ellipse2D.Float(x-rx,y-ry,2*rx,2*ry);if(l)c.draw(e);else c.fill(e);}
   void seg(float a,float b,float x,float y){if(alpha>0&&width>0){go(true);c.draw(new Line2D.Float(a,b,x,y));}}
   void sweep(float x,float y,float q,float a0,float a1){if(alpha>0&&width>0){go(true);c.draw(new Arc2D.Float(x-q,y-q,2*q,2*q,(float)-Math.toDegrees(a0),(float)-Math.toDegrees(a1-a0),Arc2D.OPEN));}}
+  void arcLine(float rx,float ry,float a0,float w){if(alpha>0&&width>0){go(true);c.draw(new Arc2D.Float(-rx,-ry,2*rx,2*ry,(float)-Math.toDegrees(a0),(float)-Math.toDegrees(w),Arc2D.OPEN));}}
   void font(int k,float z){face=k;size=z;} private static final FontRenderContext FRC=new FontRenderContext(null,true,true);
   float measure(String q){return (float)FACE[face].deriveFont(size).getStringBounds(q,FRC).getWidth();}
   void text(String q,float x,float y){put(q,x,y,false);} void outline(String q,float x,float y){put(q,x,y,true);}

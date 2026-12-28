@@ -1,0 +1,52 @@
+package com.ringbreakers.watch;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.hardware.*;
+import android.os.*;
+import dalvik.system.DexClassLoader;
+import java.util.concurrent.*;
+
+/** Wakes up now and then while the game is closed, lets the newest game work out what its team did meanwhile, and puts up the notifications it asks for. What they say is up to the game, so it can change with an update. */
+public final class Herald extends BroadcastReceiver {
+  static final Object LOCK=new Object(); static volatile boolean live; // live = the game is on screen and does its own work
+  private static final long HALF=30*60000L;
+  private static Class<?> ghost; private static int known=-1;
+
+  /** An alarm went off, the watch was switched on, or a new version of the app arrived. */
+  @Override public void onReceive(Context c,Intent i){final Context a=c.getApplicationContext();plan(a,System.currentTimeMillis()+HALF);go(a,goAsync());}
+
+  static void go(final Context a,final PendingResult r){
+    final Thread t=new Thread(new Runnable(){public void run(){try{final long n=live?-1:steps(a);synchronized(LOCK){if(!live)work(a,n);}}catch(Throwable e){}finally{if(r!=null)r.finish();}}},"herald");t.setPriority(Thread.MIN_PRIORITY);t.start();
+  }
+  private static PendingIntent alarm(Context a){return PendingIntent.getBroadcast(a,1,new Intent(a,Herald.class).setAction("grind"),PendingIntent.FLAG_UPDATE_CURRENT|0x04000000);}
+  /** The next look, give or take what suits the watch. */
+  static void plan(Context a,long at){final AlarmManager m=(AlarmManager)a.getSystemService(Context.ALARM_SERVICE);if(m!=null)m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,alarm(a));}
+  static void rest(Context a){final AlarmManager m=(AlarmManager)a.getSystemService(Context.ALARM_SERVICE);if(m!=null)m.cancel(alarm(a));}
+  static void clear(Context a){final NotificationManager m=(NotificationManager)a.getSystemService(Context.NOTIFICATION_SERVICE);if(m!=null){m.cancel(1);m.cancel(2);}}
+
+  private static void work(Context a,long feet)throws Exception{
+    final Shelf s=new Shelf(a);final int v=s.pick();if(ghost==null||known!=v){final boolean first=v==s.own;final ClassLoader app=Herald.class.getClassLoader(),l=first?app:new DexClassLoader(s.file(v).getPath(),null,null,app);ghost=l.loadClass(first?"com.ringbreakers.first.Ghost":"com.ringbreakers.game.Ghost");known=v;}
+    final String out=(String)ghost.getMethod("work",Context.class,long.class,long.class).invoke(null,a,System.currentTimeMillis(),feet);boolean more=false;
+    for(String l:out.split("\n")){final String[] p=l.split("\t");if(p[0].equals("post")&&p.length>6)post(a,p);else if(p[0].equals("wake")&&p.length>1){more=true;plan(a,Math.max(Long.parseLong(p[1]),System.currentTimeMillis()+5*60000L));}}
+    if(!more)rest(a);
+  }
+  /** What the step counter says, or -1. It only runs for the moment it takes to answer. */
+  private static long steps(Context a){
+    if(a.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")!=PackageManager.PERMISSION_GRANTED)return -1;final SensorManager m=(SensorManager)a.getSystemService(Context.SENSOR_SERVICE);final Sensor s=m==null?null:m.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);if(s==null)return -1;
+    final BlockingQueue<Long> got=new LinkedBlockingQueue<Long>();final SensorEventListener e=new SensorEventListener(){public void onSensorChanged(SensorEvent x){got.offer((long)x.values[0]);}public void onAccuracyChanged(Sensor x,int k){}};final HandlerThread t=new HandlerThread("steps");t.start();
+    try{if(!m.registerListener(e,s,SensorManager.SENSOR_DELAY_NORMAL,new Handler(t.getLooper())))return -1;final Long n=got.poll(2500,TimeUnit.MILLISECONDS);return n==null?-1:n;}catch(InterruptedException x){return -1;}finally{m.unregisterListener(e);t.quit();}
+  }
+
+  /** post, number, channel, title, text, how far something is to go, how far it is. Channels and the builder that knows them are newer than the kit this is made with, so they are looked up by name. */
+  private static void post(Context a,String[] p)throws Exception{
+    final NotificationManager m=(NotificationManager)a.getSystemService(Context.NOTIFICATION_SERVICE);final boolean big=p[2].equals("news");final Class<?> k=Class.forName("android.app.NotificationChannel");
+    final Object ch=k.getConstructor(String.class,CharSequence.class,int.class).newInstance(big?"news":"progress",big?"Big news":"Progress",big?4:2);k.getMethod("setSound",android.net.Uri.class,android.media.AudioAttributes.class).invoke(ch,null,null);k.getMethod("enableVibration",boolean.class).invoke(ch,big);if(big)k.getMethod("setVibrationPattern",long[].class).invoke(ch,new long[]{0,70,90,70});
+    m.getClass().getMethod("createNotificationChannel",k).invoke(m,ch);
+    final Notification.Builder b=Notification.Builder.class.getConstructor(Context.class,String.class).newInstance(a,big?"news":"progress");
+    b.setSmallIcon(a.getResources().getIdentifier("note","drawable",a.getPackageName())).setColor(0xffff8a3c).setContentTitle(p[3]).setContentText(p[4]).setStyle(new Notification.BigTextStyle().bigText(p[4])).setAutoCancel(true).setOnlyAlertOnce(!big).setShowWhen(true)
+      .setContentIntent(PendingIntent.getActivity(a,2,new Intent(a,Main.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_UPDATE_CURRENT|0x04000000));
+    final int of=Integer.parseInt(p[5]);if(of>0)b.setProgress(of,Integer.parseInt(p[6]),false);m.notify(Integer.parseInt(p[1]),b.build());
+  }
+}

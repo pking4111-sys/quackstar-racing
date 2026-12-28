@@ -10,7 +10,7 @@ import java.util.concurrent.*;
 
 /** Looks for a newer game on the internet and keeps it once it has arrived whole. */
 final class Updater implements Runnable {
-  static final int APP=1; // goes up only when a game needs something new from the app itself
+  static final int APP=2; // goes up only when a game needs something new from the app itself
   /** Places to look, best first: a repository of its own, or a branch called ringbreakers in one of the others. Each holds latest.txt, which names the newest game. */
   private static final String HUB="https://raw.githubusercontent.com/pking4111-sys/";
   static String[] FROM={HUB+"ringbreakers/HEAD/watch/",HUB+"quackstar-racing/ringbreakers/watch/",HUB+"daddy-pixels/ringbreakers/watch/"};
@@ -20,12 +20,12 @@ final class Updater implements Runnable {
   Updater(Context c,Shelf s,Post p){this.c=c;shelf=s;post=p;}
   /** Looks now if someone asked, otherwise at most every quarter of an hour. */
   void check(boolean ask){
-    final long n=System.currentTimeMillis();asked|=ask;if(busy||!ask&&n-tried<14*60000L&&n>tried)return;tried=n;busy=true;state=Host.CHECKING;final Thread t=new Thread(this,"updates");t.setPriority(Thread.MIN_PRIORITY);t.start();
+    final long n=System.currentTimeMillis();asked|=ask;if(tried==0)tried=shelf.p.getLong("looked",0);if(busy||!ask&&n-tried<14*60000L&&n>tried)return;tried=n;shelf.p.edit().putLong("looked",n).apply();busy=true;state=Host.CHECKING;final Thread t=new Thread(this,"updates");t.setPriority(Thread.MIN_PRIORITY);t.start();
   }
   @Override public void run(){
     int r;try{r=look(null);}catch(Exception e){r=Host.OFFLINE;}
     // the watch often keeps Wi-Fi off, so ask for it, but not too often
-    final long n=System.currentTimeMillis();if(r==Host.OFFLINE&&(asked||Math.abs(n-shelf.p.getLong("wifi",0))>60*60000L)){shelf.p.edit().putLong("wifi",n).commit();r=overWifi();}
+    final long n=System.currentTimeMillis();if(r==Host.OFFLINE&&(asked||Math.abs(n-shelf.p.getLong("wifi",0))>6*60*60000L)){shelf.p.edit().putLong("wifi",n).commit();r=overWifi();}
     final boolean a=asked;asked=false;state=r;busy=false;if(r==Host.READY)post.arrived(shelf.newest(),a);
   }
   private int overWifi(){

@@ -1,5 +1,5 @@
-version=2
-file=game-2.jar
-sha256=83e87c6fdc433c7a28102cd40cc843cba74129943f2f6e640b15f50914a31a73
+version=3
+file=game-3.jar
+sha256=2215f1069bd238505e506c719caeaf3f2c6bb4dbb12b27270fe09c26918fb55b
 app=1
-notes=10 new fighters, 8 fusions, two rarities above Legend and a new awakening. Look in Events and on the Team page.
+notes=Your team now grinds while the game is closed. New: 3 worlds, 15 fighters, titan raids and expeditions. The game closes itself after 5 minutes without a touch. News and step boosts need the new installer once, on your PC.

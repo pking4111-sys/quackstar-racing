@@ -77,6 +77,8 @@ final class Pen {
   void seg(float a,float b,float x,float y){if(alpha>0&&width>0)c.drawLine(a,b,x,y,sp());}
   /** Strokes part of a circle, from a0 to a1 clockwise. */
   void sweep(float x,float y,float q,float a0,float a1){if(alpha>0&&width>0)c.drawArc(oval(x,y,q,q),a0*DEG,(a1-a0)*DEG,false,sp());}
+  /** Strokes part of an oval round the middle, w long from a0 on. */
+  void arcLine(float rx,float ry,float a0,float w){if(alpha>0&&width>0)c.drawArc(oval(0,0,rx,ry),a0*DEG,w*DEG,false,sp());}
 
   void font(int k,float z){face=k;size=z;}
   float measure(String q){t.setTypeface(FACE[face]);t.setTextSize(size);return t.measureText(q);}

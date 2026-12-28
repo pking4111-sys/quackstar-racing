@@ -7,6 +7,6 @@ final class Look implements Cloneable {
   int tl,ir,fm;                                 // tail and eye colour (0 = none), and which form this is
   float bulk=1,sz=1,lg=1,hd=1,hc;               // muscle, size, leg length, head size, hunch
   float hz=1,hl=1,xs=1;                         // how far hair has swollen, hair has grown, and worn things have opened
-  boolean ev,e,grand,tn,zn;                     // angry eyes, lashes, a last form, shirt gone, sun disc
+  boolean ev,e,grand,tn,zn,bn;                  // angry eyes, lashes, a last form, shirt gone, sun disc, a skull for a face
   Look copy(){try{return (Look)clone();}catch(CloneNotSupportedException x){throw new AssertionError(x);}}
 }

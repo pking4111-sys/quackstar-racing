@@ -1,0 +1,13 @@
+package com.ringbreakers.game;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** The part of the game that works while the game is closed. The app on the watch wakes it now and then and does what its lines say. */
+public final class Ghost {
+  /** now = the time, raw = the watch's step counter or -1. The lines are explained at Grind.tidings. */
+  public static String work(Context c,long now,long raw){
+    final SharedPreferences sp=c.getSharedPreferences("save",0);final int walked=Keep.walk(sp,raw,now);final Game g=new Game();g.fresh();if(!Keep.load(g,sp))return "";
+    g.grind(Math.max(0,now-sp.getLong("seen",now)),walked,now);final String s=g.tidings(now);Keep.store(g,sp,g.code(),now,true);return s;
+  }
+}

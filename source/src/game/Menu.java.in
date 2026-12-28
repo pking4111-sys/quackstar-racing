@@ -6,21 +6,23 @@ import static com.ringbreakers.game.Data.*;
 
 /** The menus. A page is laid out afresh every frame, one row after another, so nothing can go stale. */
 abstract class Menu extends Crystal {
-  static final int HUB=1,TEAM=2,HERO=3,SUMMON=4,RES=5,DUO=6,RUSH=7,GEAR=8,MIS=9,GIFT=10,STAGES=11,SET=12,AWAY=13,ASK=14,NEWS=15,WIPE=16,EVENTS=17,FUS=18;
-  private static final int[][] HUE={null,{0xff4a2340,0xff3d1c35},{0xff8c2c22,0xff7a241c},null,{0xff4e2b88,0xff43247a},{0xff4e2b88,0xff43247a},{0xff8a2a60,0xff782253},{0xff7a1230,0xff690e28},{0xff2c4e7a,0xff24436c},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff17655f,0xff115752},{0xff403652,0xff372e48},{0xff7a1230,0xff690e28},{0xff6a2a8a,0xff5c2478}};
-  private static final int[] RING={TEAM,STAGES,GEAR,MIS,SET,GIFT,EVENTS,SUMMON},RINGC={0xffe23b22,0xfff08a24,0xff3f7fd0,0xff1fa79c,0xff7c6f92,0xffe0529a,0xffb3163f,0xff8a4be0},RINGI={I_TEAM,I_FLAG,I_GEAR,I_MIS,I_COG,I_GIFT,I_SKULL,I_STAR};
-  private static final String[] RINGN={"Team","Stages","Gear","Missions","Settings","Gift","Events","Summon"};
+  static final int HUB=1,TEAM=2,HERO=3,SUMMON=4,RES=5,DUO=6,RUSH=7,GEAR=8,MIS=9,GIFT=10,STAGES=11,SET=12,AWAY=13,ASK=14,NEWS=15,WIPE=16,EVENTS=17,FUS=18,GRIND=19,EXP=20,RAIDS=21,REPORT=22,ALLOW=23;
+  private static final int[][] HUE={null,{0xff4a2340,0xff3d1c35},{0xff8c2c22,0xff7a241c},null,{0xff4e2b88,0xff43247a},{0xff4e2b88,0xff43247a},{0xff8a2a60,0xff782253},{0xff7a1230,0xff690e28},{0xff2c4e7a,0xff24436c},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff17655f,0xff115752},{0xff403652,0xff372e48},{0xff7a1230,0xff690e28},{0xff6a2a8a,0xff5c2478},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff6a1a3a,0xff5a1632},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32}};
+  private static final int[] RING={TEAM,STAGES,GEAR,MIS,SET,GRIND,EVENTS,SUMMON},RINGC={0xffe23b22,0xfff08a24,0xff3f7fd0,0xff1fa79c,0xff7c6f92,0xff2f9a5a,0xffb3163f,0xff8a4be0},RINGI={I_TEAM,I_FLAG,I_GEAR,I_MIS,I_COG,I_MAP,I_SKULL,I_STAR};
+  private static final String[] RINGN={"Team","Stages","Gear","Missions","Settings","Grind","Events","Summon"};
   static final int PLUM=0xff4f3a69,GREY=0xff5a4768,DUSK=0xff6d5580,DARK=0xff2a1200,COIN=GOLD,GEM=0xffff8ad0,MEDAL=0xffffa653,SCRL=0xfff6e5bd,SOFT=0xffd9cbe0;
 
   // what a press does
-  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_SAVER=23,DO_LAMP=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32;
+  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_POWER=23,DO_CLOSES=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32,DO_GROW=33,DO_RAID=34,DO_PICK=35,DO_SEND=36,DO_RECALL=37,DO_LOOP=38,DO_COLLECT=39,DO_TELL=40,DO_ALLOW=41;
   /** Stand-ins for a colour: the frames of Cosmic fighters and fusions run through several. */
   static final int RAINBOW=1,TWOTONE=2; private static Pen.Grad rainbow,twotone;
-  /** The medal of each boss is an icon of its own colour. */
+  /** The medal of each boss is an icon of its own colour, and so is each type's orb. */
   private static int coin(int boss){return I_MEDAL+100*(1+WORLDS[boss].type);}
+  private static int gem(int type){return I_ORB+100*(1+type);}
+  private static final int LEAF=0xff2f6f4a;
   private static final class Hit { float x0,y0,x1,y1; int what,a; }
 
-  int pg,arg,lf; float pgT; Got[] got; int awayMin; double awayCoins; int awayGems,awayMed,awayBoss; String asked="",askWho="",newsText="";
+  int pg,arg,lf; float pgT; Got[] got; String asked="",askWho="",newsText="";
   private float scroll,high,vel,want; private boolean drag,held; private float sx,sy,lx,ly; private long t0; private final float[] vy=new float[4]; private final long[] vt=new long[4]; private int vi;
   private final Hit[] hits=new Hit[64]; private int nh,what,whatA; // what the finger is on
   private int[] mine=new int[0]; private float stale;
@@ -28,7 +30,8 @@ abstract class Menu extends Crystal {
   // the page being laid out
   private float cy,K,X0,Y0; private int nr; private boolean flat;
   private Pen.Img paper; private int paperKey; private Pen.Grad fadeTop,fadeLow;
-  private final AtomicReferenceArray<Pen.Img> art=new AtomicReferenceArray<Pen.Img>(N*5+15); // portraits, then bosses, then views
+  private final AtomicReferenceArray<Pen.Img> art=new AtomicReferenceArray<Pen.Img>(N*5+WORLDS.length*3+5); // portraits, then bosses, bosses on nothing, views and titans
+  private static final int B0=N*5,B1=B0+WORLDS.length,B2=B1+WORLDS.length,B3=B2+WORLDS.length;
   private final HashMap<String,String[]> folds=new HashMap<String,String[]>();
   Actor la; private int laId=-1; private float lb; private final ArrayList<float[]> lr=new ArrayList<float[]>();
 
@@ -38,12 +41,17 @@ abstract class Menu extends Crystal {
   /** Lines about this build for the bottom of the settings page. */
   abstract String about();
   abstract String checking();
-  boolean buzzOn=true,saver; int lamp=1;
-  static final String[] LAMP={"1 min","5 min","Always"};
+  /** What the watch allows: 0 = the app on it is too old, 1 = not asked yet, 2 = yes. what: 0 notifications, 1 steps. */
+  abstract int reach(int what);
+  /** The menus are about to need every portrait. */
+  abstract void browse();
+  boolean buzzOn=true; int closes=1,power=1; // when the game closes itself, and how it spends the battery
+  static final String[] CLOSES={"2 m","5 m","15 m","Never"},POWERS={"Smooth","Smart","Saver"};
+  static final int[] CLOSEM={2,5,15,0};
 
   /* ---------- opening and closing ---------- */
   void show(int p,int a){
-    if(p==HERO&&(pg!=HERO||arg!=a)){lf=maxForm(a);live(a,lf);}if(p==SUMMON&&pg!=SUMMON)laId=-1;
+    if(p==HUB)browse();if(p==HERO&&(pg!=HERO||arg!=a)){lf=maxForm(a);live(a,lf);}if(p==SUMMON&&pg!=SUMMON)laId=-1;
     if(pg!=p||p==HERO&&arg!=a||p==RES){scroll=vel=want=0;pgT=0;}pg=p;arg=a;held=down=false;refresh();
   }
   void shut(){pg=0;la=null;laId=-1;held=down=false;}
@@ -92,16 +100,17 @@ abstract class Menu extends Crystal {
   private synchronized Pen.Img paint(int k){
     if(art.get(k)!=null)return art.get(k);final Pen.Img g;
     if(k<N*5){final int id=k/5,f=k%5;final Pen c=sheet(136,true);card(c,id,f==4);bust(c,look(id,f==4?0:f),f==4?0xff150b1a:0);g=c.img();}
-    else if(k<N*5+5){final int t=WORLDS[k-N*5].top;final Pen c=sheet(136,true);c.fill=t;c.fillRect(0,0,208,208);beams(c,shade(t,-.28));bust(c,WORLDS[k-N*5].form[0],0);g=c.img();}
-    else if(k<N*5+10){final Pen c=sheet(272,false);c.translate(208,0);bust(c,WORLDS[k-N*5-5].form[0],0);g=c.img();}
-    else{final Pen c=Pen.off(344,112);c.begin();c.roundPath(0,0,344,112,24);c.clip();for(Pen.Img b:bg(k-N*5-10))c.image(b,208,150,344,112,0,0,344,112);c.shader=Pen.grad(0,0,0x301a0f18,0,112,0xc01a0f18);c.fillRect(0,0,344,112);g=c.img();}
+    else if(k<B1||k>=B3){final int t=k<B1?WORLDS[k-B0].top:TCOL[TITANS[k-B3].type];final Pen c=sheet(136,true);c.fill=t;c.fillRect(0,0,208,208);beams(c,shade(t,-.28));bust(c,k<B1?WORLDS[k-B0].form[0]:TITANS[k-B3].look,0);g=c.img();}
+    else if(k<B2){final Pen c=sheet(272,false);c.translate(208,0);bust(c,WORLDS[k-B1].form[0],0);g=c.img();}
+    else{final Pen c=Pen.off(344,112);c.begin();c.roundPath(0,0,344,112,24);c.clip();for(Pen.Img b:bg(k-B2))c.image(b,208,150,344,112,0,0,344,112);c.shader=Pen.grad(0,0,0x301a0f18,0,112,0xc01a0f18);c.fillRect(0,0,344,112);g=c.img();}
     art.set(k,g);return g;
   }
   private static Pen sheet(int w,boolean round){final Pen c=Pen.off(w,136);if(round){c.begin();c.roundPath(0,0,136,136,30);c.clip();}c.scale(136/208f,136/208f);return c;}
   /** A boss, on its world's colour or, with clear, on nothing. */
-  Pen.Img boss(int i,boolean clear){return art(N*5+i+(clear?5:0));}
+  Pen.Img boss(int i,boolean clear){return art(i+(clear?B1:B0));}
+  Pen.Img giant(int i){return art(B3+i);}
   /** A strip of a world, for the stages page. */
-  Pen.Img view(int i){return art(N*5+10+i);}
+  Pen.Img view(int i){return art(B2+i);}
   private void paper(){
     final int[] h=pg==HERO?new int[]{shade(TCOL[FIGHTERS[arg].type],-.62),shade(TCOL[FIGHTERS[arg].type],-.69)}:HUE[pg];
     if(paper==null||paperKey!=h[0]){
@@ -186,8 +195,8 @@ abstract class Menu extends Crystal {
   /* ---------- the frame around every page ---------- */
   void drawMenu(float dt){
     nh=0;paper();if(pg==HUB){hub(dt);return;}
-    nr=0;flat=false;cy=pg==HERO||pg==SUMMON?46:pg==GIFT||pg==AWAY&&awayMed==0||pg==ASK||pg==NEWS||pg==WIPE?88:72;final float c0=cy;
-    switch(pg){case TEAM:team();break;case HERO:hero();break;case SUMMON:summon();break;case RES:results();break;case DUO:duos();break;case RUSH:rush();break;case GEAR:gears();break;case MIS:missions();break;case GIFT:gift();break;case STAGES:stages();break;case SET:settings();break;case AWAY:welcome();break;case ASK:ask();break;case NEWS:whatsNew();break;case WIPE:wipe();break;case EVENTS:events();break;case FUS:fusions();break;default:}
+    nr=0;flat=false;cy=pg==HERO||pg==SUMMON?46:pg==GIFT||pg==ASK||pg==ALLOW||pg==NEWS||pg==WIPE?88:72;final float c0=cy;
+    switch(pg){case TEAM:team();break;case HERO:hero();break;case SUMMON:summon();break;case RES:results();break;case DUO:duos();break;case RUSH:rush();break;case GEAR:gears();break;case MIS:missions();break;case GIFT:gift();break;case STAGES:stages();break;case SET:settings();break;case REPORT:report();break;case GRIND:grinding();break;case EXP:roads();break;case RAIDS:raids();break;case ALLOW:invite();break;case ASK:ask();break;case NEWS:whatsNew();break;case WIPE:wipe();break;case EVENTS:events();break;case FUS:fusions();break;default:}
     final float total=cy-c0;high=total<330?0:Math.max(0,cy+92-480);
     if(fadeTop==null){fadeTop=Pen.grad(0,62,INK,0,106,0x001a0f18);fadeLow=Pen.grad(0,384,0x001a0f18,0,440,INK);}
     X.shader=fadeTop;X.alpha=cl(scroll/26,0,1);X.fillRect(0,0,480,106);X.alpha=1;X.shader=fadeLow;X.fillRect(0,384,480,96);X.shader=null;purse();
@@ -199,10 +208,10 @@ abstract class Menu extends Crystal {
     for(int i=0;i<4;i++){X.save();X.translate(240,240);X.rotate(a+w[i]/2);final float x=-w[i]*108;icon(ic[i],x+11,-215,23,tint(ic[i]));X.font(1,22);X.center=false;X.line=INK;X.width=5;X.outline(v[i],x+26,-214);X.fill=CRM;X.text(v[i],x+26,-214);X.restore();a+=w[i]+gap;}
   }
   boolean mark(int p){
-    if(p==TEAM){for(int i=0;i<N;i++)if(canAwaken(i)||canZenith(i))return true;return fusable();}if(p==SUMMON)return gems>=50;if(p==GIFT)return day!=today();if(p==MIS){for(int i=0;i<COUNTS;i++)if(done(i))return true;}return false;
+    if(p==TEAM){for(int i=0;i<N;i++)if(canAwaken(i)||canZenith(i))return true;return fusable();}if(p==SUMMON)return gems>=50;if(p==GRIND)return canSend();if(p==MIS){if(day!=today())return true;for(int i=0;i<COUNTS;i++)if(done(i))return true;}return false;
   }
   private boolean fusable(){for(int i=0;i<FUSES.length;i++)if(canFuse(i))return true;return false;}
-  @Override boolean news(){return mark(TEAM)||mark(SUMMON)||mark(GIFT)||mark(MIS);}
+  @Override boolean news(){return mark(TEAM)||mark(SUMMON)||mark(GRIND)||mark(MIS);}
 
   /* ---------- pages ---------- */
   private void hub(float dt){
@@ -268,8 +277,9 @@ abstract class Menu extends Crystal {
     }else if(row(96,12)){
       final int k=levels(id);final boolean two=k>1;half(two?-88:0,two?164:344,92,"Train",I_COIN,fmt(tcost(o.lv)),GOLD,coins>=tcost(o.lv),DO_TRAIN,1);if(two)half(88,164,92,"Train max",-1,"+"+k+" levels",GOLD,true,DO_TRAIN,99);X.restore();
     }
-    zenith(id,f,o);int at=-1;for(int i=0;i<3;i++)if(team[i]==id)at=i;
-    if(at<0){head("Swap into team");if(row(146,8)){for(int i=0;i<3;i++){final float x=(i-1)*118;final boolean in=hit(x-58,-73,116,146,DO_PUT,i);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(team[i],maxForm(team[i]),0,-14,94,0);name(FIGHTERS[team[i]].name,0,55,112);X.restore();}X.restore();}}
+    zenith(id,f,o);potential(f,o);int at=-1;for(int i=0;i<3;i++)if(team[i]==id)at=i;final int out=busy(id);
+    if(out>=0){skill(I_MAP,LEAF,"On an expedition","Back in "+span(trips[out].left),true,-1,0,-1);button("Call the squad back","They return with nothing",-1,PLUM,-1,null,true,DO_RECALL,out);}
+    else if(at<0){head("Swap into team");if(row(146,8)){for(int i=0;i<3;i++){final float x=(i-1)*118;final boolean in=hit(x-58,-73,116,146,DO_PUT,i);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(team[i],maxForm(team[i]),0,-14,94,0);name(FIGHTERS[team[i]].name,0,55,112);X.restore();}X.restore();}}
     else if(at>0)button("Make team leader",null,I_CROWN,PLUM,-1,null,true,DO_LEAD,0);else{tag(I_CROWN,"Team leader",PLUM);tags();}
     head("Links");links(f.links,3,false);
     head("Forms");if(row(124,8)){for(int i=0;i<4;i++){final float x=(i-1.5)*87;final boolean in=hit(x-43,-62,86,124,DO_FORM,i);X.save();X.translate(x,0);if(in)X.scale(.95,.95);frame(tile(id,i),0,-16,68,i==lf?GOLD:DUSK);if(i>mf){X.fill=0xa81a0f18;X.round(-34,-50,68,68,16);icon(I_LOCK,0,-16,36,CRM);}name(i==0?"Base":i<=mf?"x"+FM[i]:i==3?"Zenith 3":"At "+RANK[i==1?1:3],0,42,84);X.restore();}X.restore();}
@@ -282,6 +292,11 @@ abstract class Menu extends Crystal {
     final String t=z>6?"Nothing left above this one.":o.aw<2?"Opens at SSR. Uses "+b+" medals from the trials in Events.":z>=m?"Zenith "+(z+1)+" needs "+RANK[o.aw+1]+".":"Next: +25% attack and health"+(z==2?", and the "+f.form[3].name+" form.":z==6?", and the ultimate every second super.":".");
     final String[] l=fold(t,2,25,306);final float h=62+l.length*28;if(row(h,12)){panel(h);say(z>0?"Zenith "+z:"Not started",-152,-h/2+29,1,30,CRM,false);pips(26,-h/2+29,z,7,7.5);for(int k=0;k<l.length;k++)say(l[k],-152,-h/2+61+k*28,2,25,SOFT,false);X.restore();}
     if(z<m)button("Zenith "+(z+1),b,I_STAR,RED,coin(i),bm[i]+"/"+ZC[z],bm[i]>=ZC[z],DO_ZENITH,0);
+  }
+  /** Ten steps, paid for with orbs of the fighter's own type. */
+  private void potential(Fighter f,Own o){
+    final int p=o.p;head("Potential");if(row(112,12)){panel(112);say(p>0?"Step "+p+" of 10":"Asleep",-152,-31,1,30,CRM,false);final String s="+"+Math.round((Math.pow(PM,p)-1)*100)+"%";X.font(1,28);say(s,152-X.measure(s),-31,1,28,p>0?GOLD:SOFT,false);bar(-152,-8,304,p/10f);say(p>9?"All of it is awake":"+6% attack and health a step",-152,33,2,25,SOFT,false);X.restore();}
+    if(p<10)button("Unlock step "+(p+1),TYPE[f.type]+" orbs",-1,PLUM,gem(f.type),orb[f.type]+"/"+PC[p],orb[f.type]>=PC[p],DO_GROW,0);
   }
   /** One skill; the whole card is the button when it can be ranked up. */
   private void skill(int ic,int col,String t,String d,boolean open,int rank,int cost,int i){
@@ -304,14 +319,14 @@ abstract class Menu extends Crystal {
   private void duos(){
     title(I_DUO,"Team-ups");para("Put a pair in your team. When their link fills, they attack together.",CRM);final Object[] on=pair();
     for(int pass=0;pass<3;pass++)for(int i=0;i<PAIRS.length;i++){
-      final Object[] p=PAIRS[i];final int a=(Integer)p[0],b=(Integer)p[1];final boolean has=own[a]!=null&&own[b]!=null;if((p==on?0:has?1:2)!=pass||!row(118,10))continue;
-      final boolean in=pass==1&&hit(-172,-59,344,118,DO_PAIR,i);if(in)X.scale(.96,.96);panel(118);frame(tile(a,own[a]==null?4:0),-124,0,72,TCOL[FIGHTERS[a].type]);X.save();X.translate(124,0);X.scale(-1,1);frame(tile(b,own[b]==null?4:0),0,0,72,TCOL[FIGHTERS[b].type]);X.restore();
+      final Object[] p=PAIRS[i];final int a=(Integer)p[0],b=(Integer)p[1];final boolean has=own[a]!=null&&own[b]!=null,off=has&&(busy(a)>=0||busy(b)>=0);if((p==on?0:has?1:2)!=pass||!row(118,10))continue;
+      final boolean in=pass==1&&!off&&hit(-172,-59,344,118,DO_PAIR,i);if(in)X.scale(.96,.96);panel(118);frame(tile(a,own[a]==null?4:0),-124,0,72,TCOL[FIGHTERS[a].type]);X.save();X.translate(124,0);X.scale(-1,1);frame(tile(b,own[b]==null?4:0),0,0,72,TCOL[FIGHTERS[b].type]);X.restore();
       final String s=(String)p[2],w=FIGHTERS[a].name+" and "+FIGHTERS[b].name;final float y=pass==2?-14:-32;say(s,0,y,0,fit(s,0,32,158),CRM,true);say(w,0,y+28,2,fit(w,2,23,158),SOFT,true);
-      if(pass==0){X.fill=GEM;X.round(-52,15,104,36,18);icon(I_CHECK,-32,33,25,CRM);say("Active",-15,32,1,25,INK,false);}else if(pass==1){plate(-60,14,120,38,17,PLUM);say("Use pair",0,30,1,25,CRM,true);}X.restore();
+      if(pass==0){X.fill=GEM;X.round(-52,15,104,36,18);icon(I_CHECK,-32,33,25,CRM);say("Active",-15,32,1,25,INK,false);}else if(off)say("On an expedition",0,30,2,23,0xffa596ad,true);else if(pass==1){plate(-60,14,120,38,17,PLUM);say("Use pair",0,30,1,25,CRM,true);}X.restore();
     }
   }
   private void events(){
-    title(I_SKULL,"Events");button("Boss rush",max>10?"Rush "+tier+", for medals":"Opens after stage 10",I_SKULL,RED,-1,null,true,DO_PAGE,RUSH);head("Awakening trials");
+    title(I_SKULL,"Events");button("Boss rush",max>10?"Rush "+tier+", for medals":"Opens after stage 10",I_SKULL,RED,-1,null,true,DO_PAGE,RUSH);button("Titan raids",max>10?"Giants, for spirit orbs":"Opens after stage 10",I_TITAN,RED,-1,null,true,DO_PAGE,RAIDS);head("Awakening trials");
     if(max<=10){skill(I_LOCK,GREY,"No trials yet","Beat the stage 10 boss to open them",false,-1,0,-1);return;}para("Each boss drops its own medals for Zenith awakening. Every new level pays double.",CRM);
     for(int i=0;i<5;i++)if(row(204,12)){
       final World w=WORLDS[i];final int b=tr[i];panel(204);frame(boss(i,false),-124,-54,70,w.top);say(w.boss,-76,-82,1,fit(w.boss,1,30,134),CRM,false);say("For "+TYPE[w.type]+" fighters",-76,-52,2,fit("For "+TYPE[w.type]+" fighters",2,25,226),SOFT,false);say(b>0?"Level "+b+" cleared":"Not cleared yet",-76,-24,2,25,b>0?GOLD:0xffa596ad,false);
@@ -344,7 +359,8 @@ abstract class Menu extends Crystal {
     }
   }
   private void missions(){
-    title(I_MIS,"Missions");for(int pass=0;pass<2;pass++)for(int i=0;i<COUNTS;i++){
+    title(I_MIS,"Missions");final float at=cy;final boolean open=day!=today();button("Daily gift",open?"Ready to open":"Opened for today",I_GIFT,open?GOLD:PLUM,-1,null,true,DO_PAGE,GIFT);if(open&&at-scroll>-60&&at-scroll<480){X.save();X.translate(240,at-scroll+44);dot(166*K,-40*K);X.restore();}
+    for(int pass=0;pass<2;pass++)for(int i=0;i<COUNTS;i++){
       final boolean ok=done(i);if(ok!=(pass==0))continue;final float h=ok?92:104;if(!row(h,10))continue;final int g=goal(i),v=Math.min(g,n[i]);
       if(ok){final boolean in=hit(-172,-h/2-4,344,h+8,DO_CLAIM,i);if(in)X.scale(.96,.96);plate(-172,-h/2,344,h,27,GOLD);say(MISN[i],-150,-19,1,fit(MISN[i],1,29,226),DARK,false);say("Tap to claim",-150,16,2,25,mix(DARK,GOLD,.18),false);final String s=""+MISR[i];X.font(1,30);final float w=X.measure(s);say(s,150-w,-3,1,30,DARK,false);icon(I_GEM,150-w-20,-4,35,GEM);}
       else{panel(h);say(MISN[i],-152,-29,1,fit(MISN[i],1,28,216),CRM,false);final String s=""+MISR[i];X.font(1,28);final float w=X.measure(s);say(s,152-w,-29,1,28,CRM,false);icon(I_GEM,152-w-20,-30,30,GEM);bar(-152,-4,304,v/(float)g);say(v+" of "+g,-152,33,2,25,SOFT,false);}X.restore();
@@ -356,10 +372,10 @@ abstract class Menu extends Crystal {
     if(ok){tag(I_GEM,"100",PLUM);tag(I_SCRL,"3",PLUM);tags();button("Open gift",null,-1,GOLD,-1,null,true,DO_GIFT,0);}else{final int h=24-Calendar.getInstance().get(Calendar.HOUR_OF_DAY);para("Opened. The next one is ready at midnight, in "+h+(h>1?" hours.":" hour."),CRM);}
   }
   private void stages(){
-    title(I_FLAG,"Stages");final int w=(max-1)/10%5,b=max-(max-1)%10;if(row(120,10)){X.fill=INK;X.round(-176,-60,352,120,28);X.image(view(w),-172,-56,344,112);say(WORLDS[w].name,-154,10,0,38,CRM,false);say("Stage "+max,-154,40,1,27,GOLD,false);X.restore();}
+    title(I_FLAG,"Stages");final int w=(max-1)/10%WORLDS.length,b=max-(max-1)%10;if(row(120,10)){X.fill=INK;X.round(-176,-60,352,120,28);X.image(view(w),-172,-56,344,112);say(WORLDS[w].name,-154,10,0,38,CRM,false);say("Stage "+max,-154,40,1,27,GOLD,false);X.restore();}
     if(row(44,10)){for(int i=0;i<10;i++){final float x=-158+i*33.5,y=0;final int c=b+i<max?GOLD:b+i==max?CRM:0xff574566;if(i==9){ball(X,x+12,y,22,INK,0);ball(X,x+12,y,18,b+i==max?RED:c,0);icon(I_SKULL,x+12,y,27,CRM);}else{if(b+i==max)ball(X,x,y,16,RED,0);if(i==4){X.save();X.translate(x,y);X.rotate(PI/4);X.fill=INK;X.round(-12,-12,24,24,5);X.fill=c;X.round(-8.5,-8.5,17,17,3);X.restore();}else{ball(X,x,y,12.5,INK,0);ball(X,x,y,9,c,0);}}}X.restore();}
     button("Fight stage "+max,null,I_FLAG,GOLD,-1,null,true,DO_STAGE,max);head("Replay bosses");if(max<=10){skill(I_LOCK,GREY,"No bosses yet","Beat the stage 10 boss to replay it",false,-1,0,-1);return;}para("Every win drops medals for awakening.",CRM);
-    int k=0;for(int s=(max-1)/10*10;s>0&&k<10;s-=10,k++)if(row(120,12)){final int i=(s-1)/10%5;final boolean in=hit(-172,-60,344,120,DO_FARM,s);if(in)X.scale(.96,.96);X.fill=INK;X.round(-176,-60,352,120,28);X.image(view(i),-172,-56,344,112);X.image(boss(i,true),-66,-60,232,116);say(WORLDS[i].boss,-154,10,0,fit(WORLDS[i].boss,0,36,206),CRM,false);say("Stage "+s+(farm==s?", repeating":""),-154,40,1,26,farm==s?GOLD:SOFT,false);
+    int k=0;for(int s=(max-1)/10*10;s>0&&k<10;s-=10,k++)if(row(120,12)){final int i=(s-1)/10%WORLDS.length;final boolean in=hit(-172,-60,344,120,DO_FARM,s);if(in)X.scale(.96,.96);X.fill=INK;X.round(-176,-60,352,120,28);X.image(view(i),-172,-56,344,112);X.image(boss(i,true),-66,-60,232,116);say(WORLDS[i].boss,-154,10,0,fit(WORLDS[i].boss,0,36,206),CRM,false);say("Stage "+s+(farm==s?", repeating":""),-154,40,1,26,farm==s?GOLD:SOFT,false);
       X.fill=INK;X.round(-159,-47,70,38,19);X.fill=PLUM;X.round(-156,-44,64,32,16);icon(I_MEDAL,-138,-28,25,MEDAL);say(""+(3+s/50),-120,-29,1,24,CRM,false);X.restore();}
   }
   private void toggle(String t,String sub,boolean on,int k){
@@ -367,15 +383,59 @@ abstract class Menu extends Crystal {
   }
   private void picks(String[] s,int at,int k){if(!row(80,12))return;final int m=s.length;final float w=(344-(m-1)*12)/m;for(int i=0;i<m;i++)half(-172+w/2+i*(w+12),w,72,s[i],-1,null,i==at?GOLD:PLUM,true,k,i);X.restore();}
   private void settings(){
-    title(I_COG,"Settings");toggle("Auto train","Spends coins on your team",auto,DO_AUTO);head("Battle speed");picks(new String[]{"1x","2x","3x"},speed-1,DO_SPEED);head("Screen stays on");picks(LAMP,lamp,DO_LAMP);
-    cy+=8;toggle("Save battery","30 frames a second, not 60",saver,DO_SAVER);toggle("Buzz","Summons and buttons",buzzOn,DO_BUZZ);head("Updates");para(checking(),CRM);button("Check for updates",null,I_SWAP,0xff1fa79c,-1,null,true,DO_CHECK,0);cy+=14;button("Start over",null,-1,PLUM,-1,null,true,DO_PAGE,WIPE);para(about(),SOFT);
+    title(I_COG,"Settings");toggle("Auto train","Spends coins on your team",auto,DO_AUTO);head("Battle speed");picks(new String[]{"1x","2x","3x"},speed-1,DO_SPEED);
+    head("Closes itself after");picks(CLOSES,closes,DO_CLOSES);para(closes==3?"The screen stays on until you leave. That costs a lot of battery.":"Without a touch for that long, the game closes and your team grinds on.",SOFT);
+    head("Battery");picks(POWERS,power,DO_POWER);para(power==0?"60 frames a second, always.":power==1?"60 frames a second when it matters, 30 when nothing much moves. Dims when you only watch.":"30 frames a second and a darker screen. Lasts longest.",SOFT);
+    toggle("Buzz","Summons and buttons",buzzOn,DO_BUZZ);head("Game updates");para(checking(),CRM);button("Check for updates",null,I_SWAP,0xff1fa79c,-1,null,true,DO_CHECK,0);cy+=14;button("Start over",null,-1,PLUM,-1,null,true,DO_PAGE,WIPE);para(about(),SOFT);
   }
-  private void welcome(){
-    title(-1,"Welcome back");para("Your team trained for "+(awayMin>=60?awayMin/60+(awayMin<120?" hour":" hours")+(awayMin%60>0?" "+awayMin%60+" min":""):awayMin+(awayMin==1?" minute":" minutes"))+".",CRM);final String[] v={"+"+fmt(awayCoins),"+"+awayGems,"+"+awayMed};
-    for(int i=0;i<(awayMed>0?3:2);i++)if(row(awayMed>0?50:58,2)){X.font(1,awayMed>0?44:50);final float w=X.measure(v[i]);icon(i==0?I_COIN:i==1?I_GEM:I_MEDAL,-w/2-4,0,54,i==0?COIN:i==1?GEM:TCOL[WORLDS[awayBoss].type]);X.center=false;X.line=INK;X.width=7;X.outline(v[i],-w/2+30,0);X.fill=CRM;X.text(v[i],-w/2+30,0);X.restore();}
-    cy+=10;button("Collect",null,-1,GOLD,-1,null,true,DO_CLOSE,0);
+
+  /* ---------- the grind ---------- */
+  private void grinding(){
+    title(I_MAP,"Grind");para("Close the game and your team fights on by itself, for up to 24 hours.",CRM);tag(I_COIN,fmt(hourly())+" an hour",PLUM);tag(I_GEM,"6 an hour",PLUM);tag(I_ORB,(int)(10*luck())+" an hour",PLUM);tags();final double e=edge(max);
+    final String t=tboss>=0&&!climb?"They stay on the trial you are repeating.":e>.9d?"They will push on through new stages.":"They train and replay bosses until they are ready.";final String[] l=fold(t,2,25,306);final float h=64+l.length*28;
+    if(row(h,10)){panel(h);say("Stage "+max+(kindOf(max)==2?" boss":""),-152,-h/2+31,1,30,CRM,false);final String s=e>=1.7d?"Easy":e>.9d?"Close fight":"Too hard";X.font(1,24);final float w=X.measure(s)+28;X.fill=e>=1.7d?0xff8affa0:e>.9d?GOLD:0xffff8a7a;X.round(152-w,-h/2+13,w,36,18);say(s,152-w/2,-h/2+30,1,24,INK,true);for(int k=0;k<l.length;k++)say(l[k],-152,-h/2+66+k*28,2,25,SOFT,false);X.restore();}
+    head("Steps");final int feet=reach(1),talk=reach(0);
+    if(feet==2){if(row(150,10)){panel(150);icon(I_SHOE,-132,-45,40,0xff8affa0);say(fmt(steps),-104,-45,1,34,CRM,false);final String s="+"+Math.round((luck()-1)*100)+"%";X.font(1,30);say(s,152-X.measure(s),-45,1,30,steps>0?GOLD:SOFT,false);bar(-152,-17,304,steps/10000f);say("Better drops until midnight",-152,25,2,25,SOFT,false);say("Walking speeds up the grind",-152,52,2,25,SOFT,false);X.restore();}}
+    else if(feet==0)skill(I_LOCK,GREY,"Not on this app yet","Run the new installer on your PC once. Then your steps count and the grind sends you news.",false,-1,0,-1);
+    else para("Every step you take today makes drops better, and walking speeds up the grind.",CRM);
+    if(feet==1||talk==1)button(feet==1&&talk==1?"Allow both":feet==1?"Count my steps":"Send me news",feet==1&&talk==1?"Steps and notifications":"The watch will ask you",feet==1?I_SHOE:I_BELL,GOLD,-1,null,true,DO_ALLOW,0);
+    if(talk>0){head("Notifications");if(talk==2){picks(new String[]{"All","Big","Off"},tell,DO_TELL);para(tell==ALL?"Progress every half hour, and a buzz for big news.":tell==BIG?"A buzz when a boss falls, a squad is back or someone can awaken.":"Nothing until you open the game.",SOFT);}else para("Get news about the grind on your wrist.",CRM);}
+    head("Expeditions");if(mine.length<4){skill(I_LOCK,GREY,"Nobody to send","Summon more fighters. The ones outside your team can go exploring.",false,-1,0,-1);return;}
+    for(int i=0;i<3;i++){
+      final Trip q=trips[i];if(q==null){if(max<=TRIPO[i])skill(I_LOCK,GREY,"Squad "+(i+1),"Opens after stage "+TRIPO[i],false,-1,0,-1);else{final int free=bench().length;button("Send squad "+(i+1),free==0?"Nobody is free":free==1?"1 fighter free":free+" fighters free",I_MAP,free>0?GOLD:PLUM,-1,null,free>0,DO_PICK,i);}continue;}
+      if(!row(232,12))continue;panel(232);say(TRIPN[q.d],-152,-88,1,30,CRM,false);icon(TRIPI[q.d],132,-88,34,CRM);for(int k=0;k<q.ids.length;k++)frame(tile(q.ids[k],0),-122+k*74,-38,54,TCOL[FIGHTERS[q.ids[k]].type]);
+      final String[] g=fold(words(gain(q.d,q.ids),9),2,23,q.ids.length<3?306-q.ids.length*74:96);if(q.ids.length<3)for(int k=0;k<g.length&&k<3;k++)say(g[k],-154+q.ids.length*74+8,-38+(k-(Math.min(3,g.length)-1)/2f)*25,2,23,SOFT,false);else for(int k=0;k<g.length&&k<3;k++)say(g[k],66,-38+(k-(Math.min(3,g.length)-1)/2f)*24,2,fit(g[k],2,23,96),SOFT,false);
+      bar(-152,8,304,(float)(1-q.left/q.m));say("Back in "+span(q.left),-152,76,2,26,CRM,false);X.save();X.translate(94,75);Y0+=75*K;X0+=94*K;half(0,116,60,"Call back",-1,null,PLUM,true,DO_RECALL,i);X0-=94*K;Y0-=75*K;X.restore();X.restore();
+    }
+    toggle("Go again","Squads leave by themselves",loop,DO_LOOP);
   }
+  private void roads(){
+    title(I_MAP,"Squad "+(arg+1));para("The best free fighters go. They come back a few levels stronger.",CRM);
+    for(int d=0;d<TRIPN.length;d++){
+      final int[] s=squad(d);final String t=span(TRIPM[d])+", "+(s.length>0?words(gain(d,s),9):TRIPW[d]);final String[] l=fold(t,2,24,TRIPT[d]>=0?186:232);final float h=52+l.length*27;if(!row(h,11))continue;final boolean on=s.length>0,in=on&&hit(-172,-h/2-4,344,h+8,DO_SEND,d);if(in)X.scale(.96,.96);plate(-172,-h/2,344,h,24,on?PLUM:0xff3a2c44);
+      disc(-134,-2,24,LEAF,TRIPI[d],1.3);say(TRIPN[d],-98,-h/2+25,1,29,CRM,false);for(int k=0;k<l.length;k++)say(l[k],-98,-h/2+53+k*27,2,24,SOFT,false);if(TRIPT[d]>=0)disc(136,-2,17,TCOL[TRIPT[d]],TRIPT[d],1.25);X.restore();}
+  }
+  private void raids(){
+    title(I_TITAN,"Titan raids");if(max<=10){skill(I_LOCK,GREY,"No raids yet","Beat the stage 10 boss to open them",false,-1,0,-1);return;}para("Break as many of a titan's ten layers as you can in twelve turns.",CRM);
+    for(int i=0;i<5;i++)if(row(190,12)){
+      final Titan q=TITANS[i];final int l=titanLevel(i),b=titanBest(i);panel(190);frame(giant(i),-124,-47,70,TCOL[q.type]);say(q.name,-76,-67,1,fit(q.name,1,30,136),CRM,false);say("Level "+l+(b>0?", "+b+" of 10 broken":", not tried yet"),-76,-36,2,25,SOFT,false);
+      final String s=fmt(orb[q.type]);X.font(1,28);final float w=X.measure(s);say(s,152-w,-67,1,28,CRM,false);icon(I_ORB,152-w-19,-68,30,TCOL[q.type]);X.save();X.translate(0,42);Y0+=42*K;half(0,308,80,"Raid",-1,(newLayer(l)+1)+" orbs for each new layer",GOLD,true,DO_RAID,i);Y0-=42*K;X.restore();X.restore();}
+  }
+  private static String at(long t){final Calendar c=Calendar.getInstance();c.setTimeInMillis(t);final int h=c.get(Calendar.HOUR_OF_DAY),m=c.get(Calendar.MINUTE);return h+(m<10?":0":":")+m;}
+  /** What the team did on its own: totals first, then what happened, newest on top. */
+  private void report(){
+    title(-1,"Welcome back");final Log g=log;if(g==null){button("Go on",null,-1,GOLD,-1,null,true,DO_CLOSE,0);return;}
+    para("Your team fought on for "+span(g.m)+(g.m>=DAY?", as long as it can alone":"")+(g.walk>0?", and you walked "+fmt(g.walk)+(g.walk==1?" step":" steps"):"")+".",CRM);
+    if(max>g.from&&row(64,10)){panel(64);say("Stage "+g.from,-150,0,1,29,SOFT,false);X.save();X.scale(-1,1);icon(I_BACK,0,0,28,GOLD);X.restore();final String s="Stage "+max;X.font(1,29);say(s,150-X.measure(s),0,1,29,GOLD,false);X.restore();}
+    haul[0]=0;put(I_COIN,g.coins);put(I_GEM,g.gems);put(I_MEDAL,g.med);put(I_SCRL,g.scr);for(int i=0;i<5;i++)put(coin(i),g.bm[i]);for(int i=0;i<5;i++)put(gem(i),g.orb[i]);put(I_ROBE,g.gear);
+    for(int i=0;i<haul[0];i+=3)if(row(46,4)){final int m=Math.min(3,haul[0]-i);for(int j=0;j<m;j++){final String s="+"+fmt(much[i+j]);final float x=(j-(m-1)/2f)*114;X.font(1,28);final float w=X.measure(s)+38,z=w>110?110/w:1;X.save();X.translate(x,0);X.scale(z,z);icon(haul[i+j+1]%100,-w/2+16,0,34,tint(haul[i+j+1]));say(s,-w/2+38,0,1,28,CRM,false);X.restore();}X.restore();}
+    cy+=8;button("Collect",null,-1,GOLD,-1,null,true,DO_COLLECT,0);if(g.notes.isEmpty())return;head("What happened");
+    for(int i=g.notes.size()-1,k=0;i>=0&&k<14;i--,k++){final Note o=g.notes.get(i);final String[] l=fold(o.s,1,25,236);final float h=52+l.length*28;if(!row(h,9))continue;panel(h);disc(-134,0,24,LEAF,o.icon,1.3);say(at(o.t),-96,-h/2+25,2,23,SOFT,false);for(int j=0;j<l.length;j++)say(l[j],-96,-h/2+53+j*28,1,25,CRM,false);X.restore();}
+  }
+  private final int[] haul=new int[20]; private final double[] much=new double[20];
+  private void put(int ic,double v){if(v<=0)return;haul[++haul[0]]=ic;much[haul[0]-1]=v;}
   private void ask(){title(-1,"Browser save");para(askWho,CRM);button("Load it",null,-1,GOLD,-1,null,true,DO_LOAD,1);button("Keep this one",null,-1,PLUM,-1,null,true,DO_LOAD,0);}
+  private void invite(){title(I_BELL,"Stay in touch");para("Your team can send you news while the game is closed, and your steps can make drops better.",CRM);button("Turn on","The watch asks you to allow it",-1,GOLD,-1,null,true,DO_ALLOW,0);button("Not now",null,-1,PLUM,-1,null,true,DO_CLOSE,0);para("You can change this on the Grind page.",SOFT);}
   private void whatsNew(){title(I_STAR,"Updated");para(newsText,CRM);button("Play",null,-1,GOLD,-1,null,true,DO_CLOSE,0);}
   private void wipe(){title(-1,"Start over?");para("This erases every fighter and stage on the watch.",CRM);button("Keep playing",null,-1,GOLD,-1,null,true,DO_PAGE,SET);button("Erase it all",null,-1,RED,-1,null,true,DO_WIPE,0);}
 }

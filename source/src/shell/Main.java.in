@@ -1,6 +1,7 @@
 package com.ringbreakers.watch;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.*;
 import android.view.Gravity;
@@ -11,6 +12,7 @@ import dalvik.system.DexClassLoader;
 /** Ringbreakers on the wrist: starts the newest game on the shelf and keeps an eye out for a newer one. */
 public final class Main extends Activity implements Host, Updater.Post {
   private Cartridge game; private Shelf shelf; private Updater updates; private int version; private boolean awake; private final Handler ui=new Handler(Looper.getMainLooper());
+  private static Context home; private static final Handler later=new Handler(Looper.getMainLooper()); private static final Runnable off=new Runnable(){public void run(){Herald.go(home,null);}};
   private static boolean guarded; private static volatile boolean settled; private static Shelf last;
   private final Runnable calm=new Runnable(){public void run(){settled=true;shelf.steady();shelf.tidy(version);}};
   private final Runnable look=new Runnable(){public void run(){updates.check(false);ui.postDelayed(this,15*60000L);}};
@@ -43,8 +45,10 @@ public final class Main extends Activity implements Host, Updater.Post {
     final String s=i==null?null:i.getStringExtra("save");if(s==null||game==null||s.equals(shelf.p.getString("used","")))return;shelf.p.edit().putString("used",s).commit();game.tell("save",s);
   }
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);hand(i);}
-  @Override protected void onResume(){super.onResume();awake=true;if(game!=null)game.resume();ui.postDelayed(calm,10000);ui.postDelayed(look,2500);}
-  @Override protected void onPause(){awake=false;ui.removeCallbacks(calm);ui.removeCallbacks(look);if(game!=null)game.pause();shelf.steady();super.onPause();}
+  @Override protected void onResume(){super.onResume();awake=true;later.removeCallbacks(off);synchronized(Herald.LOCK){Herald.live=true;}Herald.clear(this);if(game!=null)game.resume();ui.postDelayed(calm,10000);ui.postDelayed(look,2500);}
+  @Override protected void onPause(){awake=false;ui.removeCallbacks(calm);ui.removeCallbacks(look);if(game!=null)game.pause();shelf.steady();
+    // from here on the team is on its own; wait a moment, the watch may only be asking the player something
+    Herald.live=false;home=getApplicationContext();try{Herald.plan(home,System.currentTimeMillis()+30*60000L);}catch(RuntimeException e){}later.removeCallbacks(off);later.postDelayed(off,2000);super.onPause();}
   @Override protected void onDestroy(){if(game!=null)game.close();game=null;super.onDestroy();}
   @Override public void onBackPressed(){if(game==null||!game.back())moveTaskToBack(true);}
 

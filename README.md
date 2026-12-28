@@ -16,21 +16,29 @@ So an update is: raise the version, build, put two files in `watch/`, push. No P
 
 ```
 latest.txt
-version=2
-file=game-2.jar
+version=3
+file=game-3.jar
 sha256=...
 app=1
 notes=Shown once on the watch after it updates.
 ```
 
-`app` is the shell version the game needs (`Updater.APP`). It only goes up when a game needs something new from the shell, and then the PC installer has to be run again.
+`app` is the shell version the game needs (`Updater.APP`, now 2). It only goes up when a game can't run without something new from the shell, and then the PC installer has to be run again. Version 3 of the game still says `app=1`: it runs in the first shell too, only without notifications and steps.
+
+## While the game is closed
+
+- `Main` plans an alarm when the game leaves the screen. `Herald` in the shell answers it about every half hour, reads the step counter once, and calls `Ghost.work(context, now, steps)` in the newest game by name.
+- `Ghost` loads the save, lets the team grind for the minutes that went by (`Grind.grind`), stores it and answers with lines: `post` for a notification, `wake` for when to look again. So what the notifications say can change with an update from the web, without the installer.
+- The offline grind stops after 24 hours, and so do the alarms. With notifications off there are no alarms at all; the minutes are worked out when the game opens.
+- The watch asks once for permission to post notifications and to count steps. Both can be turned on later on the Grind page. Steps never leave the watch.
+- `GameView` closes the game after 5 minutes without a touch (2, 15 or never in Settings), draws at 30 frames a second between big moments and 60 during them and while touched, and darkens the picture after 30 seconds. Smooth and Saver are the other two battery settings.
 
 ## Building
 
 Needs Ubuntu packages `aapt zipalign apksigner dalvik-exchange android-sdk-platform-23`, a JDK, Node (`npm install` once for `svgpath`) and Python 3. In `source/`:
 
 - `node gen.js` turns the fighters, bosses, worlds and icons in the browser game into `gen/game/Data.java`. Add new ones in the browser game first.
-- `./try.sh 480 2000` runs the shipping app on stand-ins for Android's classes: launch, menus, saves, updates, broken updates, then 2000 random presses. Use 432 as well.
+- `./try.sh 480 2000` runs the shipping app on stand-ins for Android's classes: launch, menus, grinding while closed, steps, notifications, saves, updates, broken updates, then 2000 random presses. Use 432 as well.
 - `./desk.sh` builds the desktop tests. `Shot` saves screens as PNG, `Cast` draws every fighter in every form, `Bot` plays for hours to check the balance, `Soak` throws random teams and scenes at the game, and `Codes` compares save lines with ones written by the browser game.
 - `./ship.sh "what changed"` raises `version.txt`, builds, and leaves the two files for `watch/` in `out/feed`.
 - `./build.sh` makes `out/Ringbreakers.apk` for the PC installer. It needs `ringbreakers.keystore` and its password in `ringbreakers.pass`, which stay out of this repository. An update for the watch doesn't need them. Without the same key the app has to be uninstalled first, and that erases the progress on the watch.
@@ -41,4 +49,5 @@ Needs Ubuntu packages `aapt zipalign apksigner dalvik-exchange android-sdk-platf
 - Compiled against API 23 with Java 8 rules: no lambdas, no newer calls.
 - The game talks to the shell only through `Cartridge` and `Host`. Keep both as they are.
 - Saves are one short line (`Rules.code()`), the same as "Copy watch code" in the browser game. New things go at the end of the counters field, where older versions don't look, so an older game can still open the save. `Rules.join()` puts back what an older version left out.
+- `Ghost.work` is called by name from the shell, like `Play`. Keep its name and what it takes as they are.
 - What a version says about itself when it arrives without notes is `Game.NOTES`.
