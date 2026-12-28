@@ -1,0 +1,30 @@
+package com.ringbreakers.watch;
+
+import android.app.PendingIntent;
+import android.content.*;
+import android.content.pm.PackageInstaller;
+import android.os.Build;
+import java.io.*;
+
+/** Hands a newer version of the app to Android, which checks that it carries the same signature and swaps it in. The game closes when that happens, and Herald says when it is done. */
+public final class Fitter extends BroadcastReceiver {
+  private static volatile Updater asker;
+
+  static void fit(Context c,byte[] apk,Updater u)throws IOException{
+    asker=u;final PackageInstaller p=c.getPackageManager().getPackageInstaller();for(PackageInstaller.SessionInfo o:p.getMySessions())try{p.abandonSession(o.getSessionId());}catch(RuntimeException e){} // leftovers from an earlier try
+    final PackageInstaller.SessionParams q=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);q.setAppPackageName(c.getPackageName());q.setSize(apk.length);if(Build.VERSION.SDK_INT>=31)q.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+    final int id=p.createSession(q);final PackageInstaller.Session s=p.openSession(id);boolean sent=false;
+    try{
+      final OutputStream o=s.openWrite("app",0,apk.length);try{o.write(apk);s.fsync(o);}finally{o.close();}
+      s.commit(PendingIntent.getBroadcast(c,id,new Intent(c,Fitter.class).setAction("fitted"),PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0)).getIntentSender());sent=true;
+    }finally{if(!sent)s.abandon();s.close();}
+  }
+  @Override public void onReceive(Context c,Intent i){
+    final int k=i.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);final String why=i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+    if(k==PackageInstaller.STATUS_PENDING_USER_ACTION){
+      say("Your watch asks you to confirm.");final Intent q=i.getParcelableExtra(Intent.EXTRA_INTENT);try{c.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}catch(RuntimeException e){say("Your watch can't ask you about it here. Run the PC installer once more, it allows this.");}
+    }else if(k==PackageInstaller.STATUS_SUCCESS)say("Done. Open the game again.");
+    else say(k==PackageInstaller.STATUS_FAILURE_ABORTED?"Cancelled. Nothing has changed.":k==PackageInstaller.STATUS_FAILURE_STORAGE?"There isn't enough room on the watch.":k==PackageInstaller.STATUS_FAILURE_BLOCKED?"Your watch blocked it. Run the PC installer once more, it allows this.":"The watch wouldn't take it"+(why==null?".":": "+why));
+  }
+  private static void say(String s){final Updater u=asker;if(u!=null)u.how=s;}
+}

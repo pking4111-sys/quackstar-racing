@@ -1,0 +1,3 @@
+package android.app;
+import android.content.*;import android.os.IBinder;
+public abstract class Service extends Context{public static final int START_NOT_STICKY=2;public static Notification front;public static int type;public static boolean running;public abstract IBinder onBind(Intent i);public int onStartCommand(Intent i,int f,int id){return 1;}public void onDestroy(){}public final void startForeground(int id,Notification n){startForeground(id,n,0);}public final void startForeground(int id,Notification n,int t){front=n;type=t;running=true;NotificationManager.I.notify(id,n);}public final void stopForeground(boolean r){front=null;NotificationManager.I.cancel(3);}public final void stopSelf(){running=false;onDestroy();}}

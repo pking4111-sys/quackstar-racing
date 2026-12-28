@@ -47,6 +47,7 @@ final class GameView extends View implements Choreographer.FrameCallback, Game.W
 
   void tell(String what,String v){
     if(what.equals("save"))g.offer(v);else if(what.equals("update")){if(v.endsWith("asked"))restart();else{g.ready=true;g.toast("New version ready",Data.I_STAR,Base.GOLD);}}
+    else if(what.equals("app")){g.refit();if(g.fit!=null&&!g.fit[0].equals(sp.getString("renewal",""))){sp.edit().putString("renewal",g.fit[0]).apply();g.tidings=true;if(g.pg==0&&!g.busy())g.greet();else g.toast("App update ready",Data.I_UP,Base.GOLD);}}
     else if(what.equals("news")){g.newsText=v.length()>0?v:Game.NOTES;if(g.pg!=Menu.ASK)g.show(Menu.NEWS,0);}wake();
   }
 
@@ -117,6 +118,10 @@ final class GameView extends View implements Choreographer.FrameCallback, Game.W
   @Override public void store(String code,long now){turn=Keep.store(g,sp,code,now,!on);}
   @Override public void prefs(){sp.edit().putBoolean("buzz",g.buzzOn).putInt("power",g.power).putInt("closes",g.closes).putInt("tell",g.tell).apply();light();}
   @Override public void check(){host.check();}
+  // the app offers these by name only, so that a game still runs on an older app without them
+  private String ask(String name){try{return (String)host.getClass().getMethod(name).invoke(host);}catch(Exception e){return null;}}
+  @Override public void fit(){ask("fit");}
+  @Override public String fitting(){return ask("fitting");}
   @Override public void restart(){post(new Runnable(){public void run(){if(on){g.save();host.restart();}}});}
   @Override public String status(){
     switch(host.state()){case Host.CHECKING:return "Looking...";case Host.GETTING:return "A new version is arriving...";case Host.FRESH:return "You have the newest version.";case Host.OFFLINE:return "No internet. Connect the watch to Wi-Fi.";case Host.READY:return "A new version is ready. It starts after this fight.";case Host.BROKEN:return "The new version didn't arrive whole. Try again in a minute.";case Host.NEEDS_PC:return "The next version needs the installer on the PC.";default:return "New versions install by themselves over Wi-Fi.";}

@@ -12,13 +12,16 @@ import java.util.concurrent.*;
 public final class Herald extends BroadcastReceiver {
   static final Object LOCK=new Object(); static volatile boolean live; // live = the game is on screen and does its own work
   private static final long HALF=30*60000L;
-  private static Class<?> ghost; private static int known=-1;
 
   /** An alarm went off, the watch was switched on, or a new version of the app arrived. */
-  @Override public void onReceive(Context c,Intent i){final Context a=c.getApplicationContext();plan(a,System.currentTimeMillis()+HALF);go(a,goAsync());}
+  @Override public void onReceive(Context c,Intent i){final Context a=c.getApplicationContext();if("android.intent.action.MY_PACKAGE_REPLACED".equals(i.getAction()))fitted(a);plan(a,System.currentTimeMillis()+HALF);go(a,goAsync());}
 
   static void go(final Context a,final PendingResult r){
     final Thread t=new Thread(new Runnable(){public void run(){try{final long n=live?-1:steps(a);synchronized(LOCK){if(!live)work(a,n);}}catch(Throwable e){}finally{if(r!=null)r.finish();}}},"herald");t.setPriority(Thread.MIN_PRIORITY);t.start();
+  }
+  /** The first thing a newer app does when it was put in place from inside the game. */
+  private static void fitted(Context a){
+    final SharedPreferences p=a.getSharedPreferences("shelf",0);final int n=p.getInt("fitting",0);if(n==0)return;p.edit().putInt("fitting",0).commit();if(Updater.number(a)>=n)try{post(a,new String[]{"post","2","news","Ringbreakers is up to date","Tap to play.","0","0"});}catch(Exception e){}
   }
   private static PendingIntent alarm(Context a){return PendingIntent.getBroadcast(a,1,new Intent(a,Herald.class).setAction("grind"),PendingIntent.FLAG_UPDATE_CURRENT|0x04000000);}
   /** The next look, give or take what suits the watch. */
@@ -26,9 +29,13 @@ public final class Herald extends BroadcastReceiver {
   static void rest(Context a){final AlarmManager m=(AlarmManager)a.getSystemService(Context.ALARM_SERVICE);if(m!=null)m.cancel(alarm(a));}
   static void clear(Context a){final NotificationManager m=(NotificationManager)a.getSystemService(Context.NOTIFICATION_SERVICE);if(m!=null){m.cancel(1);m.cancel(2);}}
 
+  private static ClassLoader loader; private static int known=-1;
+  /** A class of the newest game. */
+  static synchronized Class<?> part(Context a,String name)throws Exception{
+    final Shelf s=new Shelf(a);final int v=s.pick();final boolean first=v==s.own;if(loader==null||known!=v){final ClassLoader app=Herald.class.getClassLoader();loader=first?app:new DexClassLoader(s.file(v).getPath(),null,null,app);known=v;}return loader.loadClass((first?"com.ringbreakers.first.":"com.ringbreakers.game.")+name);
+  }
   private static void work(Context a,long feet)throws Exception{
-    final Shelf s=new Shelf(a);final int v=s.pick();if(ghost==null||known!=v){final boolean first=v==s.own;final ClassLoader app=Herald.class.getClassLoader(),l=first?app:new DexClassLoader(s.file(v).getPath(),null,null,app);ghost=l.loadClass(first?"com.ringbreakers.first.Ghost":"com.ringbreakers.game.Ghost");known=v;}
-    final String out=(String)ghost.getMethod("work",Context.class,long.class,long.class).invoke(null,a,System.currentTimeMillis(),feet);boolean more=false;
+    final String out=(String)part(a,"Ghost").getMethod("work",Context.class,long.class,long.class).invoke(null,a,System.currentTimeMillis(),feet);boolean more=false;
     for(String l:out.split("\n")){final String[] p=l.split("\t");if(p[0].equals("post")&&p.length>6)post(a,p);else if(p[0].equals("wake")&&p.length>1){more=true;plan(a,Math.max(Long.parseLong(p[1]),System.currentTimeMillis()+5*60000L));}}
     if(!more)rest(a);
   }
@@ -40,7 +47,7 @@ public final class Herald extends BroadcastReceiver {
   }
 
   /** post, number, channel, title, text, how far something is to go, how far it is. Channels and the builder that knows them are newer than the kit this is made with, so they are looked up by name. */
-  private static void post(Context a,String[] p)throws Exception{
+  static void post(Context a,String[] p)throws Exception{
     final NotificationManager m=(NotificationManager)a.getSystemService(Context.NOTIFICATION_SERVICE);final boolean big=p[2].equals("news");final Class<?> k=Class.forName("android.app.NotificationChannel");
     final Object ch=k.getConstructor(String.class,CharSequence.class,int.class).newInstance(big?"news":"progress",big?"Big news":"Progress",big?4:2);k.getMethod("setSound",android.net.Uri.class,android.media.AudioAttributes.class).invoke(ch,null,null);k.getMethod("enableVibration",boolean.class).invoke(ch,big);if(big)k.getMethod("setVibrationPattern",long[].class).invoke(ch,new long[]{0,70,90,70});
     m.getClass().getMethod("createNotificationChannel",k).invoke(m,ch);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ringbreakers.watch" android:versionCode="4" android:versionName="1.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ringbreakers.watch" android:versionCode="5" android:versionName="1.3">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34"/>
     <uses-feature android:name="android.hardware.type.watch"/>
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -9,7 +9,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/Game" android:allowBackup="false" android:hardwareAccelerated="true">
         <uses-library android:name="com.google.android.wearable" android:required="false"/>
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
@@ -25,5 +32,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
+        <receiver android:name=".Fitter" android:exported="false"/>
+        <service android:name=".Walk" android:exported="false" android:foregroundServiceType="location"/>
     </application>
 </manifest>

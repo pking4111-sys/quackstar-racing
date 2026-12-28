@@ -114,6 +114,18 @@ if errorlevel 1 goto installfailed
 
 :done
 echo   Installed.
+rem from here on the app may put newer versions of itself in place
+%ADB% -s %WATCH% shell appops set com.ringbreakers.watch REQUEST_INSTALL_PACKAGES allow > result.txt 2>&1 < nul
+type result.txt >> "%LOG%"
+set "BLOCKED="
+findstr /c:"Error" result.txt > nul
+if not errorlevel 1 set "BLOCKED=1"
+findstr /c:"error" result.txt > nul
+if not errorlevel 1 set "BLOCKED=1"
+findstr /c:"Exception" result.txt > nul
+if not errorlevel 1 set "BLOCKED=1"
+if defined BLOCKED echo   The watch wouldn't allow in-game updates. Send Claude install-log.txt.
+if not defined BLOCKED echo   The game can now update itself on the watch.
 echo.
 echo   --------------------------------------------------------------
 echo   WANT YOUR PROGRESS FROM THE BROWSER GAME?
@@ -150,8 +162,8 @@ echo.
 echo   Tap Turn on when the game offers news and steps, and it can tell
 echo   you how the grind goes while it is closed.
 echo.
-echo   From now on the watch looks for new versions over Wi-Fi by
-echo   itself, a moment after the game opens.
+echo   You don't need this PC for updates any more. They install from
+echo   inside the game: Menu, Settings, Updates.
 echo.
 echo   Turn Wireless debugging off on the watch to save battery.
 goto end

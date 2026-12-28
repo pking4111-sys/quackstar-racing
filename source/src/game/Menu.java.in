@@ -6,14 +6,14 @@ import static com.ringbreakers.game.Data.*;
 
 /** The menus. A page is laid out afresh every frame, one row after another, so nothing can go stale. */
 abstract class Menu extends Crystal {
-  static final int HUB=1,TEAM=2,HERO=3,SUMMON=4,RES=5,DUO=6,RUSH=7,GEAR=8,MIS=9,GIFT=10,STAGES=11,SET=12,AWAY=13,ASK=14,NEWS=15,WIPE=16,EVENTS=17,FUS=18,GRIND=19,EXP=20,RAIDS=21,REPORT=22,ALLOW=23;
-  private static final int[][] HUE={null,{0xff4a2340,0xff3d1c35},{0xff8c2c22,0xff7a241c},null,{0xff4e2b88,0xff43247a},{0xff4e2b88,0xff43247a},{0xff8a2a60,0xff782253},{0xff7a1230,0xff690e28},{0xff2c4e7a,0xff24436c},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff17655f,0xff115752},{0xff403652,0xff372e48},{0xff7a1230,0xff690e28},{0xff6a2a8a,0xff5c2478},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff6a1a3a,0xff5a1632},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32}};
+  static final int HUB=1,TEAM=2,HERO=3,SUMMON=4,RES=5,DUO=6,RUSH=7,GEAR=8,MIS=9,GIFT=10,STAGES=11,SET=12,AWAY=13,ASK=14,NEWS=15,WIPE=16,EVENTS=17,FUS=18,GRIND=19,EXP=20,RAIDS=21,REPORT=22,ALLOW=23,RENEW=24;
+  private static final int[][] HUE={null,{0xff4a2340,0xff3d1c35},{0xff8c2c22,0xff7a241c},null,{0xff4e2b88,0xff43247a},{0xff4e2b88,0xff43247a},{0xff8a2a60,0xff782253},{0xff7a1230,0xff690e28},{0xff2c4e7a,0xff24436c},{0xff17655f,0xff115752},{0xff8a2a60,0xff782253},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff8a4a18,0xff7a4012},{0xff403652,0xff372e48},{0xff17655f,0xff115752},{0xff403652,0xff372e48},{0xff7a1230,0xff690e28},{0xff6a2a8a,0xff5c2478},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff6a1a3a,0xff5a1632},{0xff1f5a3a,0xff1a4c32},{0xff1f5a3a,0xff1a4c32},{0xff17655f,0xff115752}};
   private static final int[] RING={TEAM,STAGES,GEAR,MIS,SET,GRIND,EVENTS,SUMMON},RINGC={0xffe23b22,0xfff08a24,0xff3f7fd0,0xff1fa79c,0xff7c6f92,0xff2f9a5a,0xffb3163f,0xff8a4be0},RINGI={I_TEAM,I_FLAG,I_GEAR,I_MIS,I_COG,I_MAP,I_SKULL,I_STAR};
   private static final String[] RINGN={"Team","Stages","Gear","Missions","Settings","Grind","Events","Summon"};
   static final int PLUM=0xff4f3a69,GREY=0xff5a4768,DUSK=0xff6d5580,DARK=0xff2a1200,COIN=GOLD,GEM=0xffff8ad0,MEDAL=0xffffa653,SCRL=0xfff6e5bd,SOFT=0xffd9cbe0;
 
   // what a press does
-  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_POWER=23,DO_CLOSES=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32,DO_GROW=33,DO_RAID=34,DO_PICK=35,DO_SEND=36,DO_RECALL=37,DO_LOOP=38,DO_COLLECT=39,DO_TELL=40,DO_ALLOW=41;
+  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_POWER=23,DO_CLOSES=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32,DO_GROW=33,DO_RAID=34,DO_PICK=35,DO_SEND=36,DO_RECALL=37,DO_LOOP=38,DO_COLLECT=39,DO_TELL=40,DO_ALLOW=41,DO_FIT=42;
   /** Stand-ins for a colour: the frames of Cosmic fighters and fusions run through several. */
   static final int RAINBOW=1,TWOTONE=2; private static Pen.Grad rainbow,twotone;
   /** The medal of each boss is an icon of its own colour, and so is each type's orb. */
@@ -41,6 +41,8 @@ abstract class Menu extends Crystal {
   /** Lines about this build for the bottom of the settings page. */
   abstract String about();
   abstract String checking();
+  /** What the app says about a newer version of itself: number, name, KB, what is new, how far it is; null when there is none. renews = this app knows how to put one in place. */
+  String[] fit; boolean renews; abstract void refit();
   /** What the watch allows: 0 = the app on it is too old, 1 = not asked yet, 2 = yes. what: 0 notifications, 1 steps. */
   abstract int reach(int what);
   /** The menus are about to need every portrait. */
@@ -196,7 +198,7 @@ abstract class Menu extends Crystal {
   void drawMenu(float dt){
     nh=0;paper();if(pg==HUB){hub(dt);return;}
     nr=0;flat=false;cy=pg==HERO||pg==SUMMON?46:pg==GIFT||pg==ASK||pg==ALLOW||pg==NEWS||pg==WIPE?88:72;final float c0=cy;
-    switch(pg){case TEAM:team();break;case HERO:hero();break;case SUMMON:summon();break;case RES:results();break;case DUO:duos();break;case RUSH:rush();break;case GEAR:gears();break;case MIS:missions();break;case GIFT:gift();break;case STAGES:stages();break;case SET:settings();break;case REPORT:report();break;case GRIND:grinding();break;case EXP:roads();break;case RAIDS:raids();break;case ALLOW:invite();break;case ASK:ask();break;case NEWS:whatsNew();break;case WIPE:wipe();break;case EVENTS:events();break;case FUS:fusions();break;default:}
+    switch(pg){case TEAM:team();break;case HERO:hero();break;case SUMMON:summon();break;case RES:results();break;case DUO:duos();break;case RUSH:rush();break;case GEAR:gears();break;case MIS:missions();break;case GIFT:gift();break;case STAGES:stages();break;case SET:settings();break;case REPORT:report();break;case GRIND:grinding();break;case EXP:roads();break;case RAIDS:raids();break;case ALLOW:invite();break;case RENEW:renewal();break;case ASK:ask();break;case NEWS:whatsNew();break;case WIPE:wipe();break;case EVENTS:events();break;case FUS:fusions();break;default:}
     final float total=cy-c0;high=total<330?0:Math.max(0,cy+92-480);
     if(fadeTop==null){fadeTop=Pen.grad(0,62,INK,0,106,0x001a0f18);fadeLow=Pen.grad(0,384,0x001a0f18,0,440,INK);}
     X.shader=fadeTop;X.alpha=cl(scroll/26,0,1);X.fillRect(0,0,480,106);X.alpha=1;X.shader=fadeLow;X.fillRect(0,384,480,96);X.shader=null;purse();
@@ -208,10 +210,10 @@ abstract class Menu extends Crystal {
     for(int i=0;i<4;i++){X.save();X.translate(240,240);X.rotate(a+w[i]/2);final float x=-w[i]*108;icon(ic[i],x+11,-215,23,tint(ic[i]));X.font(1,22);X.center=false;X.line=INK;X.width=5;X.outline(v[i],x+26,-214);X.fill=CRM;X.text(v[i],x+26,-214);X.restore();a+=w[i]+gap;}
   }
   boolean mark(int p){
-    if(p==TEAM){for(int i=0;i<N;i++)if(canAwaken(i)||canZenith(i))return true;return fusable();}if(p==SUMMON)return gems>=50;if(p==GRIND)return canSend();if(p==MIS){if(day!=today())return true;for(int i=0;i<COUNTS;i++)if(done(i))return true;}return false;
+    if(p==TEAM){for(int i=0;i<N;i++)if(canAwaken(i)||canZenith(i))return true;return fusable();}if(p==SUMMON)return gems>=50;if(p==GRIND)return canSend();if(p==MIS){if(day!=today())return true;for(int i=0;i<COUNTS;i++)if(done(i))return true;}return p==SET&&fit!=null;
   }
   private boolean fusable(){for(int i=0;i<FUSES.length;i++)if(canFuse(i))return true;return false;}
-  @Override boolean news(){return mark(TEAM)||mark(SUMMON)||mark(GRIND)||mark(MIS);}
+  @Override boolean news(){return mark(TEAM)||mark(SUMMON)||mark(GRIND)||mark(MIS)||mark(SET);}
 
   /* ---------- pages ---------- */
   private void hub(float dt){
@@ -386,7 +388,8 @@ abstract class Menu extends Crystal {
     title(I_COG,"Settings");toggle("Auto train","Spends coins on your team",auto,DO_AUTO);head("Battle speed");picks(new String[]{"1x","2x","3x"},speed-1,DO_SPEED);
     head("Closes itself after");picks(CLOSES,closes,DO_CLOSES);para(closes==3?"The screen stays on until you leave. That costs a lot of battery.":"Without a touch for that long, the game closes and your team grinds on.",SOFT);
     head("Battery");picks(POWERS,power,DO_POWER);para(power==0?"60 frames a second, always.":power==1?"60 frames a second when it matters, 30 when nothing much moves. Dims when you only watch.":"30 frames a second and a darker screen. Lasts longest.",SOFT);
-    toggle("Buzz","Summons and buttons",buzzOn,DO_BUZZ);head("Game updates");para(checking(),CRM);button("Check for updates",null,I_SWAP,0xff1fa79c,-1,null,true,DO_CHECK,0);cy+=14;button("Start over",null,-1,PLUM,-1,null,true,DO_PAGE,WIPE);para(about(),SOFT);
+    toggle("Buzz","Summons and buttons",buzzOn,DO_BUZZ);refit();head("Updates");if(fit!=null)button("Update the app","Version "+fit[1]+" is ready",I_UP,GOLD,-1,null,true,DO_PAGE,RENEW);para(checking(),CRM);button("Check for updates",null,I_SWAP,0xff1fa79c,-1,null,true,DO_CHECK,0);
+    if(!renews)para("New games arrive by themselves. For newer versions of the app itself, run the new installer on your PC once. After that they install from here too.",SOFT);cy+=14;button("Start over",null,-1,PLUM,-1,null,true,DO_PAGE,WIPE);para(about(),SOFT);
   }
 
   /* ---------- the grind ---------- */
@@ -436,6 +439,11 @@ abstract class Menu extends Crystal {
   private void put(int ic,double v){if(v<=0)return;haul[++haul[0]]=ic;much[haul[0]-1]=v;}
   private void ask(){title(-1,"Browser save");para(askWho,CRM);button("Load it",null,-1,GOLD,-1,null,true,DO_LOAD,1);button("Keep this one",null,-1,PLUM,-1,null,true,DO_LOAD,0);}
   private void invite(){title(I_BELL,"Stay in touch");para("Your team can send you news while the game is closed, and your steps can make drops better.",CRM);button("Turn on","The watch asks you to allow it",-1,GOLD,-1,null,true,DO_ALLOW,0);button("Not now",null,-1,PLUM,-1,null,true,DO_CLOSE,0);para("You can change this on the Grind page.",SOFT);}
+  private void renewal(){
+    refit();title(I_UP,"App update");if(fit==null){para(renews?"You have the newest app.":"Run the new installer on your PC once. After that, app updates install from here.",CRM);button("Back",null,-1,PLUM,-1,null,true,DO_CLOSE,0);return;}
+    final String how=fit[4];final boolean busy=how.startsWith("Downloading")||how.startsWith("Connecting")||how.startsWith("Installing");para("Version "+fit[1]+(fit[2].equals("0")?"":", "+fit[2]+" KB"),CRM);if(how.length()>0)para(how,GOLD);else if(fit[3].length()>0)para(fit[3],SOFT);
+    if(!busy)button(how.length()>0?"Try again":"Download and install",null,-1,GOLD,-1,null,true,DO_FIT,0);button(busy?"Hide":"Later",null,-1,PLUM,-1,null,true,DO_CLOSE,0);para("The game closes while it installs. Open it again afterwards. Your progress stays.",SOFT);
+  }
   private void whatsNew(){title(I_STAR,"Updated");para(newsText,CRM);button("Play",null,-1,GOLD,-1,null,true,DO_CLOSE,0);}
   private void wipe(){title(-1,"Start over?");para("This erases every fighter and stage on the watch.",CRM);button("Keep playing",null,-1,GOLD,-1,null,true,DO_PAGE,SET);button("Erase it all",null,-1,RED,-1,null,true,DO_WIPE,0);}
 }

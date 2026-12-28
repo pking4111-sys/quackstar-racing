@@ -1,5 +1,5 @@
 package com.ringbreakers.watch;
-import android.app.*;import android.content.*;import android.hardware.SensorManager;import android.graphics.Canvas;import android.net.Net;import android.os.*;import android.view.*;
+import android.app.*;import android.content.*;import android.content.pm.*;import android.location.*;import android.hardware.SensorManager;import android.graphics.Canvas;import android.net.Net;import android.os.*;import android.view.*;
 import com.sun.net.httpserver.*;import java.awt.image.BufferedImage;import java.io.*;import java.net.*;import java.nio.file.*;import java.util.*;
 /** Runs the shipping app from launch to updates on stand-ins for Android's own classes. */
 public class Try{
@@ -49,6 +49,25 @@ public class Try{
     set("tell",2);NotificationManager.shown.clear();m.p();back(90);ring();ok(NotificationManager.shown.isEmpty()&&AlarmManager.at==-1,"notifications off: quiet, and no alarms");m.r();frames(5);ok((Integer)get("logged")>=90,"it still grinds: "+get("away"));m.onBackPressed();set("tell",0);
     Context.declared.clear();m.p();m.r();set("page",19);frames(40);for(int i=0;i<3;i++){m.v.onGenericMotionEvent(new MotionEvent(8,0,0,-1.5f));frames(25);}shot("g5");Context.declared.addAll(Context.allowed);Context.declared.add("android.permission.INTERNET");m.p();m.r();m.onBackPressed();m.onBackPressed();frames(30);
   }
+  static void feed(int shell,byte[] apk,String sum)throws Exception{web.put("/one/app-"+shell+".apk",apk);web.put("/one/latest.txt",("version="+m.version()+"\nfile=none.jar\nsha256=0\napp=1\nnotes=none\nshell="+shell+"\nshellname=1.4\napk=app-"+shell+".apk\napkkb="+apk.length/1024+"\napksha256="+sum+"\napknotes=The loot map, with everything in it.\n").getBytes("UTF-8"));}
+  static void until(java.util.concurrent.Callable<Boolean> c)throws Exception{for(int i=0;i<3000&&!c.call();i++)Thread.sleep(10);frames(12);}
+  static void answer(int status,String why,Intent q){new Fitter().onReceive(m,new Intent("fitted").with(PackageInstaller.EXTRA_STATUS,status).put(PackageInstaller.EXTRA_STATUS_MESSAGE,why).with(Intent.EXTRA_INTENT,q));frames(12);}
+  /** The app itself is renewed from inside the game. */
+  static void renew()throws Exception{
+    System.out.println("the app itself");Context.allowed.addAll(Context.declared);Net.direct=true;final byte[] apk=new byte[380000];R.nextBytes(apk);ok((Boolean)get("renews"),"this app can renew itself");m.onBackPressed();m.onBackPressed();frames(10);
+    feed(5,apk,Updater.sha(apk));m.check();waitFor(Host.FRESH);frames(20);ok(get("fit").equals(""),"the same app is no news");
+    feed(6,apk,"00");m.check();waitFor(Host.CHECKING);waitFor(Host.FRESH);frames(40);ok((Integer)get("pg")==24&&get("fit").equals("1.4: "),"a newer one is offered, page "+get("pg")+", "+get("fit"));shot("u1");
+    set("fit",0);until(()->!((String)get("fit")).endsWith("..."));ok(((String)get("fit")).contains("didn't arrive whole")&&PackageInstaller.got==null,"a damaged one is thrown away: "+get("fit"));shot("u2");
+    feed(6,apk,Updater.sha(apk));m.check();waitFor(Host.CHECKING);waitFor(Host.FRESH);PackageManager.may=false;final int was=Context.started.size();set("fit",0);frames(12);ok(Context.started.size()==was+1&&Context.started.get(was).action.contains("UNKNOWN_APP"),"asks for the right to install first: "+get("fit"));PackageManager.may=true;
+    Net.direct=false;Net.wifi=false;set("fit",0);until(()->((String)get("fit")).contains("No internet"));ok(((String)get("fit")).contains("No internet"),"without internet: "+get("fit"));Net.wifi=true;final int via=Net.viaWifi;
+    set("fit",0);until(()->PackageInstaller.got!=null);ok(Arrays.equals(apk,PackageInstaller.got)&&PackageInstaller.action==2&&PackageInstaller.target.equals("com.ringbreakers.watch")&&PackageInstaller.open.size()==1&&Net.viaWifi>via&&Net.open==0,"fetched over Wi-Fi and handed to Android: "+get("fit"));shot("u3");Net.direct=true;
+    answer(PackageInstaller.STATUS_PENDING_USER_ACTION,null,new Intent("confirm"));ok(Context.started.get(Context.started.size()-1).action.equals("confirm"),"brings up the watch's own question: "+get("fit"));answer(PackageInstaller.STATUS_FAILURE_ABORTED,"no",null);ok(((String)get("fit")).contains("Cancelled"),"turned down: "+get("fit"));answer(PackageInstaller.STATUS_FAILURE,"INSTALL_FAILED_X",null);ok(((String)get("fit")).contains("INSTALL_FAILED_X"),"refused: "+get("fit"));shot("u4");
+    PackageInstaller.full=true;PackageInstaller.got=null;set("fit",0);until(()->((String)get("fit")).contains("no room"));ok(((String)get("fit")).contains("no room")&&PackageInstaller.open.isEmpty(),"no room: "+get("fit"));PackageInstaller.full=false;set("fit",0);until(()->PackageInstaller.got!=null);
+    m.onBackPressed();m.p();SystemClock.now+=2500;Handler.run();settle();PackageManager.code=6;NotificationManager.shown.clear();new Herald().onReceive(m,new Intent().setAction("android.intent.action.MY_PACKAGE_REPLACED"));settle();say();ok(NotificationManager.shown.containsKey(2)&&NotificationManager.shown.get(2).title.contains("up to date"),"says when it is in place");NotificationManager.shown.clear();new Herald().onReceive(m,new Intent().setAction("android.intent.action.MY_PACKAGE_REPLACED"));settle();ok(!NotificationManager.shown.containsKey(2),"and only once");
+    start(null);frames(30);m.check();waitFor(Host.CHECKING);waitFor(Host.FRESH);frames(30);ok(get("fit").equals("")&&(Integer)get("pg")!=24,"nothing left to offer");PackageManager.code=5;for(int i=0;i<4;i++)m.onBackPressed();
+    // the part that looks for loot with the screen off must not trouble a game that has none
+    final Walk w=new Walk();w.onStartCommand(new Intent(m,Walk.class),0,1);ok(Service.running&&Service.type==8&&LocationManager.on.isEmpty(),"waits while the game is on screen");m.p();ok(LocationManager.on.size()==1,"takes over when it goes");LocationManager.send(51.5,-.08);ok(!Service.running&&LocationManager.on.isEmpty(),"and gives up quietly when the game has no map");m.r();frames(5);Net.direct=false;
+  }
   static Object max(String code){return Integer.parseInt(code.split("\\.")[6],36);}
 
   public static void main(String[] a){try{all(a);}catch(Throwable e){e.printStackTrace();System.exit(2);}}
@@ -57,6 +76,7 @@ public class Try{
     URL.setURLStreamHandlerFactory(p->p.equals("feed")?new URLStreamHandler(){protected URLConnection openConnection(URL u)throws IOException{if(!Net.direct&&Thread.currentThread().getStackTrace()[3].getClassName().contains("Updater"))throw new UnknownHostException("offline");return new URL("http://127.0.0.1:"+port+u.getPath()).openConnection(Proxy.NO_PROXY);}}:null);
     Updater.FROM=new String[]{"feed://x/one/","feed://x/two/"};final String good="/tmp/wt/jars/2.jar",crashOpen="/tmp/wt/jars/3.jar",crashSoon="/tmp/wt/jars/4.jar",later="/tmp/wt/jars/5.jar";
 
+    if(a.length>3){start(new Intent().put("save",a[1]));frames(60);renew();System.out.println(fails==0?"all good":"FAILED "+fails);System.exit(fails);}
     System.out.println("launch");start(null);ok(m.version()==1&&m.v.getClass().getName().contains(".first."),"starts the game that came with the app");ok(m.v.keep,"screen kept on");frames(400);shot("w1");ok(get("error").equals(""),"no errors "+get("error"));waitFor(Host.FRESH);ok(m.state()==Host.FRESH,"nothing online yet counts as up to date");
     tap(137,405);ok((Integer)get("speed")==2,"speed button");tap(240,436);ok((Integer)get("pg")==1,"menu opens");frames(40);shot("w2");tap(240,67);ok((Integer)get("pg")==2,"team page");frames(40);m.onBackPressed();ok((Integer)get("pg")==1,"back to the ring");m.onBackPressed();ok((Integer)get("pg")==0,"back to the fight");m.onBackPressed();ok(m.left,"back again leaves the app");
     tap(343,405);ok((Float)get("bye")>2,"the moon counts down");frames(60);shot("w3");tap(240,240);ok((Float)get("bye")==0,"a touch stops it");frames(300,99);ok(!m.finished,"and the game stays");
@@ -79,6 +99,7 @@ public class Try{
     put("/two/",5,later,"","0000");m.check();waitFor(Host.BROKEN);ok(m.state()==Host.BROKEN&&m.version()==2,"a damaged download is thrown away: "+get("status"));
     put("/two/",5,later,"",null);stop();shelf().edit().putLong("looked",0).commit();start(null);frames(200);waitFor(Host.READY);frames(5);ok((Boolean)get("ready")&&m.version()==2,"unasked: version 5 waits for the end of the fight");for(int i=0;i<900&&m.version()!=5;i++)frames(10,5);ok(m.version()==5,"then starts by itself");ok((Integer)get("pg")==15&&((String)get("news")).length()>10,"and says what's new in its own words: "+get("news"));m.onBackPressed();frames(700);final File[] f=new File(Context.FILES,"games").listFiles();ok(f.length<=3,"old games cleared: "+Arrays.toString(new File(Context.FILES,"games").list()));
 
+    renew();
     System.out.println("Wi-Fi");Net.direct=false;put("/one/",6,good,"Over Wi-Fi",null);m.check();waitFor(Host.READY);frames(60);ok(m.version()==6&&Net.viaWifi>0&&Net.open==0,"turns Wi-Fi on to fetch, and lets go of it");Net.wifi=false;m.onBackPressed();
     System.out.println(fails==0?"all good":"FAILED: "+fails);if(a.length>2){System.out.println("monkey");monkey(Integer.parseInt(a[2]));}s.stop(0);System.exit(fails==0?0:1);
   }

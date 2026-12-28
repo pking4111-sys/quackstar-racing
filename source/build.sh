@@ -1,6 +1,6 @@
 #!/bin/bash
 # build.sh [name]: makes the game (out/game.jar, what an update carries) and the app with that game built in (out/<name>.apk)
-set -e; cd "$(dirname "$0")"; unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS; AJ=/usr/share/java/com.android.android-23.jar; NAME=${1:-Ringbreakers}; V=$(cat version.txt)
+set -e; cd "$(dirname "$0")"; unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS; AJ=${SDK:-/home/claude/sdk/android-34.jar}; NAME=${1:-Ringbreakers}; V=$(cat version.txt)
 JC="javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath $AJ"; DX="dalvik-exchange --dex --min-sdk-version=26"
 [ -f gen/game/Data.java ] || node gen.js; python3 conv.py; rm -rf out/shell out/game out/apk out/pack out/assets gen/first; mkdir -p out/shell out/game out/apk out/pack gen/first
 for f in gen/game/*.java; do sed 's/com\.ringbreakers\.game/com.ringbreakers.first/g' $f > gen/first/$(basename $f); done

@@ -5,10 +5,10 @@ import static com.ringbreakers.game.Data.*;
 /** The whole game without the watch around it: the fights, what menus do, and moving between scenes. */
 class Game extends Menu {
   /** What the game needs from the watch. */
-  interface Wrist { void store(String code,long now); void prefs(); void check(); String status(); void restart(); int number(); void leave(); int reach(int what); void allow(); void offered(); void browse(); }
+  interface Wrist { void store(String code,long now); void prefs(); void check(); String status(); void restart(); int number(); void leave(); int reach(int what); void allow(); void offered(); void browse(); String fitting(); void fit(); }
   Wrist wrist; boolean ready; int fps; float bye; private float pass; private float wait; private int awake=-1,awakeRank,awakeStep,fused=-1;
   /** Said once on the watch after this version arrives. */
-  static final String NOTES="Your team now grinds while the game is closed, and tells you how it goes. Your steps make drops better. New: 3 worlds, 15 fighters, titan raids and expeditions. The game closes itself after 5 minutes without a touch.";
+  static final String NOTES="Updates now install from inside the game, no PC needed: Menu, Settings, Updates. Also new: offline grind with news, step boosts, 3 worlds, 15 fighters, titan raids and expeditions.";
 
   /* ---------- scenes ---------- */
   @Override void Y(float s){script.pause(s);}
@@ -128,9 +128,11 @@ class Game extends Menu {
 
   /** Closes a message and brings up the next one that is waiting, if any. */
   private void next(){if(asked.length()>0)show(ASK,0);else if(newsText.length()>0&&pg!=NEWS)show(NEWS,0);else{newsText="";if(log!=null&&log.m>=TICK&&pg!=REPORT)show(REPORT,0);else{shut();greet();}}}
+  boolean tidings; // there is a newer app the player hasn't been told about
+  @Override void refit(){final String s=wrist==null?null:wrist.fitting();renews=s!=null;fit=s==null||s.length()==0?null:s.split("\t",-1);if(fit!=null&&fit.length<5)fit=null;}
   boolean offer; // the player hasn't been told yet that the watch could count steps and show news
   /** Offers notifications and steps once, when nothing else is on. */
-  void greet(){if(!offer||pg!=0||pq!=null)return;offer=false;show(ALLOW,0);if(wrist!=null)wrist.offered();}
+  void greet(){if(pg!=0||pq!=null)return;if(tidings){tidings=false;refit();if(fit!=null){show(RENEW,0);return;}}if(!offer)return;offer=false;show(ALLOW,0);if(wrist!=null)wrist.offered();}
 
   /** Works out the time the team was on its own, and opens the report once there is something in it. */
   void away(long ms,int walked,long at){
@@ -181,7 +183,7 @@ class Game extends Menu {
   private boolean feed(){final Unit u=H==null?null:H.u;if(u==null||E==null||u.tap>=3)return false;u.tap++;u.ki=Math.min(12,u.ki+1);num(H.x,GY-96,"+1 ki",TCOL[FIGHTERS[u.id].type],28);ring(H.x,GY-48,H.l.a,50,.25);return true;}
   @Override boolean back(){
     if(bye>0){bye=0;return true;}if(pq!=null){pullEnd();return true;}
-    switch(pg){case 0:return false;case HERO:case DUO:case FUS:show(TEAM,0);break;case RUSH:case RAIDS:show(EVENTS,0);break;case EXP:show(GRIND,0);break;case GIFT:show(MIS,0);break;case REPORT:log=null;save();next();break;case RES:show(SUMMON,0);break;case WIPE:show(SET,0);break;case ASK:asked="";next();break;case HUB:case NEWS:case ALLOW:next();break;default:show(HUB,0);}return true;
+    switch(pg){case 0:return false;case HERO:case DUO:case FUS:show(TEAM,0);break;case RUSH:case RAIDS:show(EVENTS,0);break;case EXP:show(GRIND,0);break;case GIFT:show(MIS,0);break;case REPORT:log=null;save();next();break;case RES:show(SUMMON,0);break;case WIPE:show(SET,0);break;case ASK:asked="";next();break;case HUB:case NEWS:case ALLOW:case RENEW:next();break;default:show(HUB,0);}return true;
   }
   /** Something is on that shouldn't be cut off by the screen going dark. */
   boolean busy(){return pq!=null;}
@@ -205,7 +207,7 @@ class Game extends Menu {
       case DO_SEND:{final int[] s=squad(a);if(s.length==0||trips[id]!=null)return;final Trip t=new Trip();t.d=a;t.m=TRIPM[a];t.left=t.m;t.ids=s;trips[id]=t;save();show(GRIND,0);return;}
       case DO_RECALL:trips[a]=null;break;case DO_LOOP:loop=!loop;break;
       case DO_COLLECT:log=null;save();next();return;
-      case DO_TELL:tell=a;if(wrist!=null)wrist.prefs();return;case DO_ALLOW:if(wrist!=null)wrist.allow();if(pg==ALLOW)next();return;
+      case DO_TELL:tell=a;if(wrist!=null)wrist.prefs();return;case DO_FIT:if(wrist!=null)wrist.fit();return;case DO_ALLOW:if(wrist!=null)wrist.allow();if(pg==ALLOW)next();return;
       case DO_FUSE:if(!canFuse(a))return;merge(a);raid=null;rushing=false;fused=a;save();shut();cutTo();return;
       case DO_CLIMB:rushing=false;raid=null;farm=0;tboss=a;tlev=tr[a]+1;climb=true;cutTo();save();shut();return;
       case DO_REPEAT:if(tr[a]<1)return;rushing=false;raid=null;farm=0;tboss=a;tlev=tr[a];climb=false;cutTo();save();shut();return;

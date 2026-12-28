@@ -3,6 +3,7 @@ package com.ringbreakers.watch;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.*;
 import android.view.Gravity;
 import android.view.View;
@@ -45,15 +46,29 @@ public final class Main extends Activity implements Host, Updater.Post {
     final String s=i==null?null:i.getStringExtra("save");if(s==null||game==null||s.equals(shelf.p.getString("used","")))return;shelf.p.edit().putString("used",s).commit();game.tell("save",s);
   }
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);hand(i);}
-  @Override protected void onResume(){super.onResume();awake=true;later.removeCallbacks(off);synchronized(Herald.LOCK){Herald.live=true;}Herald.clear(this);if(game!=null)game.resume();ui.postDelayed(calm,10000);ui.postDelayed(look,2500);}
+  @Override protected void onResume(){super.onResume();awake=true;later.removeCallbacks(off);synchronized(Herald.LOCK){Herald.live=true;}Walk.screen(true);Herald.clear(this);if(game!=null)game.resume();ui.postDelayed(calm,10000);ui.postDelayed(look,2500);}
   @Override protected void onPause(){awake=false;ui.removeCallbacks(calm);ui.removeCallbacks(look);if(game!=null)game.pause();shelf.steady();
     // from here on the team is on its own; wait a moment, the watch may only be asking the player something
-    Herald.live=false;home=getApplicationContext();try{Herald.plan(home,System.currentTimeMillis()+30*60000L);}catch(RuntimeException e){}later.removeCallbacks(off);later.postDelayed(off,2000);super.onPause();}
+    Herald.live=false;home=getApplicationContext();try{Herald.plan(home,System.currentTimeMillis()+30*60000L);}catch(RuntimeException e){}later.removeCallbacks(off);later.postDelayed(off,2000);Walk.screen(false);super.onPause();}
   @Override protected void onDestroy(){if(game!=null)game.close();game=null;super.onDestroy();}
   @Override public void onBackPressed(){if(game==null||!game.back())moveTaskToBack(true);}
 
   // a newer game is on the shelf: the running one picks the moment, or it starts next time
   @Override public void arrived(final int v,final boolean asked){ui.post(new Runnable(){public void run(){if(game!=null)game.tell("update",v+(asked?" asked":""));}});}
+  @Override public void renewed(){ui.post(new Runnable(){public void run(){if(game!=null)game.tell("app",fitting());}});}
+
+  // games look these up by name, so older apps without them still fit behind Host
+  /** Fetches the newer app and puts it in place. */
+  public void fit(){
+    if(updates.app==null)return;boolean may=true;try{may=getPackageManager().canRequestPackageInstalls();}catch(RuntimeException e){}
+    if(!may)try{startActivity(new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES",Uri.parse("package:"+getPackageName())));updates.how="Allow it on the page your watch just opened, then try again.";return;}catch(RuntimeException e){} // no such page on this watch: then Android asks by itself
+    updates.fit();
+  }
+  /** The newer app: number, name, size in KB, what is new, how far it is. Empty when this one is the newest. */
+  public String fitting(){final Updater.App a=updates.app;return a==null?"":a.number+"\t"+a.name+"\t"+a.size+"\t"+a.notes+"\t"+updates.how;}
+  /** The name of the app that is running. */
+  public String edition(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}
+
   @Override public int version(){return version;}
   @Override public int state(){return updates.state;}
   @Override public void check(){updates.check(true);}
