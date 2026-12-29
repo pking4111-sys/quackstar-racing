@@ -664,7 +664,9 @@ const cv=$('cv'),X=cv.getContext('2d'),GY=306;let T=0,cam={x:0,y:0,r:0,hold:0,z:
 const glc={};const glow=(x,y,r,col,a=1)=>{if(r<=0)return;let g=glc[col];if(!g){g=glc[col]=document.createElement('canvas');g.width=g.height=64;const c=g.getContext('2d'),q=c.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.25,col);q.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=q;c.fillRect(0,0,64,64)}X.save();X.globalAlpha*=a;X.globalCompositeOperation='lighter';X.drawImage(g,x-r,y-r,r*2,r*2);X.restore()};
 const tw=(o,p,d,e)=>{for(const k in p){tws=tws.filter(t=>!(t.o==o&&t.k==k));tws.push({o,k,a:o[k],b:p[k],d,t:0,e:e||(x=>1-(1-x)**2)})}};
 const add=o=>{o.t=0;fx.push(o);if(fx.length>190){const i=fx.findIndex(q=>!q.hold||q.bit);fx.splice(max0(i),1)}return o},max0=i=>i<0?0:i;
-const shake=v=>{if(!calm)cam.sh=Math.max(cam.sh,v)};
+/* one blow shakes the picture fully, a flurry only softly; it sways quickly but smoothly, k = 0 sideways, 1 up and down */
+let shook=-9;const shake=v=>{if(calm)return;const t=performance.now()/1000;if(v<16&&t-shook<.3)v*=.4;else shook=t;cam.sh=Math.max(cam.sh,v)};
+const sway=k=>{const q=performance.now()/1000%60*2*Math.PI;return k?Math.sin(q*12.7+.7)*.31+Math.sin(q*19.1+2.1)*.19:Math.sin(q*11.3)*.31+Math.sin(q*17.9+1.3)*.19};
 const spark=(x,y,col,n=10,v=230)=>{for(let i=0;i<n;i++){const a=R()*7,s=v*(.4+R());add({k:'sp',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,d:.25+R()*.3,c:i%3?col:'#fff',w:2+R()*4})}};
 const ring=(x,y,col,r=70,d=.35)=>add({k:'rg',x,y,c:col,r,d});
 const cm=(p,d,e=EIO)=>{cam.hold=T+d+.5;if(calm){p={...p};if('z' in p)p.z=1+(p.z-1)*.25;for(const k of['x','y'])if(k in p)p[k]*=.25;if('r' in p)p.r=0}tw(cam,p,d,e)}; // camera moves; y and r settle back by themselves
@@ -750,9 +752,11 @@ function morph(M,p,o){const{A,B}=M,k=M.k,u=M.p||0,e=seg(k,.04,1),mixN=(q,d)=>{co
  X.save();X.beginPath();X.rect(-190,wv<150?-wv:-340,380,wv<150?wv+40:400);X.clip();r=body(X,LB,p,T,o);X.restore();
  if(wv<116*hair.sz){X.save();X.globalAlpha*=cl((116*hair.sz-wv)/22,0,1);X.lineCap='round';for(const[w,c]of[[9,B.a],[3.5,'#fff']]){X.strokeStyle=c;X.lineWidth=w;X.beginPath();X.ellipse(0,-wv,27*hair.bulk*hair.sz,6,0,0,7);X.stroke()}glow(0,-wv,46,B.a,.8);X.restore()}
  return r}
-/* Impact frames: for a few hundredths of a second the whole picture turns to ink. 0 = white paper, 1 = black, 2 = the aura's colour, 3 = a fist caught in an open hand */
-let imp=null,impAt=-9;const IMP={hit:[[.05,0],[.05,1]],burst:[[.06,0],[.06,1],[.07,2]],pulse:[[.055,1]],grip:[[.06,1],[.27,3],[.05,0]]};
+/* Impact frames: for a few hundredths of a second the whole picture turns to ink. 0 = white paper, 1 = black, 2 = the aura's colour, 3 = a fist caught in an open hand. From dark to light, so that a blow is one flash and not three */
+let imp=null,impAt=-9;const IMP={hit:[[.05,1],[.05,0]],burst:[[.06,1],[.06,2],[.07,0]],pulse:[[.055,1]],grip:[[.06,1],[.27,3],[.05,0]]};
 function impact(kind,x,y,c,o){const now=performance.now()/1000;if(calm){cam.fl=.18;tw(cam,{fl:0},.3);return}if(now-impAt<(kind=='grip'?.3:.6))return;impAt=now;const f=IMP[kind],d=f.reduce((a,q)=>a+q[0],0);imp={f,d,t:0,x,y,c,n:1+(R()*9999|0),...o};stopT=Math.max(stopT,d*.9)}
+/* the white of the last picture melts into what comes after it */
+const impEnds=()=>{const dark=imp.f==IMP.pulse;imp=null;if(!dark&&cam.fl<.1){cam.fl=.5;tw(cam,{fl:0},.16)}};
 const spikes=(x,y,r,n,f,seed)=>{let q=seed;X.fillStyle=f;X.beginPath();for(let i=0;i<n*2;i++){q=(q*16807+11)%2147483647;const a=i*PI/n,z=i%2?r*.42:r*(.72+.5*q/2147483647);X.lineTo(x+Math.cos(a)*z,y+Math.sin(a)*z)}X.fill()};
 function speedLines(x,y,f,n,r0,seed){let q=seed;const r=()=>(q=(q*16807+11)%2147483647)/2147483647;X.fillStyle=f;X.beginPath();for(let j=0;j<n;j++){const a=(j+r())*2*PI/n,w=.008+r()*.045,z=r0*(1+r()*1.7);X.moveTo(x+Math.cos(a)*z,y+Math.sin(a)*z);X.lineTo(x+Math.cos(a-w)*700,y+Math.sin(a-w)*700);X.lineTo(x+Math.cos(a+w)*700,y+Math.sin(a+w)*700)}X.fill()}
 function drawImp(){let t=imp.t,i=0;while(i<imp.f.length-1&&t>=imp.f[i][0])t-=imp.f[i++][0];const k=imp.f[i][1],c=imp.c,sd=imp.n+i*31;if(k==3){grip(t);return}
@@ -1352,7 +1356,9 @@ return[{
  if(!ult){
  let sx=240,sy=GY-176;cm({z:1.04,x:(b.x-240)*.3,y:-44},.5);let s=prop(0,a.x,hy-70,.1,c);s.glow=130;go(s,{x:sx,y:sy,sc:.5},.36,EIO);for(let i=0;i<3;i++){conv(s.x,s.y,c,8,150);yield .12;}let l=prop(82,sx,sy,.2,c);l.al=.7;l.rot=dir*.5;l.u=true;go(l,{sc:1.1},.14);shake(6);yield .14;
  
- let q=atan2(by-sy,bx-sx);l.rot=q-dir*PI;dim(.78,.12);for(let i=0;i<12;i++){go(l,{rot:l.rot+dir*PI},.078,EL);yield .07;l.rot=q+dir*PI*i;s.sc=.72;go(s,{sc:.5},.07);ring(sx,sy,i%2==0?c:WHITE,60,.2);spark(bx,by,i%2==0?c:WHITE,4,320);ring(bx,by,c,46,.18);h.go(.042,false);pose(b,i%2==0?'hurt':'guard',.03);tb(b,{x:b.x+(i%2==0?7:-5)},.04,EL);shake(7+i*.8);yield .012;}
+ let q=atan2(by-sy,bx-sx);l.rot=q-dir*PI*1.1;dim(.78,.12);go(l,{rot:q},.34,EIO);yield .32;pose(b,'guard',.06);ring(bx,by,WHITE,70,.25);
+ 
+ for(let i=0;i<12;i++){l.sc=1.42;go(l,{sc:1.06},.066);go(l,{rot:q+(i%2==0?.035:-.035)},.05,EL);s.sc=.74;go(s,{sc:.5},.066);spark(bx,by,i%2==0?c:WHITE,4,320);if(i%3==0){ring(sx,sy,c,64,.3);ring(bx,by,c,60,.28);}h.go(.042,false);pose(b,i%2==0?'hurt':'guard',.03);tb(b,{x:b.x+(i%2==0?7:-5)},.04,EL);shake(7+i*.8);yield .066;}
  out(l,.1);go(s,{sc:.12},.14,EI);dim(1,.05);yield .2;pose(a,'smash',.05);go(s,{x:bx,y:by},.1,EI3);yield .095;kill(s);stamp(bx,by,c);let z=prop(82,bx,by,.2,c);z.rot=.25;z.al=.9;go(z,{sc:1.2},.16);out(z,.4);ring(bx,by,WHITE,220,.45);}
  else{
  cm({z:1,x:0,y:-40},.4);dim(.94,.3);yield .2;let ey=GY-160;let w=wire(c,4);let o=[0,0,-12,0,10,-74,46,-16,0,0,0,0,-14,0,10,-82,52,-18,0,0,0,0,-14,0,10,-90,58,-20,0,0,0,0];for(let i=0;i<32;i++)knot(w,240-dir*(270-i*17.5),ey+o[i]);
@@ -1360,7 +1366,7 @@ return[{
  
  yield .1;kill(w);w=wire(WHITE,3);knot(w,-60,ey);knot(w,540,ey);w.fu=1;k.al=.3;pose(b,'idle',.3);pose(a,'curl',.3);yield .62;
  
- pose(a,'power',.08);yield .1;kill(w);k.al=1;let v=wire(WHITE,9),v2=wire(c,20);for(const q of [v2,v]){knot(q,-60,ey);knot(q,bx-dir*40,ey);knot(q,bx-dir*22,ey-150);knot(q,bx,GY-10);knot(q,bx+dir*22,ey-110);knot(q,bx+dir*40,ey);knot(q,540,ey);q.fu=1;out(q,.5);}blast(bx,by,c);flash(.6,.3);h.go(.3,true);for(let i=0;i<5;i++){ring(bx,by,i%2==0?c:WHITE,120+i*50,.4+i*.06);wave(b.x,i%2==0?WHITE:c,160+i*50,.5);h.go(.04,false);shake(20-i*2);yield .075;}
+ pose(a,'power',.08);yield .1;kill(w);k.al=1;let v=wire(WHITE,9),v2=wire(c,20);for(const q of [v2,v]){knot(q,-60,ey);knot(q,bx-dir*40,ey);knot(q,bx-dir*22,ey-150);knot(q,bx,GY-10);knot(q,bx+dir*22,ey-110);knot(q,bx+dir*40,ey);knot(q,540,ey);q.fu=1;out(q,.5);}blast(bx,by,c);flash(.6,.3);h.go(.3,true);for(let i=0;i<3;i++){ring(bx,by,i%2==0?c:WHITE,140+i*80,.5+i*.08);wave(b.x,i%2==0?WHITE:c,180+i*80,.55);h.go(.066,false);shake(20-i*3);yield .12;}
  let z=prop(82,bx,by,.2,c);z.al=.9;z.spin=dir*5;go(z,{sc:1.3},.2);out(z,.6);pillar(b.x,90,c,.9);dome(b.x,190,c,.7);}
  boom(bx,by,c,ult?140:92);quake(b,c,ult?150:88);for(let i=0;i<(ult?8:5);i++){let q=i*PI*2/(ult?8:5);zap(bx,by,bx+cos(q)*150,by+sin(q)*110,5,i%2==0?c:WHITE,.32);}h.go(1,true);recoil(b,dir,28,ult?100:66);out(k,.7);dim(.4,.3);yield ult?.56:.42;},
 *horizon(a,b,c,dir,ult,h){let x0=home(a),hy=GY-46*a.s,[bx,by]=hitPt(b);
@@ -1767,7 +1773,7 @@ function step(rt){T+=rt;let dt=rt;if(stopT>0){stopT-=rt;dt=rt*.08}if(T>(cam.hold
 /* ---------- frame ---------- */
 function draw(){const k=cv.width/480;X.setTransform(k,0,0,k,0,0);X.globalAlpha=1;
  if(scene=='rest'){drawRest();return}if(scene=='map'){chart();return}if(scene=='pull'){drawPull();return}
- const[A,G]=bg(wi()),sx=(R()-.5)*cam.sh,sy=(R()-.5)*cam.sh;
+ const[A,G]=bg(wi()),sx=sway(0)*cam.sh,sy=sway(1)*cam.sh;
  X.fillStyle=W[wi()].sky[0];X.fillRect(0,0,480,240);X.fillStyle=W[wi()].gr;X.fillRect(0,240,480,240);X.save();X.translate(240,GY-40);X.scale(cam.z,cam.z);X.rotate(calm?0:cam.r||0);X.translate(-240-cam.x+sx,-(GY-40)-cam.y+sy);
  X.drawImage(A,-140+cam.x*.4,0);X.drawImage(G,-140,0);
  if(cam.dim>0){X.fillStyle=`rgba(12,4,16,${cam.dim})`;X.fillRect(-200,-200,900,900)}if(cam.ic>0){X.fillStyle=`rgba(116,146,214,${cam.ic*.5})`;X.fillRect(-200,-200,900,900)}
@@ -1875,7 +1881,7 @@ function drawPull(){const q=pullQ,[k,d,t,u,m]=q.s[q.k],p=Math.min(1,q.t/d),r=q.r
  if(k=='show'){const z=Math.max(0,.18-q.t)/.18;X.save();X.translate(0,z*40);slab(74,314,322,54,INK,26);slab(84,319,304,44,'#4b3859',21);disc(104,341,21,TYPES[f.ty],f.ty);txt(f.n,252,343,46*(1+z*.5),C[0]);X.restore();X.font=FT;const w=X.measureText(RAR[f.r]).width+34;slab(240-w/2-12,24,w+12,34,INK,14);slab(240-w/2-7,28,w+4,26,C[0],11);X.fillStyle=INK;X.textAlign='center';X.textBaseline='middle';X.fillText(RAR[f.r],241,42);lab(r.t,240,390,22,CRM)}
  const n=q.r.length;lab(k=='show'?(n>1?`Tap: ${q.i+1} of ${n}`:'Tap to go on'):'Tap to hit it',n>1?205:240,428,20,'#c8bccf');if(n>1){slab(276,411,74,34,INK,12);slab(281,415,66,26,'#4f3a69',10);lab('Skip',319,428,19,CRM)}}
 let last=0;
-function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;try{if(imp&&(imp.t+=dt)>imp.d)imp=null;if(scene=='fight'){flyTick(dt);let d=dt*S.speed;while(d>0){step(Math.min(d,.034));d-=.034}}else{T+=dt;if(pullQ)pullTick(dt);if(scene=='map')mapTick(dt)}if(pg&&(scene=='fight'||scene=='map'))uiTick(dt);else draw()}catch(e){console.error(e);co=main();wait=.5;cut=null}requestAnimationFrame(frame)}
+function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;try{if(imp&&(imp.t+=dt)>imp.d)impEnds();if(scene=='fight'){flyTick(dt);let d=dt*S.speed;while(d>0){step(Math.min(d,.034));d-=.034}}else{T+=dt;if(pullQ)pullTick(dt);if(scene=='map')mapTick(dt)}if(pg&&(scene=='fight'||scene=='map'))uiTick(dt);else draw()}catch(e){console.error(e);co=main();wait=.5;cut=null}requestAnimationFrame(frame)}
 
 /* ---------- menus ---------- */
 /* ---------- the loot map: the real streets around the player, or a small town to practise in ---------- */

@@ -527,8 +527,10 @@ art pulsar
   Prop k=sky(SPACE,mix(c,INK,.45),.4);pose(a,OVER,.14);dim(.5,.2);
   if(!ult){
     float sx=240,sy=GY-176;eye(.5,BOTH,CZ,1.04,PX,(b.x-240)*.3,PY,-44);Prop s=prop(DISC,a.x,hy-70,.1,c);s.glow=130;go(s,.36,BOTH,PX,sx,PY,sy,SC,.5);for(int i=0;i<3;i++){conv(s.x,s.y,c,8,150);wait(.12);}Prop l=prop(LIGHT,sx,sy,.2,c);l.al=.7;l.rot=dir*.5;l.u=true;go(l,.14,OUT,SC,1.1);shake(6);wait(.14);
-    // twelve beats
-    float q=atan2(by-sy,bx-sx);l.rot=q-dir*PI;dim(.78,.12);for(int i=0;i<12;i++){go(l,.078,LIN,ROT,l.rot+dir*PI);wait(.07);l.rot=q+dir*PI*i;s.sc=.72;go(s,.07,OUT,SC,.5);ring(sx,sy,i%2==0?c:WHITE,60,.2);spark(bx,by,i%2==0?c:WHITE,4,320);ring(bx,by,c,46,.18);h.go(.042,false);pose(b,i%2==0?HURT:GUARD,.03);tb(b,.04,LIN,PX,b.x+(i%2==0?7:-5));shake(7+i*.8);wait(.012);}
+    // its light comes round once and finds him
+    float q=atan2(by-sy,bx-sx);l.rot=q-dir*PI*1.1;dim(.78,.12);go(l,.34,BOTH,ROT,q);wait(.32);pose(b,GUARD,.06);ring(bx,by,WHITE,70,.25);
+    // twelve beats. The light stays where it is: a beam that whips round and round would flicker over the whole sky
+    for(int i=0;i<12;i++){l.sc=1.42;go(l,.066,OUT,SC,1.06);go(l,.05,LIN,ROT,q+(i%2==0?.035:-.035));s.sc=.74;go(s,.066,OUT,SC,.5);spark(bx,by,i%2==0?c:WHITE,4,320);if(i%3==0){ring(sx,sy,c,64,.3);ring(bx,by,c,60,.28);}h.go(.042,false);pose(b,i%2==0?HURT:GUARD,.03);tb(b,.04,LIN,PX,b.x+(i%2==0?7:-5));shake(7+i*.8);wait(.066);}
     out(l,.1);go(s,.14,IN,SC,.12);dim(1,.05);wait(.2);pose(a,SMASH,.05);go(s,.1,IN3,PX,bx,PY,by);wait(.095);kill(s);stamp(bx,by,c);Prop z=prop(LIGHT,bx,by,.2,c);z.rot=.25;z.al=.9;go(z,.16,OUT,SC,1.2);out(z,.4);ring(bx,by,WHITE,220,.45);}
   else{ // you can see its heart from here
     eye(.4,BOTH,CZ,1,PX,0,PY,-40);dim(.94,.3);wait(.2);float ey=GY-160;Prop w=wire(c,4);float[] o={0,0,-12,0,10,-74,46,-16,0,0,0,0,-14,0,10,-82,52,-18,0,0,0,0,-14,0,10,-90,58,-20,0,0,0,0};for(int i=0;i<32;i++)knot(w,240-dir*(270-i*17.5),ey+o[i]);
@@ -536,7 +538,7 @@ art pulsar
     // nothing
     wait(.1);kill(w);w=wire(WHITE,3);knot(w,-60,ey);knot(w,540,ey);w.fu=1;k.al=.3;pose(b,IDLE,.3);pose(a,CURL,.3);wait(.62);
     // one
-    pose(a,POWER,.08);wait(.1);kill(w);k.al=1;Prop v=wire(WHITE,9),v2=wire(c,20);for(Prop q:new Prop[]{v2,v}){knot(q,-60,ey);knot(q,bx-dir*40,ey);knot(q,bx-dir*22,ey-150);knot(q,bx,GY-10);knot(q,bx+dir*22,ey-110);knot(q,bx+dir*40,ey);knot(q,540,ey);q.fu=1;out(q,.5);}blast(bx,by,c);flash(.6,.3);h.go(.3,true);for(int i=0;i<5;i++){ring(bx,by,i%2==0?c:WHITE,120+i*50,.4+i*.06);wave(b.x,i%2==0?WHITE:c,160+i*50,.5);h.go(.04,false);shake(20-i*2);wait(.075);}
+    pose(a,POWER,.08);wait(.1);kill(w);k.al=1;Prop v=wire(WHITE,9),v2=wire(c,20);for(Prop q:new Prop[]{v2,v}){knot(q,-60,ey);knot(q,bx-dir*40,ey);knot(q,bx-dir*22,ey-150);knot(q,bx,GY-10);knot(q,bx+dir*22,ey-110);knot(q,bx+dir*40,ey);knot(q,540,ey);q.fu=1;out(q,.5);}blast(bx,by,c);flash(.6,.3);h.go(.3,true);for(int i=0;i<3;i++){ring(bx,by,i%2==0?c:WHITE,140+i*80,.5+i*.08);wave(b.x,i%2==0?WHITE:c,180+i*80,.55);h.go(.066,false);shake(20-i*3);wait(.12);}
     Prop z=prop(LIGHT,bx,by,.2,c);z.al=.9;z.spin=dir*5;go(z,.2,OUT,SC,1.3);out(z,.6);pillar(b.x,90,c,.9);dome(b.x,190,c,.7);}
   boom(bx,by,c,ult?140:92);quake(b,c,ult?150:88);for(int i=0;i<(ult?8:5);i++){float q=i*PI*2/(ult?8:5);zap(bx,by,bx+cos(q)*150,by+sin(q)*110,5,i%2==0?c:WHITE,.32);}h.go(1,true);recoil(b,dir,28,ult?100:66);out(k,.7);dim(.4,.3);wait(ult?.56:.42);
 end

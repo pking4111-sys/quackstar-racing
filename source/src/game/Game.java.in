@@ -9,7 +9,7 @@ class Game extends Menu {
   interface Wrist { void store(String code,long now); void prefs(); void check(); String status(); void restart(); int number(); void leave(); int reach(int what); void allow(int what); void offered(); void browse(); String fitting(); void fit(); String juice(); void look(boolean on); void route(double lat,double lng); }
   Wrist wrist; boolean ready; int fps; float bye; private float pass; private float wait; private int awake=-1,awakeRank,awakeStep,fused=-1,seen=-1,shown=-1; private float seenAt; // seen, shown: whose attacks to show, and whose were just shown
   /** Said once on the watch after this version arrives. */
-  static final String NOTES="Every fighter now has a super attack and an ultimate of their own. Mythic, Cosmic and fused fighters also hit in their own way. To watch them all, open Team, pick a fighter and tap See the attacks.";
+  static final String NOTES="Every fighter now has their own super attack and ultimate. Mythic, Cosmic and fused fighters also hit in their own way. Open Team, pick a fighter and tap See the attacks to watch. Big hits flash less and shake more smoothly.";
 
   /* ---------- scenes ---------- */
   @Override void Y(float s){script.pause(s);}
@@ -193,7 +193,7 @@ class Game extends Menu {
     if(outside()){if(town||senses()>1){stroll(dt);if((look-=dt)<=0&&placed){look=.7;if(scout(System.currentTimeMillis())>0&&mapT>1)buzz(0,60);}}menuTick(dt);return;}if(toMap){toMap=false;if(pg==0&&pq==null){show(MAPP,0);return;}}
     if(shown>=0){final int i=shown;shown=-1;if(pg==0&&pq==null){if(own[i]!=null)show(HERO,i);else show(TEAM,0);scroll=seenAt;}}
     if((pass+=dt)>=2){travel(pass/60,System.currentTimeMillis(),null);pass=0;}
-    if(flash!=null&&(flash.t+=dt)>flash.d)flash=null;if(pq!=null){T+=dt;pullTick(dt);}else for(float d=dt*speed*(walking?1.5:1);d>0;d-=.034)step(Math.min(d,.034));if(pg==0&&pq==null&&bye<=0&&flash==null)flyTick(dt);if(pg!=0)menuTick(dt);
+    if(flash!=null&&(flash.t+=dt)>flash.d)inkEnds();if(pq!=null){T+=dt;pullTick(dt);}else for(float d=dt*speed*(walking?1.5:1);d>0;d-=.034)step(Math.min(d,.034));if(pg==0&&pq==null&&bye<=0&&flash==null)flyTick(dt);if(pg!=0)menuTick(dt);
   }
   private void step(float rt){
     T+=rt;float dt=rt;if(stopT>0){stopT-=rt;dt=rt*.08;}if(T>cam.hold){final float k=Math.min(1,rt*7);cam.y-=cam.y*k;cam.r-=cam.r*k;}
@@ -236,7 +236,7 @@ class Game extends Menu {
     if(banner!=null)drawBanner();else drawToasts(dt);if(bye>0)drawBye();
   }
   @Override void drawArena(float dt){
-    final World w=WORLDS[world()];final Pen.Img[] b=bg(world());final float sx=(R()-.5)*cam.sh,sy=(R()-.5)*cam.sh;
+    final World w=WORLDS[world()];final Pen.Img[] b=bg(world());final float sx=sway(0)*cam.sh,sy=sway(1)*cam.sh;
     X.fill=w.sky0;X.fillRect(0,0,480,240);X.fill=w.ground;X.fillRect(0,240,480,240);X.save();X.translate(240,GY-40);X.scale(cam.z,cam.z);if(!calm&&cam.r!=0)X.rotate(cam.r);X.translate(-240-cam.x+sx,-(GY-40)-cam.y+sy);
     if(dusked<1){X.image(b[0],-140+cam.x*.4,0,760,480);X.image(b[1],-140,0,760,480);}if(dusked>0){X.fill=A(0x0d0813,(int)(dusked*255));X.fillRect(-200,-200,900,900);X.fill=A(shade(w.ground,-.74),(int)(dusked*255));X.fillRect(-200,GY-9,900,400);X.fill=A(shade(w.ground,-.5),(int)(dusked*255));X.fillRect(-200,GY-9,900,3);}if(cam.dim>0){X.fill=A(0x0c0410,(int)(cl(cam.dim,0,1)*255));X.fillRect(-200,-200,900,900);}if(cam.ice>0){X.fill=A(0x7492d6,(int)(cl(cam.ice*.5,0,1)*255));X.fillRect(-200,-200,900,900);}
     for(int i=0;i<fx.size();i++)if(fx.get(i).u)drawFx(fx.get(i));for(int i=0;i<act.size();i++)drawA(act.get(i));for(int i=0;i<fx.size();i++)if(!fx.get(i).u)drawFx(fx.get(i));X.restore();

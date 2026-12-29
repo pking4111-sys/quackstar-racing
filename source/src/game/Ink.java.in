@@ -5,9 +5,9 @@ import java.util.ArrayList;
 /** Impact frames: for a few hundredths of a second the whole picture turns to ink. */
 abstract class Ink extends Magic {
   static final int F_HIT=0,F_BURST=1,F_PULSE=2,F_GRIP=3;
-  // how long each picture stays, and which one it is: white paper, black, the aura's colour, or a fist caught in an open hand
+  // how long each picture stays, and which one it is: white paper, black, the aura's colour, or a fist caught in an open hand. From dark to light, so that a blow is one flash and not three
   private static final float[][] STAY={{.05,.05},{.06,.06,.07},{.055},{.06,.27,.05}};
-  private static final int[][] PAGE={{0,1},{0,1,2},{1},{1,3,0}};
+  private static final int[][] PAGE={{1,0},{1,2,0},{1},{1,3,0}};
   static final class Flash { int kind,c,seed; float x,y,t,d; Actor a,b; }
 
   final ArrayList<Actor> act=new ArrayList<Actor>(); float stopT; // who is on stage, and how long the blow holds everyone still
@@ -18,8 +18,11 @@ abstract class Ink extends Magic {
     final Flash f=new Flash();flashAt=now;f.kind=kind;f.x=x;f.y=y;f.c=c;f.a=a;f.b=b;f.seed=1+rnd.nextInt(9999);for(float s:STAY[kind])f.d+=s;flash=f;stopT=Math.max(stopT,f.d*.9);
   }
   void impact(int kind,float x,float y,int c){impact(kind,x,y,c,null,null);}
+  /** The white of the last picture melts into what comes after it. */
+  void inkEnds(){final boolean dark=flash.kind==F_PULSE;flash=null;if(!dark&&cam.fl<.1){cam.fl=.5;tw(cam,.16,OUT,CFL,0);}}
   /** Lets the next impact frame through however soon it comes. */
   void ready(){flashAt=-9;}
+  float clock(){return now;}
 
   private long q;private float next(){q=(q*16807+11)%2147483647L;return q/2147483647.0;}
   private void spikes(float x,float y,float r,int n,int f,int seed){

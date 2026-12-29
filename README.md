@@ -54,6 +54,7 @@ apknotes=Shown before the app itself is renewed.
 - `h.go(share, big)` lands a part of the damage. The shares add up to 1, and whatever is left lands at the end. `dir` is 1 to the right and -1 to the left: tournament rivals use the same scenes from the other side. Titans don't move, so what happens to the target goes through `tb`.
 - `arts/engine.js` draws all this in the browser, `Magic` and `Form` on the watch. Anything new has to go into both.
 - After `./desk.sh`, `Art` plays every attack from both sides, on titans too, and says what each asks of the watch: `java -cp out/desk com.ringbreakers.game.Art assets/ all`. With `sheet out.png 8 192 sol:u` it draws one, frame by frame.
+- `Flash` counts how often the screen flashes, because fast flashing can make some people ill: `java -cp out/desk com.ringbreakers.game.Flash assets/ all`. The first number must stay at six or lower (three flashes in a second over a quarter of the screen). Impact frames go from dark to light for that reason, and `shake` is softer when it comes again within a moment.
 
 ## The loot map
 

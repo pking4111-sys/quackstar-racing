@@ -1,11 +1,11 @@
-version=6
-file=game-6.jar
-sha256=9bddd2017ae694b4f38224d930c7f3e48cea22f46e204673c4662cfa23e2314b
+version=7
+file=game-7.jar
+sha256=45a0723a90a29242c8ed5745953aca7c5d4bbcfecd261696b1ddbe8685386cb7
 app=1
-notes=Every fighter now has a super attack and an ultimate of their own. Mythic, Cosmic and fused fighters also hit in their own way. To watch them all, open Team, pick a fighter and tap See the attacks.
+notes=Every fighter now has their own super attack and ultimate. Mythic, Cosmic and fused fighters also hit in their own way. Open Team, pick a fighter and tap See the attacks to watch. Big hits flash less and shake more smoothly.
 shell=5
 shellname=1.3
 apk=app-5.apk
-apksha256=6d4b8bf588fb4561dd199c37a19960b3ce3dab1585d1ad72ca56e09eb52a9903
+apksha256=4607c99cce799c38d30cf3664459a8649249e7ff62e049318379d0f1af3f5bbf
 apkkb=504
 apknotes=In-game app updates and the loot map.
