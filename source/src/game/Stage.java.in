@@ -65,7 +65,7 @@ abstract class Stage extends People {
   }
 
   /* ---------- tweens ---------- */
-  static final int PX=0,PY=1,ROT=2,SQ=3,AU=4,AL=5,FR=6,CZ=7,CDIM=8,CFL=9,WD=10,FU=11,FW=12,FH=13,CICE=14,SZ=15;
+  static final int PX=0,PY=1,ROT=2,SQ=3,AU=4,AL=5,FR=6,CZ=7,CDIM=8,CFL=9,WD=10,FU=11,FW=12,FH=13,CICE=14,SZ=15,SC=16,SX=17,SY=18,ORX=19,ORY=20,AMP=21;
   private static final class Tw { Props o; int k,e; float a,b,d,t; }
   final ArrayList<Tw> tws=new ArrayList<Tw>();
   /** Moves the given numbers (key, value, key, value ...) over d seconds. */
@@ -73,6 +73,8 @@ abstract class Stage extends People {
     for(int i=0;i<kv.length;i+=2){int k=(int)kv[i];for(int j=tws.size()-1;j>=0;j--){Tw q=tws.get(j);if(q.o==o&&q.k==k)tws.remove(j);}
       Tw q=new Tw();q.o=o;q.k=k;q.e=e;q.a=o.get(k);q.b=kv[i+1];q.d=d;tws.add(q);}
   }
+  /** Stops whatever is moving these numbers; all of them when none are named. */
+  void still(Props o,int... k){for(int j=tws.size()-1;j>=0;j--){final Tw q=tws.get(j);if(q.o!=o)continue;boolean in=k.length==0;for(int i:k)in|=q.k==i;if(in)tws.remove(j);}}
   void stepTweens(float dt){
     for(int i=0;i<tws.size();i++){Tw q=tws.get(i);q.t+=dt;q.o.set(q.k,q.a+(q.b-q.a)*ease(q.e,Math.min(1,q.t/q.d)));}
     for(int i=tws.size()-1;i>=0;i--)if(tws.get(i).t>=tws.get(i).d)tws.remove(i);
@@ -94,15 +96,19 @@ abstract class Stage extends People {
   }
 
   /* ---------- effects ---------- */
-  static final int SP=0,RG=1,RK=2,DU=3,SW=4,CK=5,LV=6,CV=7,FB=8,BOLT=9,CR=10,TX=11,HIT=12,PJ=13,BEAM=14,SL=15,DOME=16,PL=17,ORB=18,SK=19,GL=20,ARC=21,MD=22,DR=23,BH=24,CF=25,MARK=26,DROP=27;
+  static final int SP=0,RG=1,RK=2,DU=3,SW=4,CK=5,LV=6,CV=7,FB=8,BOLT=9,CR=10,TX=11,HIT=12,PJ=13,BEAM=14,SL=15,DOME=16,PL=17,ORB=18,SK=19,GL=20,ARC=21,MD=22,DR=23,BH=24,CF=25,MARK=26,DROP=27,PROP=28,WORD=29,WIRE=30,TWIST=31,SEA=32,SKY=33,CONE=34,JET=35,HUSK=36;
   /** The way a serpent takes, from 0 to 1. */
   interface Road { void at(float u,float[] xy); }
   static final class Fx implements Props {
     int k,c,z2; boolean u,mv; float x,y,x2,vx,vy,r,a,a0,a1,f,w,z,d,t; String s; float[] v; Road way;
-    public float get(int q){return q==PX?x:q==PY?y:q==FU?a1:q==FW?w:q==FH?a0:r;} public void set(int q,float n){if(q==PX)x=n;else if(q==PY)y=n;else if(q==FU)a1=n;else if(q==FW)w=n;else if(q==FH)a0=n;else r=n;}
+    // the things in a super attack have more to them: see Magic
+    boolean pr,hold,bit,flat,turn,dots,lob,orb,top; int sh,c2=GOLD,n; float sc=1,sx=1,sy=1,rot,al=1,spin,glow,g,fade,piv,amp,run,off,lx,ly,tx,ty,lh,ld,lt,ocx,ocy,orx,ory,osp,oph; float[] len; Look look;
+    public float get(int q){switch(q){case PX:return x;case PY:return y;case FU:return a1;case FW:return w;case FH:return a0;case ROT:return rot;case AL:return al;case SC:return sc;case SX:return sx;case SY:return sy;case ORX:return orx;case ORY:return ory;case AMP:return amp;default:return r;}}
+    public void set(int q,float n){switch(q){case PX:x=n;break;case PY:y=n;break;case FU:a1=n;break;case FW:w=n;break;case FH:a0=n;break;case ROT:rot=n;break;case AL:al=n;break;case SC:sc=n;break;case SX:sx=n;break;case SY:sy=n;break;case ORX:orx=n;break;case ORY:ory=n;break;case AMP:amp=n;break;default:r=n;}}
   }
   final ArrayList<Fx> fx=new ArrayList<Fx>();
-  Fx add(int k,float x,float y,int c,float r,float d){Fx o=new Fx();o.k=k;o.x=x;o.y=y;o.c=c;o.r=r;o.d=d;o.z=1;fx.add(o);if(fx.size()>170)fx.remove(0);return o;}
+  Fx add(int k,float x,float y,int c,float r,float d){Fx o=new Fx();o.k=k;o.x=x;o.y=y;o.c=c;o.r=r;o.d=d;o.z=1;fx.add(o);if(fx.size()>190){int i=0;while(i<fx.size()-1&&fx.get(i).hold&&!fx.get(i).bit)i++;fx.remove(i);}return o;}
+  abstract void stepP(Fx o,float dt);abstract void drawMore(Fx o,float q);
   private Fx mov(Fx o,float vx,float vy,float w){o.mv=true;o.vx=vx;o.vy=vy;o.w=w;return o;}
   int world(){return 0;}
   void spark(float x,float y,int c,int n,float v){for(int i=0;i<n;i++){float a=R()*7,s=v*(.4+R());mov(add(SP,x,y,i%3!=0?c:WHITE,0,.25+R()*.3),cos(a)*s,sin(a)*s-40,2+R()*4);}}
@@ -117,6 +123,7 @@ abstract class Stage extends People {
   void conv(float x,float y,int c,int n,float r){for(int i=0;i<n;i++)add(CV,x,y,i%3!=0?c:WHITE,r*(.7+R()*.6),.28+R()*.2).a=R()*7;}
   void boom(float x,float y,int c,float r,float d,boolean u){Fx o=add(FB,x,y,c,r,d);o.u=u;o.v=new float[21];for(int i=0;i<7;i++){o.v[i*3]=cos(i*.9)*(.35+R()*.4);o.v[i*3+1]=sin(i*.9)*(.35+R()*.4);o.v[i*3+2]=.45+R()*.35;}spark(x,y,c,12,r*5);ring(x,y,c,r*1.8,.45).u=u;}
   void boom(float x,float y,int c,float r){boom(x,y,c,r,.75,false);}
+  void boom(float x,float y,int c,float r,float d){boom(x,y,c,r,d,false);}
   void bolt(float x,int c,float sp){Fx o=add(BOLT,x+(R()-.5)*sp,GY,c,0,.24);o.v=new float[6];for(int i=0;i<6;i++)o.v[i]=(R()-.5)*50;}
   void bolt(float x,int c){bolt(x,c,60);}
   void smear(Actor a,int k){boolean kick=k==KICK,up=k==UP;Fx o=add(CR,a.x+a.f*12*a.s,GY+a.y-(kick?38:up?52:46)*a.s,a.l.a,(kick?44:38)*a.s,.2);o.f=a.f;o.a0=up?1.5:kick?1.2:.75;o.a1=up?-1.25:kick?-.35:-.15;}
@@ -130,7 +137,7 @@ abstract class Stage extends People {
   void slash(float x,float y,float r,int c,float d){add(SL,x,y,c,0,d).a=r;}
 
   void stepFx(float dt){
-    for(int i=0;i<fx.size();i++){Fx o=fx.get(i);o.t+=dt;if(o.mv){o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.k==RK)o.vy+=900*dt;else if(o.k==DROP){o.vy+=620*dt;if(o.y>GY-14&&o.vy>0){o.y=GY-14;o.vy*=-.45;o.vx*=.5;}}}}
+    for(int i=0;i<fx.size();i++){Fx o=fx.get(i);o.t+=dt;if(o.pr)stepP(o,dt);if(o.mv){o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.k==RK)o.vy+=900*dt;else if(o.k==DROP){o.vy+=620*dt;if(o.y>GY-14&&o.vy>0){o.y=GY-14;o.vy*=-.45;o.vx*=.5;}}}}
     int n=0;for(int i=0;i<fx.size();i++){Fx o=fx.get(i);if(o.t<o.d)fx.set(n++,o);}for(int i=fx.size()-1;i>=n;i--)fx.remove(i);
   }
 
@@ -179,7 +186,7 @@ abstract class Stage extends People {
         pol(X,WORLDS[world()].mid,INK,3,-w,4,-w*.45,-h*.6,w*.1,-h,w*.6,-h*.5,w,4);pol(X,o.c,0,0,w*.1,-h,w*.6,-h*.5,w,4,w*.15,4);break;}
       case GL:{
         final float h=sin(q*PI)*o.r;X.translate(o.x,o.y);X.rotate(q*1.2);X.fill=WHITE;X.begin();for(int i=0;i<8;i++){float a=i*PI/4,r=i%2!=0?h*.09:i%4!=0?h*.5:h;X.lineTo(cos(a)*r,sin(a)*r);}X.close();X.fill();glow(X,0,0,h*.8,o.c,1);break;}
-      case BEAM:drawBeam(o,q);break;
+      case BEAM:if(o.rot!=0){X.translate(o.x,o.y);X.rotate(o.rot);X.translate(-o.x,-o.y);}drawBeam(o,q);break;
       case SL:{X.translate(o.x,o.y);X.rotate(o.a);float L=170*Math.min(1,q*4),h=15*(1-q);crv(X,o.c,0,-L,0,0,-h,L,0,0,h,-L,0);crv(X,WHITE,0,-L*.8,0,0,-h*.5,L*.8,0,0,h*.5,-L*.8,0);break;}
       case DOME:{
         X.alpha=q>.7?(1-q)/.3*.9:.9;float k=1-Math.min(1,q*1.6),r=o.r*(1-k*k*k);X.fill=o.c;X.begin();X.arc(o.x,o.y,r,PI,2*PI);X.fill();X.fill=WHITE;X.begin();X.arc(o.x,o.y,r*.72,PI,2*PI);X.fill();
@@ -195,7 +202,7 @@ abstract class Stage extends People {
       case CF:clock(o);break;
       case MARK:{final float z=o.r*(1+.16*sin(o.t*22))*Math.min(1,o.t*14);star4(X,o.x,o.y,z,WHITE,5,o.a);star4(X,o.x,o.y,z*.55,o.c,0,o.a);break;}
       case DROP:X.alpha=q>.8?(1-q)*5:1;glow(X,o.x,o.y,20,o.c,.9);ball(X,o.x,o.y,8.5,INK,0);ball(X,o.x,o.y,6.5,o.c,0);ball(X,o.x-2,o.y-2,2.4,WHITE,0);txt(o.s,o.x+20,o.y-2,22,o.c,false);break;
-      default:
+      default:drawMore(o,q);
     }
     X.restore();
   }
@@ -244,9 +251,9 @@ abstract class Stage extends People {
   static final class Ghost { float x,y,t,r,f; float[] p; }
   static final class Unit { int id,form,ft,sc,tap; float ki=3,fu=20; int[] two; } // two = the pair inside a fused fighter
   static final class Actor implements Props {
-    Look l; float x,y,f,s; final float[] p=P[IDLE].clone(),v=new float[9]; int q=IDLE; float pt=1,pd=.12,al=1,fl,au,gh,rot,lx,ly,cx,cy,cu,cw,sq,ht,wd; boolean pw; Morph m; final ArrayList<Ghost> trail=new ArrayList<Ghost>();
+    Look l; float x,y,f,s; final float[] p=P[IDLE].clone(),v=new float[9]; int q=IDLE; float pt=1,pd=.12,al=1,fl,ft=-9,au,gh,rot,lx,ly,cx,cy,cu,cw,sq,ht,wd; boolean pw; Morph m; final ArrayList<Ghost> trail=new ArrayList<Ghost>();
     Unit u;                                                            // a hero's place in the team
-    String n,sn; int ty,mv,k,ph,c; double hp,mx,sh,atk; Look[] fs;        // an enemy's name, type, move, kind (1 captain, 2 boss), form, turns and numbers
+    String n,sn; int id=-1,ty,mv,k,ph,c; double hp,mx,sh,atk; Look[] fs;        // an enemy's name, which fighter it is (if any), type, move, kind (1 captain, 2 boss), form, turns and numbers
     boolean titan; int lay; float ice;                                 // a giant and its layers of health; ice = the moment someone was frozen at
     Actor(Look l,float x,float f,float s){this.l=l;this.x=lx=x;this.f=f;this.s=s;}
     public float get(int k){return k==PX?x:k==PY?y:k==ROT?rot:k==SQ?sq:k==AU?au:k==WD?wd:k==SZ?s:al;}

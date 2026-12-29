@@ -1,0 +1,142 @@
+package com.ringbreakers.game;
+
+/** Things that take part in a super attack: shapes that are thrown, turned and sent round in circles, lines that draw themselves, skies, seas and storms. */
+abstract class Magic extends Stage {
+  static final int FLAT=0,SPACE=1,NOON=2,DUSK=3;
+  static float abs(float a){return Math.abs(a);} static int abs(int a){return Math.abs(a);}
+  static float min(float a,float b){return Math.min(a,b);} static int min(int a,int b){return Math.min(a,b);}
+  static float max(float a,float b){return Math.max(a,b);} static int max(int a,int b){return Math.max(a,b);}
+  static float atan2(float y,float x){return (float)Math.atan2(y,x);}
+
+  /* ---------- making them ---------- */
+  private Fx thing(int k,float x,float y,int c){final Fx o=add(k,x,y,c,0,20);o.pr=o.hold=true;return o;}
+  Fx prop(int sh,float x,float y,float sc,int c){final Fx o=thing(PROP,x,y,c);o.sh=sh;o.sc=sc;return o;}
+  Fx word(String s,float x,float y,float z,int c,float d){final Fx o=thing(WORD,x,y,c);o.s=s;o.z=z;o.d=d;o.fade=.2;return o;}
+  /** A line that draws itself through its knots; a1 says how far it has got. */
+  Fx wire(int c,float w){final Fx o=thing(WIRE,0,0,c);o.v=new float[40];o.w=w;return o;}
+  void knot(Fx o,float x,float y){if(o.n*2+2>o.v.length)o.v=java.util.Arrays.copyOf(o.v,o.v.length*2);o.v[o.n*2]=x;o.v[o.n*2+1]=y;o.n++;o.len=null;}
+  Fx twist(float x,float h,float w,int c){final Fx o=thing(TWIST,x,GY,c);o.r=h;o.w=w;return o;}
+  Fx sea(float y,int c,float al){final Fx o=thing(SEA,0,y,c);o.al=al;return o;}
+  /** A whole sky, and the ground with it. */
+  Fx back(int kind,int c){final Fx o=thing(SKY,0,0,c);o.sh=kind;o.u=true;return o;}
+  Fx cone(float x,float y,float x2,float y2,float w,int c){final Fx o=thing(CONE,x,y,c);o.x2=x2;o.a=y2;o.w=w;return o;}
+  Fx jet(float x,float h,float w,int c,float d){final Fx o=add(JET,x,GY,c,h,d);o.w=w;return o;}
+  Fx hole(float x,float y,float r,int c){final Fx o=thing(BH,x,y,c);o.r=r;return o;}
+  Fx beam(float x,float y,float x2,float y2,float r,int c,float d,boolean big){final Fx o=beam(x,y,x+(float)Math.hypot(x2-x,y2-y),r,c,d,big?1:0);o.rot=atan2(y2-y,x2-x);o.hold=true;return o;}
+  /** A serpent of light that follows its knots, smoothly. */
+  Fx serpent(int c,float r){
+    final Fx o=wire(c,.2);o.k=DR;o.r=r;o.z2=19;
+    o.way=new Road(){
+      private float at(int j,int e){return o.v[(int)cl(j,0,o.n-1)*2+e];}
+      public void at(float u,float[] xy){final int n=o.n-1;final float q=cl(u,0,1)*n;final int i=Math.min(n-1,(int)q);final float t=q-i;
+        for(int e=0;e<2;e++){final float a=at(i-1,e),b=at(i,e),c=at(i+1,e),d=at(i+2,e);xy[e]=.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);}}
+    };return o;
+  }
+  /** Someone's empty shell, standing where they stood. */
+  Fx husk(Actor a,int c,float d){final Fx o=thing(HUSK,a.x,a.y,c);o.look=tint(a.l,c,.55);o.v=a.p.clone();o.f=a.f;o.z=a.s;o.rot=a.rot;o.d=d;return o;}
+  void glint(float x,float y,int c,float r,float d){add(GL,x,y,c,r,d);}
+
+  /* ---------- moving them ---------- */
+  void lob(Fx o,float x,float y,float h,float d){still(o,PX,PY);o.orb=false;o.lob=true;o.lx=o.x;o.ly=o.y;o.tx=x;o.ty=y;o.lh=h;o.ld=d;o.lt=0;}
+  void orbit(Fx o,float x,float y,float rx,float ry,float speed,float phase){still(o,PX,PY);o.lob=false;o.orb=true;o.ocx=x;o.ocy=y;o.orx=rx;o.ory=ry;o.osp=speed;o.oph=phase;}
+  void go(Props o,float d,int e,float... kv){if(o instanceof Fx)for(int i=0;i<kv.length;i+=2)if(kv[i]==PX||kv[i]==PY){((Fx)o).lob=((Fx)o).orb=false;}tw(o,d,e,kv);}
+  /** Moves the one who is being hit. Titans don't let themselves be moved. */
+  void tb(Actor b,float d,int e,float... kv){if(!b.titan)tw(b,d,e,kv);}
+  void out(Fx o,float d){if(o.d-o.t<d)return;o.d=o.t+d;o.fade=d;}
+  void kill(Fx o){o.d=0;}
+  void blinkP(Fx o,float x,float y){still(o,PX,PY);o.lob=o.orb=false;o.x=x;o.y=y;}
+  void blink(Actor a,float x,float y){still(a,PX,PY);a.trail.clear();a.x=a.lx=x;a.y=a.ly=y;}
+  static boolean giant(Actor b){return b.titan;}
+  void flashA(Actor a){a.fl=.08;}
+  void dim(float v,float d){tw(cam,d,OUT,CDIM,v);}
+  void flash(float v,float d){cam.fl=calm?v*.25:v;tw(cam,d,OUT,CFL,0);}
+  /** After a scene: whatever is still standing around fades out. */
+  void sweep(){for(int i=0;i<fx.size();i++){final Fx o=fx.get(i);if(!o.hold||o.bit)continue;if(o.k==BH||o.k==DR||o.k==BEAM)kill(o);else out(o,.22);}}
+  @Override void stepP(Fx o,float dt){
+    o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=o.g*dt;o.rot+=o.spin*dt;o.off+=o.run*dt;
+    if(o.lob){o.lt+=dt;final float q=Math.min(1,o.lt/o.ld);o.x=o.lx+(o.tx-o.lx)*q;o.y=o.ly+(o.ty-o.ly)*q-4*o.lh*q*(1-q);if(q>=1)o.lob=false;}
+    if(o.orb){o.oph+=o.osp*dt;final float s=sin(o.oph);o.x=o.ocx+cos(o.oph)*o.orx;o.y=o.ocy+s*o.ory;if(!o.top)o.u=s<0;if(o.turn)o.sx=s*o.osp>0?-1:1;}
+  }
+
+  /* ---------- drawing them ---------- */
+  float gloom; // how dark the player wants the stage, from 0 to 1: bright skies keep to it
+  private static float fade(Fx o){return o.al*(o.fade>0?cl((o.d-o.t)/o.fade,0,1):1);}
+  private void place(Fx o){X.translate(o.x,o.y);if(o.flat)X.scale(1,.26);if(o.rot!=0){if(o.piv!=0)X.translate(0,-o.piv);X.rotate(o.rot);if(o.piv!=0)X.translate(0,o.piv);}X.scale(o.sc*o.sx,o.sc*o.sy);}
+  /** The same thing in two tones, for the impact frames. */
+  void inked(Fx o,int fg,int rim){
+    if(!(o.k==WIRE||o.k==PROP&&!o.bit)||fade(o)<.5)return;X.save();
+    if(o.k==WIRE)line(o,1,fg,rim);else{final float[] b=Form.box(o.sh);if(Math.max(b[2],b[3])*Math.abs(o.sc)<520){place(o);Form.paint(X,o.sh,0,0,fg,rim);}}X.restore();
+  }
+  @Override void drawMore(Fx o,float q){
+    final float al=o.k==JET?1:fade(o);if(al<=0)return;
+    switch(o.k){
+      case PROP:{
+        final float[] b=Form.box(o.sh);if(o.glow>0){final float u=(b[0]+b[2]/2)*o.sc*o.sx,v=(b[1]+b[3]/2)*o.sc*o.sy,s=sin(o.rot),k=cos(o.rot);glow(X,o.x+u*k-v*s,o.y+u*s+v*k,o.glow,o.c,al*.85);}
+        X.alpha=al;place(o);if(Math.max(b[2],b[3])*Math.abs(o.sc)<176&&b[2]*b[3]<90000)X.image(Form.pic(o.sh,o.c,o.c2),b[0],b[1],b[2],b[3]);else Form.paint(X,o.sh,o.c,o.c2,0,0);break;}
+      case WORD:X.alpha=al;X.translate(o.x,o.y);if(o.rot!=0)X.rotate(o.rot);txt(o.s,0,0,o.z*o.sc*(o.t<.1?.7+o.t*3:1),o.c,false);break;
+      case WIRE:line(o,al,0,0);break;
+      case TWIST:storm(o,al*.9);break;
+      case SEA:water(o,al);break;
+      case CONE:for(int i=0;i<2;i++){final float z=i==0?1:.62;X.alpha=al*.2;X.fill=o.c;X.begin();X.moveTo(o.x-7*z,o.y);X.lineTo(o.x+7*z,o.y);X.lineTo(o.x2+o.w*z,o.a);X.lineTo(o.x2-o.w*z,o.a);X.close();X.fill();}X.alpha=al*.36;X.oval(o.x2,o.a,o.w,o.w*.16,false);break;
+      case JET:geyser(o,q);break;
+      case HUSK:{final float s=o.z;X.alpha=al;X.translate(o.x,GY+o.y);if(o.rot!=0){X.translate(0,-45*s);X.rotate(o.rot);X.translate(0,45*s);}X.scale(s*o.f*o.sx,s*o.sy);body(X,o.look,o.v,T,0,0,0);break;}
+      case SKY:heaven(o,al);break;
+      default:
+    }
+  }
+  private void line(Fx o,float al,int fg,int rim){
+    final float[] v=o.v;final int n=o.n;if(n<2||o.a1<=0)return;
+    if(o.len==null){o.len=new float[n];for(int i=1;i<n;i++)o.len[i]=o.len[i-1]+(float)Math.hypot(v[i*2]-v[i*2-2],v[i*2+1]-v[i*2-1]);}
+    final float L=o.len[n-1]*Math.min(1,o.a1);X.translate(o.x,o.y);if(o.sc!=1)X.scale(o.sc,o.sc);X.roundCap=X.roundJoin=true;X.begin();X.moveTo(v[0],v[1]);
+    int i=1;for(;i<n&&o.len[i]<=L;i++)X.lineTo(v[i*2],v[i*2+1]+sway(o,i));
+    if(i<n){final float d=o.len[i]-o.len[i-1],q=d>0?(L-o.len[i-1])/d:0,ay=v[i*2-1]+sway(o,i-1),by=v[i*2+1]+sway(o,i);X.lineTo(v[i*2-2]+(v[i*2]-v[i*2-2])*q,ay+(by-ay)*q);}
+    if(fg!=0){X.line=rim;X.width=o.w*2.2;X.stroke();X.line=fg;X.width=o.w*1.3;X.stroke();}
+    else{X.alpha=al*.3;X.line=o.c;X.width=o.w*2.7;X.stroke();X.alpha=al;X.width=Math.max(.8,o.w);X.stroke();X.line=WHITE;X.width=Math.max(.8,o.w*.42);X.stroke();}
+    if(o.dots)for(int j=0;j<i;j++){final float x=v[j*2],y=v[j*2+1]+sway(o,j);ball(X,x,y,o.w*1.5+1.6,INK,0);ball(X,x,y,o.w*1.5,fg!=0?fg:o.c,0);ball(X,x,y,o.w*.8,WHITE,0);}
+  }
+  private static float sway(Fx o,int i){return o.amp==0?0:sin(o.t*70+i*2.6)*o.amp*sin(PI*i/(o.n-1));}
+  /** A tornado. */
+  private void storm(Fx o,float al){
+    final float H=o.r*o.sy;if(H<4)return;X.alpha=al*.26;X.fill=o.c;X.begin();
+    for(int i=0;i<=17;i++){final boolean l=i<9;final float u=(l?i:17-i)/8f,x=o.x+sin(o.t*6+u*4)*o.w*.13*u,w=o.w*(.16+.84*(float)Math.pow(u,1.3d));if(i==0)X.moveTo(x-w,GY-H*u);else X.lineTo(l?x-w:x+w,GY-H*u);}X.close();X.fill();
+    X.roundCap=true;final int lt=mix(o.c,WHITE,.6);
+    for(int i=0;i<13;i++){final float u=(i/13f+o.t*.9)%1,x=o.x+sin(o.t*6+u*4)*o.w*.13*u,w=o.w*(.16+.84*(float)Math.pow(u,1.3d)),a=(o.t*(15-7*u)+i*2.3)%(PI*2);X.alpha=al*Math.min(1,Math.min((1-u)*5,u*9));X.line=i%3==0?WHITE:i%3==1?o.c:lt;X.width=2.5+u*5;X.save();X.translate(x,GY-H*u);X.arcLine(w,w*.24,a,2.4+i%3);X.restore();}
+  }
+  private static float swell(float x,float t,float y,float k){return y+sin(x*.034+t*3.4+k)*3.4+sin(x*.013-t*2+k)*3;}
+  private void water(Fx o,float al){
+    X.alpha=al;X.fill=o.c;X.begin();X.moveTo(-160,o.y+240);for(int x=-160;x<=640;x+=25)X.lineTo(x,swell(x,o.t,o.y,0));X.lineTo(640,o.y+240);X.close();X.fill();
+    for(int j=0;j<2;j++){final float d=j*13;X.alpha=al*(j==0?.75:.5);X.line=j==0?WHITE:mix(o.c,WHITE,.4);X.width=j==0?3:2.4;X.roundJoin=true;X.begin();for(int x=-160;x<=640;x+=25){final float y=swell(x,o.t,o.y,d)+d;if(x==-160)X.moveTo(x,y);else X.lineTo(x,y);}X.stroke();}
+  }
+  private void geyser(Fx o,float q){
+    final float e=q<.22?ease(OUT,q/.22):1,k=q<.5?1:1-(q-.5)*2,H=o.r*e*(q>.6?1-(q-.6)*.9:1),w=o.w*(.55+.45*k);if(H<2||k<=0)return;
+    for(int j=0;j<2;j++){final float z=j==0?1:.5;X.alpha=(j==0?.85:.95)*k;X.fill=j==0?o.c:mix(o.c,WHITE,.7);X.begin();X.moveTo(o.x-w*z*1.25,GY+5);for(int i=1;i<=5;i++)X.lineTo(o.x-w*z*(1-.1*i+.13*sin(i*2+o.t*32)),GY-H*i/5.4);X.quad(o.x,GY-H*1.16,o.x+w*z*.55,GY-H*.93);for(int i=5;i>0;i--)X.lineTo(o.x+w*z*(1-.1*i+.13*sin(i*2.4-o.t*30)),GY-H*i/5.4);X.lineTo(o.x+w*z*1.25,GY+5);X.close();X.fill();}
+    X.alpha=k;final int lt=mix(o.c,WHITE,.6);for(int i=0;i<6;i++)ball(X,o.x+sin(i*2.1+o.t*9)*w*.9,GY-H*(.9+.13*cos(i*1.7+o.t*11)),w*(.2+.1*(i%3)),i%2!=0?WHITE:lt,0);
+  }
+  private static final float[] STARS=new float[162];
+  static{for(int i=0;i<162;i++)STARS[i]=R();}
+  private final Pen.Grad[] sky=new Pen.Grad[8]; private int skyOf;
+  /** One of the skies, painted from the top of the picture to the ground. */
+  private void span(int i,int a,int m,int b){
+    if(sky[i*2]==null){final float mid=-60+(GY+60)*.6;sky[i*2]=Pen.grad(0,-60,a,0,mid,m);sky[i*2+1]=Pen.grad(0,mid,m,0,GY,b);}
+    final float mid=-60+(GY+60)*.6;X.shader=sky[i*2];X.fillRect(-200,-260,900,260+mid+.5);X.shader=sky[i*2+1];X.fillRect(-200,mid,900,GY-mid);X.shader=null;
+  }
+  private void heaven(Fx o,float al){
+    final int c=o.c;X.alpha=al;
+    if(o.sh==FLAT){X.fill=c;X.alpha=al*(1-.5*gloom*(bright(c)?1:0));X.fillRect(-200,-260,900,960);return;}
+    if(o.sh==SPACE){
+      if(skyOf!=c){skyOf=c;sky[2]=null;}final int low=mix(0xff120a2a,c,.2*(1-gloom*.7));span(1,0xff04030c,mix(0xff04030c,low,.6),low);X.fill=mix(0xff07050f,c,.1);X.fillRect(-200,GY,900,400);
+      if(gloom<1){glow(X,110,120,150,mix(c,0xff5a2aff,.4),al*.4*(1-gloom*.6));glow(X,390,70,130,c,al*.3*(1-gloom*.6));}
+      X.fill=WHITE;final float f=((o.off%620)+620)%620;for(int i=0;i<54;i++){final float z=STARS[i*3+2];X.alpha=al*(o.run!=0?.9:.35+.6*Math.abs(sin(i*7.3+o.t*(1+i%4))));X.fillRect((STARS[i*3]*620+f*(.6+z*.4))%620-70,STARS[i*3+1]*(GY+70)-80,z*2+1+(o.run!=0?26:0),z*2+1);}
+      X.alpha=al*.8;X.fill=c;X.fillRect(-200,GY-1.2,900,2.4);X.alpha=al*.16;for(int i=0;i<4;i++)X.oval(240,GY+14+i*24,330+i*30,5+i*4,false);return;
+    }
+    if(o.sh==NOON){
+      span(2,0xfff0801a,0xffffb63e,0xffffe9a0);X.alpha=al*.17;X.fill=0xfffff6c8;X.begin();for(int i=0;i<9;i++){final float a=i*PI*2/9+o.t*.16;X.moveTo(240,GY-204);X.lineTo(240+cos(a)*620,GY-204+sin(a)*620);X.lineTo(240+cos(a+.3)*620,GY-204+sin(a+.3)*620);X.close();}X.fill();
+      X.alpha=al;for(int i=0;i<MESA.length;i+=3){final int x=MESA[i],w=MESA[i+1],h=MESA[i+2];X.fill=0xffc4621e;X.fillRect(x-w/2,GY-h,w,h);X.fill=0xffa84e18;X.fillRect(x-w/2,GY-h,w*.3,h);}X.fill=0xffd9964a;X.fillRect(-200,GY-3,900,400);X.fill=0xffffd48a;X.fillRect(-200,GY-3,900,4);
+    }else{
+      span(3,0xff3a1a5a,0xffe8506a,0xffffc05a);X.fill=0xffffd0a0;X.alpha=al*.3;for(int i=0;i<7;i++)X.oval((i*171+o.t*9)%620-60,40+(i*67)%190,70+i%3*26,5+i%3*3,false);X.alpha=al;X.fill=0xff5a2030;X.fillRect(-200,GY,900,400);
+    }
+    if(gloom>0){X.alpha=al*gloom*.6;X.fill=0xff0a0610;X.fillRect(-200,-260,900,960);}
+  }
+  private static final int[] MESA={20,130,74,96,46,112,420,150,60,372,40,96};
+  private static boolean bright(int c){return (c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11>150;}
+}

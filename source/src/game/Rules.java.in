@@ -3,7 +3,7 @@ package com.ringbreakers.game;
 import static com.ringbreakers.game.Data.*;
 
 /** Progress and the numbers behind it. Kept in step with the browser game. */
-abstract class Rules extends Fight {
+abstract class Rules extends Arts {
   static final int N=FIGHTERS.length;
   static final int[] CAP={20,40,60,85,150},MED={4,10,24,50},SKL={3,10,18,32,50};
   static final String[] RANK={"R","SR","SSR","UR","LR"},RAR={"Rare","Epic","Legend","Mythic","Cosmic","Fusion"};

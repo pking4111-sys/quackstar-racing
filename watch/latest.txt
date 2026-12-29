@@ -1,11 +1,11 @@
-version=5
-file=game-5.jar
-sha256=8cdcb638150d1e6fe38c558d18035bd701a1ca0b670b894a3524ea8c6dd6a438
+version=6
+file=game-6.jar
+sha256=9bddd2017ae694b4f38224d930c7f3e48cea22f46e204673c4662cfa23e2314b
 app=1
-notes=A loot map of your real streets: Menu, Map. Star ore gives every piece of gear ten ranks. More gems from a tournament, daily tasks, step goals and the album. The screen goes black while your arm is down to save battery. The real map needs app 1.3, so run the newest installer on your PC once if you haven't.
+notes=Every fighter now has a super attack and an ultimate of their own. Mythic, Cosmic and fused fighters also hit in their own way. To watch them all, open Team, pick a fighter and tap See the attacks.
 shell=5
 shellname=1.3
 apk=app-5.apk
-apksha256=3bbc4bd51a553c2ffa070b73cd8312372db0c3b19724481db311f4bc39906e5c
-apkkb=420
+apksha256=6d4b8bf588fb4561dd199c37a19960b3ce3dab1585d1ad72ca56e09eb52a9903
+apkkb=504
 apknotes=In-game app updates and the loot map.

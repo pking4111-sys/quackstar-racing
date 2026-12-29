@@ -16,8 +16,8 @@ So an update is: raise the version, build, put two files in `watch/`, push. No P
 
 ```
 latest.txt
-version=5
-file=game-5.jar
+version=6
+file=game-6.jar
 sha256=...
 app=1
 notes=Shown once on the watch after it updates.
@@ -31,7 +31,7 @@ apknotes=Shown before the app itself is renewed.
 
 `shell` is the `versionCode` of the newest app. When it is higher than the one on the watch, the game offers it in Settings, under Updates: `Updater` fetches the APK, checks its SHA-256, and `Fitter` hands it to Android's `PackageInstaller`, which only takes it if it carries the same signature. Android closes the game while it swaps the app, and `Herald` posts a notification when it is done. For this the app needs the right to install apps, which the PC installer sets once with `appops`. Apps before 1.3 can't do any of this.
 
-`app` is the shell version the game needs (`Updater.APP`, now 3). It only goes up when a game can't run without something new from the shell, and then the PC installer has to be run again. Version 5 of the game still says `app=1`: it runs in the first shell too, only without notifications, steps and the real map.
+`app` is the shell version the game needs (`Updater.APP`, now 3). It only goes up when a game can't run without something new from the shell, and then the PC installer has to be run again. Version 6 of the game still says `app=1`: it runs in the first shell too, only without notifications, steps and the real map.
 
 ## While the game is closed
 
@@ -46,6 +46,14 @@ apknotes=Shown before the app itself is renewed.
 - Smart draws 60 frames a second while somebody plays and 30 when they only watch. After 12 seconds without a touch the stage and the buttons go dark and the fighters stay bright; an OLED screen only uses power for what shines. Smooth never saves anything. Long keeps the stage dark and draws 30 or 20. Below 15% battery Long is used whatever the setting says.
 - The accelerometer tells when the arm hangs down (gravity along the band for 3.5 seconds, after the watch was held up at least once). Then nothing is drawn at all, the time counts for the grind, and after a minute the watch may turn its screen off.
 - `gauge` and `weigh` measure what each setting costs, in percent an hour, and Settings shows it.
+
+## The attacks
+
+- Every fighter's super attack and ultimate is a scene in `arts/supers.txt`. `arts/jabs.txt` holds the normal attacks of Mythic, Cosmic and fused fighters, and `arts/forms.txt` the shapes they throw around. Bosses, captains and titans share the scenes in `Fight`.
+- The scenes are written in a small Java, once for both games. `node arts/arts.js ../browser/index.html` turns them into the block between `/*ARTS*/` and `/*END ARTS*/` in the page, and into `src/game/Arts.java.in` and `src/game/Form.java.in`. Change the text files, not what comes out.
+- `h.go(share, big)` lands a part of the damage. The shares add up to 1, and whatever is left lands at the end. `dir` is 1 to the right and -1 to the left: tournament rivals use the same scenes from the other side. Titans don't move, so what happens to the target goes through `tb`.
+- `arts/engine.js` draws all this in the browser, `Magic` and `Form` on the watch. Anything new has to go into both.
+- After `./desk.sh`, `Art` plays every attack from both sides, on titans too, and says what each asks of the watch: `java -cp out/desk com.ringbreakers.game.Art assets/ all`. With `sheet out.png 8 192 sol:u` it draws one, frame by frame.
 
 ## The loot map
 

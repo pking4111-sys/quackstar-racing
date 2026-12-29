@@ -70,9 +70,11 @@ abstract class Fight extends Ink {
   static float midX(Actor a){return a.titan?a.x-54:a.x;}
 
   void strike(Actor from,Actor to,double d,boolean crit,boolean big,boolean q){
-    final float x=midX(to),y=mid(to);final int c=from.l.a;d=Math.max(1,d);to.fl=q?(calm?0:.045):.07;
+    final float x=midX(to),y=mid(to);final int c=from.l.a;d=Math.max(1,d);if(!q||!calm&&T-to.ft>(to.titan?.34:.12)){to.fl=q?.045:.07;to.ft=T;}
     Fx o=add(HIT,x+to.f*8,y+(R()-.5)*30,c,0,big?.24:.17);o.a=R()*3;o.z=big?2.1:q?.8:1.1;spark(x,y,c,big?20:6,big?380:230);shake(big?14:q?4:6);stopT=Math.max(stopT,big?.1:q?.012:.035);if(big)ring(x,y,c,120,.35);
-    if(to==E){E.hp-=d;int k=0;while(E.lay>1&&E.hp<=0){E.hp+=E.mx;E.sh=E.mx;E.lay--;k++;}if(k>0)layer(k);}else hp-=d;num(x,y-34*to.s,fmt(d)+(crit?"!":""),crit?GOLD:to==E?WHITE:0xffff8a7a,(big?42:30)+(crit?6:0));
+    if(to==E){E.hp-=d;int k=0;while(E.lay>1&&E.hp<=0){E.hp+=E.mx;E.sh=E.mx;E.lay--;k++;}if(k>0)layer(k);}else hp-=d;
+    final Hit h=tally;if(h!=null){h.sum+=d;if(h.said!=null&&h.said.t<h.said.d){if(!big){h.said.s=fmt(h.sum);h.said.t=.05;return;}h.said.d=0;}d=h.sum;} // one number that counts up while an attack goes on
+    num(x,Math.max(y-34*to.s,GY-172),fmt(d)+(crit?"!":""),crit?GOLD:to==E?WHITE:0xffff8a7a,(big?42:30)+(crit?6:0));if(h!=null)h.said=fx.get(fx.size()-1);
   }
   static float home(Actor a){return a.f>0?150:a.titan?388:330;}
   boolean gone(Actor b){return b==E?E.hp<=0:b==H&&hp<=0;}
@@ -86,6 +88,13 @@ abstract class Fight extends Ink {
   }
   static int wind(int m){return m==KICK?WK:m==KNEE||m==UP?WU:WP;}
 
+  /** A normal attack: Mythic, Cosmic and fused fighters each have a way of their own. */
+  void hitting(Actor a,Actor b,double d,int n,boolean crit){
+    final Hit h=hit(a,b,d,crit);final float dir=a.f,size=b.s;final int id=who(a);if(id<0||FIGHTERS[id].rare<3){melee(a,b,d,n,crit);return;}
+    tw(a,.05,OUT,PX,home(a),PY,0,ROT,0,SQ,0);cm(.3,BOTH,CZ,1.05,PX,(b.x-240)*.12);if(!jab(id,a,b,a.l.a,dir,h)){melee(a,b,d,n,crit);return;}
+    if(h.left>.002)h.go(h.left,true);tidy(a,b,dir,size);tw(cam,.15,OUT,CDIM,0);cm(.25,BOTH,CZ,1,PX,0);
+    pose(a,SLIDE,.08);a.gh=.12;tw(a,.22,BOTH,PX,home(a),PY,0,ROT,0,SQ,0);settle(b,.24);Y(.15);dust(a.x,3,50);pose(a,IDLE,.16);if(!gone(b))pose(b,IDLE,.18);Y(.09);
+  }
   void melee(Actor a,Actor b,double d,int n,boolean crit){
     final float x0=home(a),dir=a.f;final int fin=R()<.5?KICK:UP;final int[] seq={P1,P2,KICK,KNEE};for(int i=3;i>0;i--){int j=rnd.nextInt(i+1),t=seq[i];seq[i]=seq[j];seq[j]=t;}
     pose(a,CROUCH,.09);tw(a,.09,OUT,SQ,-.1,PX,a.x-dir*9,PY,0,ROT,0);Y(.09);
@@ -99,9 +108,22 @@ abstract class Fight extends Ink {
   }
 
   /** One super attack in progress. Shares of the damage add up to 1. */
-  final class Hit { Actor a,b; double d; boolean crit; float left=1; void go(float k,boolean big){k=Math.min(k,left);if(k<=0)return;left-=k;strike(a,b,d*k,crit&&big,big,!big);} }
+  final class Hit { Actor a,b; double d,sum; boolean crit; float left=1; Fx said; void go(float k,boolean big){k=Math.min(k,left);if(k<=0)return;left-=k;tally=this;strike(a,b,d*k,crit&&big,big,!big);tally=null;} }
+  private Hit tally;private Hit hit(Actor a,Actor b,double d,boolean crit){final Hit h=new Hit();h.a=a;h.b=b;h.d=d;h.crit=crit;return h;}
+  void stamp(float x,float y,int c){impact(F_HIT,x,y,c);}
+  void blast(float x,float y,int c){impact(F_BURST,x,y,c);shake(20);}
+  /** The fighter's own super attack, or the normal attack only they have; false when there is none. See Arts. */
+  abstract boolean art(int id,Actor a,Actor b,int c,float dir,boolean ult,Hit h);
+  abstract boolean jab(int id,Actor a,Actor b,int c,float dir,Hit h);
+  static int who(Actor a){return a.u!=null?a.u.id:a.id;}
+  /** One of the two inside a fused fighter, stepping out for a moment. */
+  Actor half(Actor a,int i){int[] q=FUSES[0];for(int[] f:FUSES)if(f[2]==who(a))q=f;final Actor p=new Actor(look(q[i],Math.min(FIGHTERS[q[i]].form.length-1,a.u!=null?a.u.form:a.ph)),a.x,a.f,a.s);act.add(p);return p;}
+  void leave(Actor a){act.remove(a);}
+  /** After an attack of someone's own: everything they changed goes back to how it was. */
+  private void tidy(Actor a,Actor b,float dir,float size){sweep();still(b,SZ);b.s=size;b.f=-dir;a.al=1;a.f=dir;}
   private void pillar(float x,float r,int c,float d,boolean u){add(PL,x,GY,c,r,d).u=u;}
-  private void dome(float x,float r,int c,float d){add(DOME,x,GY,c,r,d);}
+  void pillar(float x,float r,int c,float d){pillar(x,r,c,d,false);}
+  void dome(float x,float r,int c,float d){add(DOME,x,GY,c,r,d);}
   private Fx spike(float x,float r,float a,int c,float d){Fx o=add(SK,x,GY+6,c,r,d);o.a=a;return o;}
 
   private void beamSuper(Actor a,Actor b,int c,float dir,float z,boolean ult,Hit h){
@@ -163,35 +185,6 @@ abstract class Fight extends Ink {
     pose(a,FLOAT,.1);tw(a,.16,IN,PY,0);Y(.16);pose(a,CROUCH,.06);dust(a.x,4);Y(.05);
   }
 
-  private static float curve(float a,float q,float b,float k){return a*(1-k)*(1-k)+2*q*k*(1-k)+b*k*k;}
-  /** A serpent leaves the fists, coils round the enemy, rears up and bites. */
-  private void drakeSuper(Actor a,Actor b,int c,final float dir,float z,final boolean ult,Hit h){
-    final float bx=midX(b),by=mid(b),x0=a.x+dir*30*a.s,y0=GY-46*a.s,R1=(ult?96:80)*(b.titan?.9:1);
-    final Road way=new Road(){
-      private void coil(float v,float[] p){final float g=-2.36+v*PI*3.3;p[0]=bx+dir*cos(g)*R1*(1-.22*v);p[1]=by-26+v*34+sin(g)*(ult?66:54)*(1-.3*v);}
-      public void at(float u,float[] p){
-        if(u<.3){coil(0,p);p[0]=curve(x0,(x0+bx)/2,p[0],u/.3);p[1]=curve(y0,by-190,p[1],u/.3);}else if(u<.8)coil((u-.3)/.5,p);
-        else{coil(1,p);final float k=Math.min(1,(u-.8)/.2);p[0]=curve(p[0],bx-dir*110,bx,k);p[1]=curve(p[1],by-210,by,k);}
-      }};
-    final Fx o=add(ORB,a.x-dir*12*a.s,y0+10,c,3,9);pose(a,HOLD,.12);tw(o,.45,BACK,FR,12*z);cm(.4,BOTH,CZ,1.4,PX,(a.x-240)*.8,PY,-6);for(int i=0;i<(ult?4:3);i++){conv(o.x,o.y,c,6,90);lift(a.x,1,60);Y(.11);}
-    pose(a,WP,.08);Y(.08);pose(a,CAST,.05);o.t=99;final Fx s=add(DR,0,0,c,ult?16:11.5,20);s.way=way;s.a1=.012;s.z2=ult?24:19;s.w=.2;wave(a.x,c,150);dust(a.x-dir*18,7,130);shake(9);cm(.35,BOTH,CZ,1.03,PX,(b.x-240)*.35,PY,-16);tw(s,.32,OUT,FU,.3);tw(a,.3,OUT,PX,a.x-dir*14);pose(b,GUARD,.1);Y(.3);
-    final int n=ult?9:6;final float D=ult?1.05:.72,q[]=new float[2];tw(s,D,LIN,FU,.8);
-    for(int i=0;i<n;i++){Y(D/n);h.go(.5/n,false);way.at(s.a1,q);spark(q[0],q[1],c,4,240);pose(b,i%2!=0?HURT:GUARD,.05);if(!b.titan)tw(b,.07,OUT,PX,cl(bx+(i%2!=0?5:-5),60,420));if(i%2!=0){dust(b.x,3,140);lift(b.x,2,80);}shake(5+i*.5);}
-    tw(s,.14,OUT,FW,1);tw(cam,.14,OUT,CDIM,.8);cm(.22,BOTH,CZ,1.16,PX,(b.x-240)*.6,PY,-22);tw(s,.16,OUT,FU,.9);Y(ult?.26:.17);tw(s,.13,IN,FU,1.02);Y(.12);s.t=99;
-    boom(bx,by,c,ult?118:78);wave(b.x,c,ult?310:200);wave(b.x,WHITE,150,.4);crack(b.x,c,ult?112:66);rock(b.x,ult?16:9);if(ult){pillar(b.x,64,c,.8,false);dome(b.x,150,c,.7);for(int i=0;i<3;i++)bolt(b.x,c,150);}h.go(.5,true);recoil(b,dir,28,ult?92:52);cm(.2,BACK,CZ,.98,PX,(b.x-240)*.2,PY,0,ROT,dir*.02);pose(a,HOLD,.2);Y(ult?.5:.34);
-  }
-  /** A hole opens in the air, everything falls in, and then it all comes back out at once. */
-  private void holeSuper(Actor a,Actor b,int c,float dir,float z,boolean ult,Hit h){
-    final float hx=cl(b.x+dir*(b.titan?-70:24),80,404),hy=GY-(ult?134:116),R0=ult?19:13;pose(a,FLOAT,.12);tw(a,.36,BOTH,PY,-20);cm(.4,BOTH,CZ,1.28,PX,(a.x-240)*.7,PY,-14);for(int i=0;i<3;i++){conv(a.x+dir*26,GY-66*a.s,c,7,100);Y(.1);}
-    pose(a,CAST,.07);final Fx o=add(BH,hx,hy,c,1,20);tw(o,.42,BACK,FR,R0);ring(hx,hy,c,120,.4);tw(cam,.25,OUT,CDIM,.8);cm(.4,BOTH,CZ,1.1,PX,(b.x-240)*.55,PY,-26);Y(.36);pose(b,GUARD,.1);final int n=ult?9:6;
-    for(int i=0;i<n;i++){
-      lift(b.x,3,130);conv(hx,hy,i%2!=0?c:WHITE,8,190);h.go(.45/n,false);if(i%2!=0)rock(b.x,3);pose(b,i%2!=0?FLY:HURT,.09);
-      if(!b.titan){tw(b,.12,OUT,PX,b.x+(hx-b.x)*.3);tw(b,.13,OUT,PY,-8-i*(ult?9:11),ROT,dir*i*.32);}tw(o,.13,OUT,FR,R0+i*(ult?4.2:3.6));shake(4+i*1.2);Y(.125);}
-    final float s0=b.s;if(!b.titan){pose(b,CURL,.06);tw(b,.24,IN,PX,hx,PY,hy-GY+8,ROT,dir*7,SZ,s0*.14);Y(.25);b.al=0;}else Y(.12);
-    tw(o,.26,IN,FR,2.5);tw(cam,.2,OUT,CDIM,.94);conv(hx,hy,WHITE,14,150);Y(ult?.46:.32);o.t=99;b.al=1;b.s=s0;b.rot=dir*.4;b.sq=0;cam.fl=calm?.12:.45;tw(cam,.4,OUT,CFL,0);
-    boom(hx,hy,c,ult?124:84);ring(hx,hy,WHITE,ult?260:180,.5);wave(b.x,c,ult?320:210);for(int q=-1;q<2;q+=2)slash(hx,hy,q*.18+(ult?0:PI/2),c,.4);if(ult){pillar(hx,50,c,.75,false);crack(b.x,c,100);}h.go(.55,true);recoil(b,dir,26,ult?96:60);cm(.2,BACK,CZ,.98,PX,0,PY,0,ROT,dir*.03);Y(ult?.5:.36);
-    pose(a,FLOAT,.1);tw(a,.18,IN,PY,0);Y(.18);dust(a.x,4);
-  }
   /** Time stands still. The hits wait in the air until the second hand moves again. */
   private void clockSuper(Actor a,Actor b,int c,float dir,float z,boolean ult,Hit h){
     final float R1=ult?132:106,fy=GY-122,x0=a.x;final int n=ult?13:8;final Fx f=add(CF,240,fy,c,5,30);f.u=true;f.a0=-2.62;final Fx[] mk=new Fx[n];pose(a,OVER,.14);tw(f,.42,BACK,FR,R1);cm(.4,BOTH,CZ,1.03,PX,0,PY,-12);conv(240,fy,c,10,160);Y(.34);
@@ -218,9 +211,9 @@ abstract class Fight extends Ink {
     pose(a,CURL,.12);tw(a,.15,OUT,AU,.35);tw(cam,.3,OUT,CDIM,.6);cm(.42,BOTH,CZ,1.3,PX,(a.x-240)*.62,PY,0);conv(a.x,y,c,8,110);Y(.13);pose(a,POWER,.13);a.pw=true;tw(a,.22,BACK,AU,ult?1.35:1);wave(a.x,c,ult?170:110);dust(a.x,6,120);shake(ult?9:5);if(ult){crack(a.x,c,60,1.4);bolt(a.x,c);}
     for(int i=0;i<(ult?3:1);i++){lift(a.x,3,70);conv(a.x,y,c,6,100);Y(.12);}
     final Cut k=new Cut();k.a=a;k.n=name;k.ult=ult;cut=k;Y(ult?.95:.72);cut=null;a.pw=false;
-    final Hit h=new Hit();h.a=a;h.b=b;h.d=d;h.crit=crit;
-    switch(move){case M_BARRAGE:barrageSuper(a,b,c,dir,z,ult,h);break;case M_SLAM:slamSuper(a,b,c,dir,z,ult,h);break;case M_SLASH:slashSuper(a,b,c,dir,z,ult,h);break;case M_NOVA:novaSuper(a,b,c,dir,z,ult,h);break;case M_DRAKE:drakeSuper(a,b,c,dir,z,ult,h);break;case M_HOLE:holeSuper(a,b,c,dir,z,ult,h);break;case M_CLOCK:clockSuper(a,b,c,dir,z,ult,h);break;default:beamSuper(a,b,c,dir,z,ult,h);}
-    if(h.left>.002)h.go(h.left,true);
+    final Hit h=hit(a,b,d,crit);final float size=b.s;final boolean own=art(who(a),a,b,c,dir,ult,h);
+    if(!own)switch(move){case M_BARRAGE:barrageSuper(a,b,c,dir,z,ult,h);break;case M_SLAM:slamSuper(a,b,c,dir,z,ult,h);break;case M_SLASH:slashSuper(a,b,c,dir,z,ult,h);break;case M_NOVA:novaSuper(a,b,c,dir,z,ult,h);break;case M_CLOCK:clockSuper(a,b,c,dir,z,ult,h);break;default:beamSuper(a,b,c,dir,z,ult,h);}
+    if(h.left>.002)h.go(h.left,true);if(own)tidy(a,b,dir,size);
     a.f=dir;b.al=1;b.ice=0;tw(cam,.3,OUT,CDIM,0,CICE,0);cm(.34,BOTH,CZ,1,PX,0,PY,0,ROT,0);tw(a,.35,OUT,AU,rest);tw(a,.2,OUT,PX,home(a),PY,0,ROT,0,SQ,0);pose(a,IDLE,.18);settle(b,.3);Y(.24);if(!gone(b))pose(b,IDLE,.18);Y(.12);
   }
 
@@ -334,9 +327,9 @@ abstract class Fight extends Ink {
     double d=might(u)*FM[u.form]*adv(f.type,E.ty)*(.92+R()*.16)*(E.k>0?1+(has(id,S_BOSS)+link(L_CROWN))/100:1);final boolean cr=R()*100<10+has(id,S_CRIT)+link(L_SHOW)+perk(0);if(cr)d*=1.6+crit()*.5;
     if(adv(f.type,E.ty)>1&&R()<.5)num(E.x,GY-120*E.s,"Weak!",GOLD,22);
     if(u.ki>=8){
-      u.ki=0;u.sc++;n[SUPERS]++;final int every=ultimate(id);final boolean ult=every>0&&u.sc%every==0;special(a,E,d*(ult?5:2.6)*(1+link(L_NIGHT)/100),f.move,ult?f.ult:f.sup,ult,cr,.42*u.form);u.fu+=22;
+      u.ki=0;u.sc++;n[SUPERS]++;final int every=ultimate(id);final boolean ult=every>0&&u.sc%every==0;special(a,E,d*(ult?5.6:2.85)*(1+link(L_NIGHT)/100),f.move,ult?f.ult:f.sup,ult,cr,.42*u.form);u.fu+=22;
       final float h=has(id,S_HEAL)+link(L_MEND);if(h>0&&hp>0){double v=mx*h/100;hp=Math.min(mx,hp+v);num(a.x,GY-90,"+"+fmt(v),0xff8affa0,26);}
-    }else{melee(a,E,d,3,cr);if(E.hp>0&&R()*100<has(id,S_COMBO)){num(a.x,GY-110,"Flurry!",WHITE,24);melee(a,E,d*.6,4,false);}}
+    }else{hitting(a,E,d,3,cr);if(E.hp>0&&R()*100<has(id,S_COMBO)){num(a.x,GY-110,"Flurry!",WHITE,24);melee(a,E,d*.6,4,false);}}
     u.fu+=20*(1+(has(id,S_FURY)+link(L_WILD))/100);u.tap=0;if(u.form>0&&--u.ft<=0){u.form=0;u.fu=0;a.l=look(id,0);a.au=0;ring(a.x,GY-50,WHITE,60,.35);}u.fu=Math.min(100,u.fu);if(u.two!=null&&fz!=null&&--fz.t<=0&&E.hp>0)split();
   }
   void enemyTurn(Unit u){
@@ -344,7 +337,7 @@ abstract class Fight extends Ink {
     final boolean sup=E.k>0&&E.c%(E.k==2?3:4)==0;final float more=13*(1+(has(id,S_FURY)+link(L_WILD))/100);
     if(!sup&&R()*100<has(id,S_DODGE)+link(L_SKY)){pose(E,DASH);E.gh=.3;tw(E,.17,OUT,PX,H.x+50);Y(.15);H.gh=.3;tw(H,.1,OUT,PX,90);pose(E,P1);num(H.x,GY-110,"Dodge!",0xff9ff3ff,28);Y(.25);tw(H,.15,OUT,PX,150);tw(E,.2,OUT,PX,330);pose(E,DASH);Y(.2);pose(E,IDLE);return;}
     if(!sup&&R()*100<has(id,S_COUNTER)){catchIt(E,H,might(u)*FM[u.form]*adv(FIGHTERS[id].type,E.ty)*1.1,.42*u.form);u.fu=Math.min(100,u.fu+more);return;}
-    if(sup)special(E,H,d*2,E.mv,E.sn!=null?E.sn:E.k==2?BMOVE[world()]:"Heavy Strike",false,false,E.ph>0?.6:0);else melee(E,H,d,E.k>0?3:2,false);
+    if(sup)special(E,H,d*2,E.mv,E.sn!=null?E.sn:E.k==2?BMOVE[world()]:"Heavy Strike",false,false,E.ph>0?.6:0);else hitting(E,H,d,E.k>0?3:2,false);
     lastStand(id);u.fu=Math.min(100,u.fu+more);
   }
   private void lastStand(int id){final float ls=has(id,S_LAST);if(hp<=0&&ls>0&&!last){last=true;hp=mx*ls/100;num(H.x,GY-110,"Last stand!",GOLD,30);ring(H.x,GY-50,GOLD,130,.35);}}

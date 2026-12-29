@@ -7,16 +7,16 @@ import static com.ringbreakers.game.Data.*;
 class Game extends Menu {
   /** What the game needs from the watch. */
   interface Wrist { void store(String code,long now); void prefs(); void check(); String status(); void restart(); int number(); void leave(); int reach(int what); void allow(int what); void offered(); void browse(); String fitting(); void fit(); String juice(); void look(boolean on); void route(double lat,double lng); }
-  Wrist wrist; boolean ready; int fps; float bye; private float pass; private float wait; private int awake=-1,awakeRank,awakeStep,fused=-1;
+  Wrist wrist; boolean ready; int fps; float bye; private float pass; private float wait; private int awake=-1,awakeRank,awakeStep,fused=-1,seen=-1,shown=-1; private float seenAt; // seen, shown: whose attacks to show, and whose were just shown
   /** Said once on the watch after this version arrives. */
-  static final String NOTES="A loot map of your real streets: Menu, Map. Star ore gives every piece of gear ten ranks. More gems from a tournament, daily tasks, step goals and the album. And the screen goes black while your arm is down, so the battery lasts longer.";
+  static final String NOTES="Every fighter now has a super attack and an ultimate of their own. Mythic, Cosmic and fused fighters also hit in their own way. To watch them all, open Team, pick a fighter and tap See the attacks.";
 
   /* ---------- scenes ---------- */
   @Override void Y(float s){script.pause(s);}
   @Override void save(){settle(0);if(wrist!=null)wrist.store(code(),System.currentTimeMillis());}
   void begin(){
     if(script!=null)script.stop();wait=0;
-    script=new Script(new Runnable(){public void run(){if(awake>=0){final int id=awake;awake=-1;awakening(id,awakeRank,awakeStep);}if(fused>=0){final int i=fused;fused=-1;fusing(FUSES[i]);}while(true){if(wild!=null)wildRun();else if(cup!=null)cupRun();else if(raid!=null)raidRun();else if(rushing)rushRun();else if(tboss>=0)trialRun();else fight();}}});
+    script=new Script(new Runnable(){public void run(){if(awake>=0){final int id=awake;awake=-1;awakening(id,awakeRank,awakeStep);}if(fused>=0){final int i=fused;fused=-1;fusing(FUSES[i]);}if(seen>=0){final int i=seen;seen=-1;showing(i);}while(true){if(wild!=null)wildRun();else if(cup!=null)cupRun();else if(raid!=null)raidRun();else if(rushing)rushRun();else if(tboss>=0)trialRun();else fight();}}});
   }
   /** Drops the scene on screen and starts the chosen fight straight away. */
   private void cutTo(){cut=null;banner=null;flash=null;fz=null;tws.clear();fx.clear();act.clear();H=null;E=null;jump=false;stopT=0;cam.reset();begin();}
@@ -101,7 +101,7 @@ class Game extends Menu {
   private int[] cup;
   /** Someone else's fighter. The later rounds bring more of their forms. */
   private Actor rival(int id,int r,int lv){
-    final int hi=r>3?2:r>1?1:0;final Fighter f=FIGHTERS[id];final Actor a=new Actor(look(id,0),560,-1,1.28);a.n=f.name;a.ty=f.type;a.mv=f.move;a.sn=f.sup;a.k=r>3?2:1;a.hp=a.mx=a.sh=ehp(lv)*(3+r*.7d);a.atk=eatk(lv)*(1.1d+.07d*r);if(hi>0){a.fs=new Look[hi+1];for(int i=0;i<=hi;i++)a.fs[i]=look(id,i);}return a;
+    final int hi=r>3?2:r>1?1:0;final Fighter f=FIGHTERS[id];final Actor a=new Actor(look(id,0),560,-1,1.28);a.id=id;a.n=f.name;a.ty=f.type;a.mv=f.move;a.sn=f.sup;a.k=r>3?2:1;a.hp=a.mx=a.sh=ehp(lv)*(3+r*.7d);a.atk=eatk(lv)*(1.1d+.07d*r);if(hi>0){a.fs=new Look[hi+1];for(int i=0;i<=hi;i++)a.fs[i]=look(id,i);}return a;
   }
   private double health(){double q=0;for(int id:team)q+=hpOf(id);return q;}
   /** Five fighters in a row, each a little stronger than the last. The team heals a good part in between. */
@@ -179,12 +179,19 @@ class Game extends Menu {
   private void fusing(int[] q){
     final Unit u=new Unit(),v=new Unit();u.id=q[0];u.form=maxForm(q[0]);v.id=q[1];v.form=maxForm(q[1]);final Actor a=hero(u),b=hero(v);a.x=a.lx=-60;b.x=b.lx=540;b.f=-1;E=H=null;act.clear();act.add(a);act.add(b);fx.clear();st=stage;Y(.15);fuse(a,b,look(q[2],0),FIGHTERS[q[2]].name,240);Y(.7);leave();
   }
+  /** One fighter's attacks, one after another, on somebody who doesn't mind. */
+  private void showing(int id){
+    final Own o=own[id];final Fighter f=FIGHTERS[id];final Unit u=new Unit();u.id=id;u.form=o!=null?maxForm(id):0;final double d=(o!=null?atk(id):f.atk*10d)*FM[u.form];final float rest=.42*u.form;
+    E=enemy(0,0,stage,stage);E.n="Training partner";E.hp=E.mx=E.sh=1e15;H=hero(u);H.x=H.lx=-60;cast(E,H);fx.clear();st=stage;Y(.1);pose(H,DASH,.05);tw(H,.4,OUT,PX,150);tw(E,.4,OUT,PX,330);Y(.42);pose(H,IDLE,.15);Y(.35);
+    if(f.rare>2){hitting(H,E,d,3,false);Y(.4);}special(H,E,d*2.85d,f.move,f.sup,false,false,rest);Y(.5);special(H,E,d*5.6d,f.move,f.ult,true,true,rest);Y(.6);shown=id;leave();
+  }
   private void leave(){H=null;act.clear();cam.x=cam.y=0;cam.z=1;cam.dim=0;}
 
   /* ---------- time ---------- */
   void update(float dt){
     now+=dt;if(bye>0&&(bye-=dt)<=0){bye=0;save();if(wrist!=null)wrist.leave();return;}
     if(outside()){if(town||senses()>1){stroll(dt);if((look-=dt)<=0&&placed){look=.7;if(scout(System.currentTimeMillis())>0&&mapT>1)buzz(0,60);}}menuTick(dt);return;}if(toMap){toMap=false;if(pg==0&&pq==null){show(MAPP,0);return;}}
+    if(shown>=0){final int i=shown;shown=-1;if(pg==0&&pq==null){if(own[i]!=null)show(HERO,i);else show(TEAM,0);scroll=seenAt;}}
     if((pass+=dt)>=2){travel(pass/60,System.currentTimeMillis(),null);pass=0;}
     if(flash!=null&&(flash.t+=dt)>flash.d)flash=null;if(pq!=null){T+=dt;pullTick(dt);}else for(float d=dt*speed*(walking?1.5:1);d>0;d-=.034)step(Math.min(d,.034));if(pg==0&&pq==null&&bye<=0&&flash==null)flyTick(dt);if(pg!=0)menuTick(dt);
   }
@@ -224,7 +231,7 @@ class Game extends Menu {
   }
   private void paint(Pen to,float dt){
     X=to;if(pq!=null){drawPull();return;}if(pg!=0){drawMenu(dt);if(bye>0)drawBye();return;}if(flash!=null){drawInk();return;}
-    dusked+=(dusk-dusked)*Math.min(1,dt*(dusk>dusked?1.5:9));if(Math.abs(dusk-dusked)<.01)dusked=dusk;drawArena(dt);drawFly();drawHud(dt);if(cut!=null)drawCut();drawButtons(dt);
+    dusked+=(dusk-dusked)*Math.min(1,dt*(dusk>dusked?1.5:9));if(Math.abs(dusk-dusked)<.01)dusked=dusk;gloom=dusked;drawArena(dt);drawFly();drawHud(dt);if(cut!=null)drawCut();drawButtons(dt);
     hushing+=(hushed-hushing)*Math.min(1,dt*(hushed>hushing?2:12));if(hushing>.01){if(low==null)low=Pen.grad(0,296,0x00000000,0,332,0xff000000);X.save();X.alpha=hushing;X.shader=low;X.fillRect(0,296,480,184);X.shader=null;X.line=0xff000000;X.width=30;X.ring(240,240,226);X.restore();}
     if(banner!=null)drawBanner();else drawToasts(dt);if(bye>0)drawBye();
   }
@@ -284,6 +291,7 @@ class Game extends Menu {
       case DO_RECALL:trips[a]=null;break;case DO_LOOP:loop=!loop;break;
       case DO_COLLECT:log=null;save();next();return;
       case DO_TELL:tell=a;if(wrist!=null)wrist.prefs();return;case DO_FIT:if(wrist!=null)wrist.fit();return;case DO_ALLOW:if(wrist!=null)wrist.allow(0);if(pg==ALLOW)next();return;case DO_PLACE:if(wrist!=null)wrist.allow(2);return;
+      case DO_SEE:{final int t=tboss;clear();tboss=t;seen=a;seenAt=scroll;shut();cutTo();return;}
       case DO_FUSE:if(!canFuse(a))return;merge(a);clear();fused=a;save();shut();cutTo();return;
       case DO_CLIMB:clear();farm=0;tboss=a;tlev=tr[a]+1;climb=true;cutTo();save();shut();return;
       case DO_REPEAT:if(tr[a]<1)return;clear();farm=0;tboss=a;tlev=tr[a];climb=false;cutTo();save();shut();return;

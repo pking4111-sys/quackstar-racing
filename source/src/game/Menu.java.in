@@ -13,7 +13,7 @@ abstract class Menu extends Chart {
   static final int PLUM=0xff4f3a69,GREY=0xff5a4768,DUSK=0xff6d5580,DARK=0xff2a1200,COIN=GOLD,GEM=0xffff8ad0,MEDAL=0xffffa653,SCRL=0xfff6e5bd,ORES=0xff7ff0d0,SOFT=0xffd9cbe0;
 
   // what a press does
-  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_POWER=23,DO_CLOSES=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32,DO_GROW=33,DO_RAID=34,DO_PICK=35,DO_SEND=36,DO_RECALL=37,DO_LOOP=38,DO_COLLECT=39,DO_TELL=40,DO_ALLOW=41,DO_FIT=42,DO_ASCEND=43,DO_FORGES=44,DO_TASK=45,DO_ALBUM=46,DO_CUP=47,DO_STEP=48,DO_SPOT=49,DO_ZOOM=50,DO_NEAREST=51,DO_ROUTE=52,DO_BATTLE=53,DO_HUNT=54,DO_PLACE=55,DO_TURN=56,DO_TOWN=57,DO_RUN=58,DO_GRAB=59;
+  static final int DO_PAGE=1,DO_HERO=2,DO_BACK=3,DO_CLOSE=4,DO_NEXT=5,DO_TRAIN=6,DO_AWAKEN=7,DO_LEAD=8,DO_PUT=9,DO_FORM=10,DO_SKILL=11,DO_PULL=12,DO_FORGE=13,DO_CLAIM=14,DO_STAGE=15,DO_FARM=16,DO_RUSH=17,DO_PAIR=18,DO_GIFT=19,DO_AUTO=20,DO_SPEED=21,DO_BUZZ=22,DO_POWER=23,DO_CLOSES=24,DO_CHECK=25,DO_WIPE=26,DO_LOAD=27,DO_POKE=28,DO_CLIMB=29,DO_REPEAT=30,DO_FUSE=31,DO_ZENITH=32,DO_GROW=33,DO_RAID=34,DO_PICK=35,DO_SEND=36,DO_RECALL=37,DO_LOOP=38,DO_COLLECT=39,DO_TELL=40,DO_ALLOW=41,DO_FIT=42,DO_ASCEND=43,DO_FORGES=44,DO_TASK=45,DO_ALBUM=46,DO_CUP=47,DO_STEP=48,DO_SPOT=49,DO_ZOOM=50,DO_NEAREST=51,DO_ROUTE=52,DO_BATTLE=53,DO_HUNT=54,DO_PLACE=55,DO_TURN=56,DO_TOWN=57,DO_RUN=58,DO_GRAB=59,DO_SEE=60;
   /** Stand-ins for a colour: the frames of Cosmic fighters and fusions run through several. */
   static final int RAINBOW=1,TWOTONE=2; private static Pen.Grad rainbow,twotone;
   /** The medal of each boss is an icon of its own colour, and so is each type's orb. */
@@ -23,7 +23,7 @@ abstract class Menu extends Chart {
   private static final class Hit { float x0,y0,x1,y1; int what,a; }
 
   int pg,arg,lf; float pgT; Got[] got; String asked="",askWho="",newsText="";
-  private float scroll,high,vel,want; private boolean drag,held; private float sx,sy,lx,ly; private long t0; private final float[] vy=new float[4]; private final long[] vt=new long[4]; private int vi;
+  float scroll; private float high,vel,want; private boolean drag,held; private float sx,sy,lx,ly; private long t0; private final float[] vy=new float[4]; private final long[] vt=new long[4]; private int vi;
   private final Hit[] hits=new Hit[110]; private int nh,what,whatA; // what the finger is on
   private int[] mine=new int[0]; private float stale;
 
@@ -247,8 +247,9 @@ abstract class Menu extends Chart {
     int made=0;for(int[] q:FUSES)if(own[q[2]]!=null)made++;final float at=cy;button("Fusion",fusable()?"A pair is ready":made+" of "+FUSES.length+" discovered",I_SWAP,0xff8a4be0,-1,null,true,DO_PAGE,FUS);if(fusable()&&at-scroll>-60&&at-scroll<480){X.save();X.translate(240,at-scroll+44);dot(166*K,-40*K);X.restore();}
     head("Links");int on=0;for(int i=0;i<LINK.length;i++)if(sharers(i)>1)shared[on++]=i;if(on==0)para("None shared. Teammates with the same link make each other stronger.",SOFT);else links(shared,on,true);
     head("Fighters "+mine.length+" of "+N);final int al=albCount();if(al>0)button("Album reward",al==1?"1 new fighter":al+" new fighters",I_GIFT,GOLD,I_GEM,"+"+albGems(),true,DO_ALBUM,0);
+    if(mine.length<N)para("Tap one you don't have yet to see their attacks.",SOFT);
     final int[] all=new int[N];int k=0;for(int i:mine)all[k++]=i;for(int r=COSMIC;r>=0;r--)for(int i=0;i<N;i++)if(own[i]==null&&FIGHTERS[i].rare==r)all[k++]=i;
-    for(int i=0;i<k;i+=3)if(row(142,8)){for(int j=0;j<3&&i+j<k;j++){final int id=all[i+j];final float x=(j-1)*118;final boolean in=own[id]!=null&&hit(x-58,-71,116,142,DO_HERO,id);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(id,maxForm(id),0,-14,94,0);if(canAwaken(id)||canZenith(id))dot(44,-60);name(FIGHTERS[id].name,0,55,112);X.restore();}X.restore();}
+    for(int i=0;i<k;i+=3)if(row(142,8)){for(int j=0;j<3&&i+j<k;j++){final int id=all[i+j];final float x=(j-1)*118;final boolean in=hit(x-58,-71,116,142,own[id]!=null?DO_HERO:DO_SEE,id);X.save();X.translate(x,0);if(in)X.scale(.95,.95);port(id,maxForm(id),0,-14,94,0);if(canAwaken(id)||canZenith(id))dot(44,-60);name(FIGHTERS[id].name,0,55,112);X.restore();}X.restore();}
   }
 
   private final int[] shared=new int[LINK.length];
@@ -297,7 +298,7 @@ abstract class Menu extends Chart {
     else if(at>0)button("Make team leader",null,I_CROWN,PLUM,-1,null,true,DO_LEAD,0);else{tag(I_CROWN,"Team leader",PLUM);tags();}
     head("Links");links(f.links,3,false);
     head("Forms");if(row(124,8)){for(int i=0;i<4;i++){final float x=(i-1.5)*87;final boolean in=hit(x-43,-62,86,124,DO_FORM,i);X.save();X.translate(x,0);if(in)X.scale(.95,.95);frame(tile(id,i),0,-16,68,i==lf?GOLD:DUSK);if(i>mf){X.fill=0xa81a0f18;X.round(-34,-50,68,68,16);icon(I_LOCK,0,-16,36,CRM);}name(i==0?"Base":i<=mf?"x"+FM[i]:i==3?"Zenith 3":"At "+RANK[i==1?1:3],0,42,84);X.restore();}X.restore();}
-    head("Skills");skill(I_STAR,0xfff08a24,f.sup,"Super attack, fires when ki is full",true,-1,0,-1);skill(I_VOLT,RED,f.ult,o.aw<4?"Ultimate, opens at LR":o.z>6?"Ultimate, every second super":"Ultimate, every third super",o.aw>=4,-1,0,-1);
+    head("Skills");button("See the attacks",null,I_SWORD,PLUM,-1,null,true,DO_SEE,id);skill(I_STAR,0xfff08a24,f.sup,"Super attack, fires when ki is full",true,-1,0,-1);skill(I_VOLT,RED,f.ult,o.aw<4?"Ultimate, opens at LR":o.z>6?"Ultimate, every second super":"Ultimate, every third super",o.aw>=4,-1,0,-1);
     for(int i=0;i<5;i++){final boolean u=o.lv>=SKL[i];final int k=f.skills[i],l=o.sl[i];skill(SKI[k],0xff3f7fd0,SKN[k],u?skillText(k,l):"Learned at level "+SKL[i],u,u?l:-1,l<5?l*2:0,i);}
   }
   /** The climb past the usual limit: seven steps, paid for with one boss's medals. */

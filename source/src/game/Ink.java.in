@@ -3,7 +3,7 @@ package com.ringbreakers.game;
 import java.util.ArrayList;
 
 /** Impact frames: for a few hundredths of a second the whole picture turns to ink. */
-abstract class Ink extends Stage {
+abstract class Ink extends Magic {
   static final int F_HIT=0,F_BURST=1,F_PULSE=2,F_GRIP=3;
   // how long each picture stays, and which one it is: white paper, black, the aura's colour, or a fist caught in an open hand
   private static final float[][] STAY={{.05,.05},{.06,.06,.07},{.055},{.06,.27,.05}};
@@ -36,7 +36,7 @@ abstract class Ink extends Stage {
     final int paper=k==0?0xfffffdf6:k==1?0xff140b14:f.c,line=k==0?INK:WHITE,man=k==1?WHITE:INK,rim=k==0?paper:k==1?f.c:WHITE;
     X.save();X.fill=paper;X.fillRect(0,0,480,480);X.translate(240,GY-40);X.scale(cam.z,cam.z);if(cam.r!=0)X.rotate(cam.r);X.translate(-240-cam.x,-(GY-40)-cam.y);
     speedLines(f.x,f.y,line,54,95,sd);if(k!=1)spikes(f.x,f.y,130,13,k==0?f.c:INK,sd);spikes(f.x,f.y,k==1?120:96,13,k==1?f.c:WHITE,sd+7);
-    for(int j=0;j<act.size();j++){final Actor a=act.get(j);if(a.al<.5)continue;shadow(a,-3.5,0,rim);shadow(a,3.5,0,rim);shadow(a,0,-3.5,rim);shadow(a,0,3.5,rim);shadow(a,0,0,man);}X.restore();
+    for(int j=0;j<fx.size();j++)inked(fx.get(j),man,rim);for(int j=0;j<act.size();j++){final Actor a=act.get(j);if(a.al<.5)continue;shadow(a,-3.5,0,rim);shadow(a,3.5,0,rim);shadow(a,0,-3.5,rim);shadow(a,0,3.5,rim);shadow(a,0,0,man);}X.restore();
   }
 
   private void bar(float w,int f,float... p){X.begin();X.moveTo(p[0],p[1]);for(int i=2;i<p.length;i+=2)X.lineTo(p[i],p[i+1]);X.line=INK;X.width=w+15;X.stroke();X.line=f;X.width=w;X.stroke();}

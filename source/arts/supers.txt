@@ -1,0 +1,747 @@
+# Every fighter's super attack, written once for the browser game and the watch. arts.js turns this into both.
+# a = who attacks, b = who gets hit, c = the colour of the aura, dir = 1 to the right, ult = the ultimate, h.go(share, big) lands a hit.
+# x0 = where a stands, hy = chest height, bx/by = where b gets hit.
+
+gen hopHome(Actor a)
+  pose(a,FLOAT,.08);go(a,.3,HOP,PY,-58);go(a,.3,LIN,PX,home(a));go(a,.1,OUT,ROT,0,SQ,0);wait(.3);go(a,.05,OUT,PY,0);dust(a.x,4,90);
+end
+fn quake(Actor b,int c,float r)
+  wave(b.x,c,r*2.4,.6);wave(b.x,WHITE,r*1.5,.42);crack(b.x,c,r*.9,1.8);dust(b.x,9,200);shake(10+r*.1);
+end
+fn shower(int sh,float x,float y,int c,int n,float v,float s)
+  for(int i=0;i<n;i++){float q=R()*PI*2;Prop p=prop(sh,x,y,s*(.6+R()*.7),i%4==3?mix(c,WHITE,.5):c);p.vx=cos(q)*v*(.35+R());p.vy=sin(q)*v*(.35+R())-60;p.g=420;p.spin=(R()-.5)*16;p.rot=q;p.d=.55+R()*.45;p.fade=.25;p.bit=true;}
+end
+fn stream(int sh,float x,float y,float ang,float wide,int c,int n,float v,float s,float life)
+  for(int i=0;i<n;i++){float q=ang+(R()-.5)*wide,w=v*(.7+R()*.6);Prop p=prop(sh,x,y,s*(.6+R()*.8),i%4==3?mix(c,WHITE,.55):c);p.vx=cos(q)*w;p.vy=sin(q)*w;p.spin=(R()-.5)*14;p.rot=q;p.d=life*(.7+R()*.6);p.fade=life*.4;p.bit=true;}
+end
+fn fall(int sh,int c,int n,float s,float v)
+  for(int i=0;i<n;i++){Prop p=prop(sh,-40+R()*560,-30-R()*240,s*(.6+R()*.8),i%3==2?mix(c,WHITE,.5):c);p.vx=(R()-.5)*60;p.vy=v*(.7+R()*.6);p.spin=(R()-.5)*7;p.rot=R()*6;p.d=1.1+R()*.8;p.fade=.3;p.bit=true;}
+end
+fn splash(float x,float y,int c,int n,float v)
+  for(int i=0;i<n;i++){float q=-PI*.5+(R()-.5)*2.2,w=v*(.5+R()*.8);Prop p=prop(BEAD,x+(R()-.5)*30,y,.7+R()*.9,i%3==0?WHITE:c);p.vx=cos(q)*w;p.vy=sin(q)*w;p.g=950;p.d=.6+R()*.4;p.fade=.2;p.bit=true;}
+end
+fn Prop thing(int sh,float x,float y,float s,int c,float glow)
+  Prop p=prop(sh,x,y,0,c);p.glow=glow;go(p,.22,BACK,SC,s);return p;
+end
+
+# ---------------------------------------------------------------- Rare
+art kiro
+  // a spear of fire grows between the hands, turns once overhead and is thrown
+  pose(a,HOLD,.12);eye(.4,BOTH,CZ,1.34,PX,(a.x-240)*.8,PY,-8);
+  Prop l=prop(LANCE,a.x+dir*8,hy,.1,c);l.sx=dir;l.glow=70;go(l,ult?.8:.4,BACK,SC,ult?1.55:1);
+  if(ult){for(int i=0;i<22;i++){Prop s=prop(DISC,a.x+(R()-.5)*440,30+R()*130,.12+R()*.14,i%3==0?GOLD:c);s.glow=90;lob(s,a.x+dir*(R()-.5)*130,hy,50+R()*60,.34);s.d=.35;if(i%2==0)wait(.035);}}
+  for(int i=0;i<3;i++){conv(l.x,l.y,c,6,100);wait(.09);}
+  pose(a,OVER,.1);go(l,.32,BOTH,PY,GY-122*a.s,ROT,dir*PI*2);for(int i=0;i<3;i++){ring(a.x,GY-122*a.s,c,60+i*26,.26);spark(l.x,l.y,c,5,260);wait(.11);}
+  l.rot=0;pose(a,WP,.08);go(l,.12,OUT,PX,a.x-dir*26,PY,hy-10);go(a,.12,OUT,PX,a.x-dir*12);eye(.2,BOTH,CZ,1.16,PX,(a.x-240)*.4);wait(.15);
+  pose(a,CAST,.05);a.gh=.2;go(a,.1,OUT,PX,a.x+dir*30);go(l,.15,IN,PX,bx,PY,by);eye(.2,BOTH,CZ,1.06,PX,(b.x-240)*.4,PY,0);shake(8);
+  for(int i=0;i<4;i++){wait(.036);spark(l.x-dir*50,l.y,c,4,150);}
+  // it goes in and stays in
+  h.go(ult?.2:.35,false);pose(b,HURT,.05);spark(bx,by,WHITE,14,420);ring(bx,by,c,90,.3);go(l,.34,OUT3,PX,bx+dir*22);tb(b,.34,OUT3,PX,cl(b.x+dir*22,60,414));wait(.14);
+  for(int i=0;i<(ult?6:3);i++){h.go(ult?.05:.06,false);stream(FLAME,l.x-dir*(60-i*14),l.y,-PI*.5,.9,c,2,110,.5,.4);shake(4+i);wait(.07);}
+  kill(l);if(ult){blast(bx,by,c);pillar(b.x,58,c,.8);for(int i=0;i<12;i++){float q=i*PI/6;Prop s=prop(DISC,bx,by,.24,i%2==0?GOLD:c);s.glow=70;s.vx=cos(q)*420;s.vy=sin(q)*420;s.d=.4;s.fade=.2;}}
+  boom(bx,by,c,ult?122:78);quake(b,c,ult?110:64);h.go(1,true);recoil(b,dir,28,ult?90:50);eye(.2,BACK,CZ,ult?.96:1,PX,(b.x-240)*.2);wait(ult?.45:.34);
+end
+
+art maris
+  // the ground turns into a whirlpool, and a flower of water opens around the enemy
+  pose(a,OVER,.14);go(a,.4,BOTH,PY,-20);eye(.4,BOTH,CZ,1.14,PX,(b.x-240)*.45,PY,-12);
+  Prop w=prop(POOL,b.x,GY+6,.1,c);w.u=true;w.flat=true;w.spin=-7*dir;go(w,.4,OUT,SC,ult?2.3:1.6);
+  for(int i=0;i<3;i++){splash(b.x,GY,c,4,240);tb(b,.12,OUT,PY,-5-i*5,ROT,(i%2==0?-.08:.08));wait(.1);}
+  int n=ult?8:6;Prop[] p=new Prop[n];for(int i=0;i<n;i++){float q=i-(n-1)*.5;p[i]=prop(WPETAL,b.x+q*(ult?17:18),GY+6,0,i%2==0?c:mix(c,WHITE,.35));p[i].rot=q*(ult?.3:.4);p[i].u=i%2==0;go(p[i],.3,BACK,SC,ult?2:1.55);splash(p[i].x,GY,c,2,260);if(i%2==0)h.go(.05,false);wait(.045);}
+  // it closes
+  pose(a,CURL,.12);for(int i=0;i<n;i++){float q=i-(n-1)*.5;go(p[i],.22,BOTH,ROT,-q*.11,PX,b.x+q*12,SC,ult?2.1:1.65);}conv(bx,by,c,10,130);pose(b,GUARD,.1);wait(.24);
+  if(ult){ // and the moon goes down in it
+    dim(.9,.2);Prop m=prop(MOON,b.x+dir*30,-70,1.25,#dff4ff);m.glow=170;eye(.5,BOTH,CZ,.98,PY,-34);go(m,.75,IN,PX,b.x,PY,GY-70);for(int i=0;i<6;i++){conv(m.x,m.y,WHITE,4,120);shake(2+i);wait(.12);}kill(m);flash(.5,.4);dome(b.x,150,#dff4ff,.7);h.go(.25,false);
+  }
+  // and bursts open
+  pose(a,BURST,.06);for(int i=0;i<n;i++){float q=i-(n-1)*.5;go(p[i],.2,OUT,ROT,q*.62,SC,ult?2.7:2,PX,b.x+q*22);out(p[i],.34);}out(w,.4);
+  jet(b.x,ult?230:140,ult?60:38,c,.55);splash(b.x,GY-60,c,ult?26:16,520);wave(b.x,c,ult?300:200,.6);wave(b.x,WHITE,150,.4);shake(16);h.go(1,true);recoil(b,dir,20,ult?104:74);eye(.2,BACK,CZ,1,PX,(b.x-240)*.25,PY,0);wait(ult?.46:.36);go(a,.14,IN,PY,0);wait(.1);
+end
+
+art bront
+  // he rips a block out of the ground, lifts it over his head and brings it down
+  int g=#8a7a6c;float qx=a.x+dir*46;pose(a,CROUCH,.1);go(a,.12,OUT,SQ,-.12);crack(qx,c,48,1.2);eye(.3,BOTH,CZ,1.24,PX,(a.x-240)*.7,PY,4);wait(.14);
+  Prop q=prop(BLOCK,qx,GY+60,ult?1.35:1.12,g);go(q,.3,OUT,PY,GY-32);rock(qx,8);dust(qx,7,150);shake(9);pose(a,KNEE,.1);wait(.24);
+  pose(a,OVER,.12);go(a,.1,OUT,SQ,.04);go(q,.24,BOTH,PX,a.x,PY,GY-(ult?172:160));go(q,.24,BOTH,ROT,-dir*.12);wait(.27);lift(a.x,4,70);
+  // up, and over
+  go(a,.24,OUT,PY,-86,PX,a.x+dir*70);go(q,.24,OUT,PY,GY-256,PX,a.x+dir*80);eye(.24,BOTH,CZ,1.04,PX,(b.x-240)*.3,PY,-46);dust(a.x,8,150);wait(.24);
+  pose(a,SMASH,.06);go(q,.15,IN3,PX,b.x,PY,GY-32,ROT,0);go(a,.2,IN,PY,-30);wait(.14);
+  tb(b,.05,OUT,SQ,-.55);rock(b.x,14);quake(b,c,ult?76:88);h.go(ult?.2:.6,!ult);eye(.18,BACK,CZ,1.1,PX,(b.x-240)*.4,PY,-10);wait(.16);
+  if(ult){
+    for(int i=0;i<3;i++){Prop k=prop(BLOCK,b.x+(i%2==0?7:-7),-90,1.2-i*.08,mix(g,WHITE,i*.09));go(k,.13,IN3,PY,GY-94-i*56);wait(.12);h.go(.08,false);rock(b.x,5);dust(b.x,5,150);shake(10+i*2);out(k,.9-i*.1);wait(.05);}
+    pose(a,OVER,.1);dim(.85,.2);Prop m=prop(PEAK,b.x,-20,1.7,#7d6a5a);eye(.3,BOTH,CZ,.94,PX,0,PY,-30);go(m,.34,IN3,PY,GY+4);wait(.33);flash(.4,.3);quake(b,c,130);rock(b.x,20);h.go(1,true);wait(.34);out(m,.25);
+  }
+  shower(CHUNK,b.x,GY-34,g,ult?22:14,330,1);kill(q);tb(b,.2,BACK,SQ,0);h.go(1,true);recoil(b,dir,16,ult?90:60);wait(.26);
+  run hopHome(a);
+end
+
+art zeph
+  // palm after palm from far away, each one a blade of wind, until they turn into a tornado
+  int n=ult?15:9;eye(.3,BOTH,CZ,1.06,PX,(b.x-240)*.25);pose(a,HOLD,.1);wait(.12);
+  for(int i=0;i<n;i++){
+    pose(a,i%2==0?P1:P2,.04);go(a,.05,OUT,PX,x0+dir*(i%2==0?10:2));Prop g=prop(GUST,a.x+dir*30,hy+(R()-.5)*44,.5,i%3==0?WHITE:c);g.sx=dir;g.rot=(R()-.5)*.9;lob(g,bx,by+(R()-.5)*50,(R()-.5)*150,.2);go(g,.2,LIN,SC,1.1);g.d=.21;
+    if(i>2){h.go(.42/n,false);recoil(b,dir,3,0);spark(bx,by,c,2,240);}wait(ult?.05:.06);}
+  pose(a,OVER,.12);Prop t=twist(b.x,ult?270:170,ult?96:62,c);t.sy=.1;go(t,.3,OUT,SY,1);dust(b.x,8,170);eye(.3,BOTH,CZ,ult?.98:1.06,PX,(b.x-240)*.35,PY,-34);pose(b,FLY,.1);tb(b,.6,OUT,PY,-84,ROT,dir*PI*4);
+  for(int i=0;i<7;i++){h.go(.03,false);lift(b.x,3,120);conv(b.x,GY-90,c,4,150);if(i%2==0)dust(b.x,3,180);shake(4+i);wait(.085);}
+  if(ult){ // in the middle of it there is no wind at all, only him
+    go(a,.16,OUT,PY,-330);a.gh=.2;wait(.18);blink(a,b.x,-330);pose(a,OVER,.05);dim(.9,.1);out(t,.5);wait(.22);pose(a,DIVE,.05);a.gh=.4;go(a,.12,IN3,PY,-70);wait(.12);tb(b,.09,IN3,PY,0);go(a,.09,LIN,PY,-14);wait(.08);stamp(b.x,GY-40,c);for(int i=0;i<8;i++){Prop g=prop(GUST,b.x,GY-40,1.3,i%2==0?c:WHITE);g.rot=i*PI*.25;g.vx=cos(g.rot)*380;g.vy=sin(g.rot)*380;g.d=.34;g.fade=.2;}quake(b,c,115);h.go(1,true);recoil(b,dir,26,60);wait(.4);run hopHome(a);
+  }else{out(t,.3);ring(b.x,GY-100,WHITE,170,.4);wave(b.x,c,220,.6);h.go(1,true);recoil(b,dir,36,96);shake(15);wait(.38);}
+end
+
+art jolt
+  // he runs along right angles and leaves a live wire behind him
+  float w=ult?92:70,u=giant(b)?by-54:by-58,l=GY-14;float[] px={a.x+dir*20,b.x-dir*w,b.x-dir*w,b.x+dir*w*.8,b.x+dir*w*.8,b.x-dir*w*.45,b.x-dir*w*.45,b.x+dir*w*.35},py={hy,hy,u,u,l,l,by+4,by+4};int n=8;
+  pose(a,IAI,.12);eye(.2,BOTH,CZ,1.12,PX,(b.x-240)*.4,PY,-6);glint(a.x+dir*16,GY-34*a.s,WHITE,50,.24);wait(.2);if(ult)dim(1,.12);
+  Prop[] r=new Prop[ult?2:1];for(int j=0;j<(ult?2:1);j++){
+    Prop z=wire(j==0?c:WHITE,5);z.dots=true;for(int i=0;i<n;i++)knot(z,j==0?px[i]:b.x*2-px[n-1-i],j==0?py[i]:py[n-1-i]);r[j]=z;a.gh=.8;
+    for(int i=1;i<n;i++){float x1=j==0?px[i]:b.x*2-px[n-1-i],y1=j==0?py[i]:py[n-1-i];pose(a,i%3==0?KICK:i%3==1?CUT:P1,.03);go(a,.05,LIN,PX,x1,PY,min(0,y1-GY+46*a.s));go(z,.05,LIN,FU,i/(n-1.0));wait(.05);spark(x1,y1,i%2==0?WHITE:c,5,220);h.go(.03,false);if(i>1)pose(b,i%2==0?HURT:GUARD,.04);}}
+  blink(a,b.x-dir*(w+34),0);a.f=dir;pose(a,IAI,.08);dust(a.x,3,60);wait(ult?.34:.18);
+  // the circuit closes
+  for(int k=0;k<3;k++){for(Prop z:r)z.al=.25;wait(.035);for(Prop z:r)z.al=1;shake(5);wait(.035);}
+  for(Prop z:r){go(z,.22,LIN,FW,14);out(z,.26);}for(int i=0;i<n;i++){spark(px[i],py[i],WHITE,4,300);if(i%2==0)bolt(px[i],c,20);}
+  if(ult){flash(.7,.4);stamp(bx,by,c);dim(.7,.2);for(int i=0;i<3;i++)slash(bx,by,-.8+i*.8,c,.5);}
+  ring(bx,by,WHITE,ult?210:130,.4);wave(b.x,c,ult?280:190,.55);h.go(1,true);recoil(b,dir,26,ult?80:44);wait(ult?.44:.32);
+end
+
+art pip
+  // he only wants to drop something off
+  int n=ult?9:6;float top=GY-24;eye(.3,BOTH,CZ,1.08,PX,(b.x-240)*.35,PY,-18);
+  for(int i=0;i<n;i++){
+    float s=i%2==0?1:-1,x1=b.x-dir*s*96;a.f=dir*s;pose(a,DASH,.03);a.gh=.2;go(a,.09,LIN,PX,x1,PY,i%3==1?-60:0);wait(.075);pose(a,CAST,.03);
+    Prop q=prop(BOX,a.x,GY+a.y-60,.5+R()*.3,i%3==0?#e23b22:i%3==1?#3f7fd0:#2f9a5a);q.spin=dir*8;lob(q,b.x+(R()-.5)*(i<3?46:26),top-(i<3?0:36)-(i>5?34:0),60,.2);q.d=ult?2.4:1.7;if(i>1){h.go(.06,false);tb(b,.08,OUT,SQ,-.1-i*.02);if(i==n-1)num(b.x,GY-140,"Heavy!",CRM,24);}wait(.03);q.spin=0;}
+  a.f=dir;go(a,.12,OUT,PX,b.x-dir*92,PY,0);pose(a,HOLD,.08);wait(.16);
+  if(ult){ // one more. This one comes by air
+    Prop k=prop(CHUTE,b.x+dir*20,-120,1.15,#ff5a4a),x=prop(BOX,b.x+dir*20,-30,1.9,#ffd23e);go(k,.7,LIN,PY,GY-290,PX,b.x);go(x,.7,LIN,PY,GY-206,PX,b.x);eye(.5,BOTH,CZ,.94,PY,-60);pose(b,GUARD,.1);wait(.7);out(k,.3);k.vy=-120;k.vx=dir*60;go(x,.13,IN3,PY,GY-46);wait(.12);h.go(.2,false);quake(b,c,90);b.al=0;pose(a,WU,.08);wait(.24);
+    // wrong address
+    Prop m=prop(STAMP,b.x,GY-50,3,#e23b22);m.rot=-.2;go(m,.1,IN,SC,.9);wait(.1);word("RETURN TO SENDER",b.x,GY-50,25,#e23b22,.55).rot=-.2;shake(10);wait(.4);kill(m);pose(a,KICK,.05);go(a,.08,OUT,PX,b.x-dir*58);wait(.05);stamp(b.x-dir*30,GY-40,c);go(x,.5,OUT,PX,b.x+dir*150,PY,-160,ROT,dir*14);wait(.5);b.al=1;kill(x);
+  }else{Prop m=prop(STAMP,b.x,GY-58,2.6,#e23b22);m.rot=-.25;go(m,.09,IN,SC,.75);wait(.09);word("SIGNED",b.x,GY-58,24,#e23b22,.45).rot=-.25;shake(8);wait(.26);kill(m);}
+  shower(BOX,b.x,GY-50,#ffd23e,ult?12:9,420,.36);shower(LEAF,b.x,GY-60,#fff6e6,14,380,.9);ring(b.x,GY-50,c,150,.4);quake(b,c,70);h.go(1,true);recoil(b,dir,22,ult?96:64);wait(.34);
+end
+
+art moss
+  // he lies down. It gets quiet. Then something the size of a hill rolls over in its sleep
+  pose(a,CURL,.3);go(a,.3,OUT,ROT,-dir*1.2,PY,10);eye(.5,BOTH,CZ,1.24,PX,(a.x-240)*.7,PY,4);wait(.25);
+  for(int i=0;i<3;i++){Prop z=word("z",a.x+dir*(18+i*4),GY-60-i*10,26+i*9,mix(c,WHITE,.5),1.3);z.vx=dir*(70+i*14);z.vy=-34;z.rot=.2;pose(b,IDLE,.2);wait(.17);}
+  if(ult){ // the whole garden hears him
+    dim(.7,.3);eye(.3,BOTH,CZ,1.04,PX,(b.x-240)*.3,PY,-14);wait(.1);for(int i=0;i<7;i++){float s=i%2==0?1:-1,x1=b.x+s*(24+i*12);Prop r=prop(ROOT,x1,GY+8,.1,#7a9a4a);r.sx=-s;r.u=i%3==0;go(r,.2,BACK,SC,.8+R()*.4);rock(x1,3);dust(x1,3,90);out(r,1.7);if(i>1)h.go(.05,false);pose(b,i%2==0?HURT:GUARD,.06);go(r,.3,BOTH,ROT,-s*.35);shake(5+i);wait(.09);}
+    for(int i=0;i<5;i++){Prop f=thing(BLOOM,b.x-90+i*44,GY-16-R()*16,.36+R()*.2,i%2==0?#ff9ad8:#ffd23e,0);out(f,1.4);wait(.03);}
+  }
+  a.rot=0;a.al=0;Prop q=prop(BOULDER,a.x,GY-40,ult?1.75:1.3,#8a7a66);q.sc=.6;go(q,.2,BACK,SC,ult?1.75:1.3);wait(.12);lift(a.x,4,60);
+  eye(.3,BOTH,CZ,1.06,PX,(b.x-240)*.3,PY,0);go(q,.34,IN,PX,b.x-dir*30,ROT,dir*6);for(int i=0;i<4;i++){dust(q.x,3,110);shake(4+i*2);wait(.08);}
+  h.go(.4,true);tb(b,.06,OUT,SQ,-.5);rock(b.x,8);quake(b,c,70);go(q,.36,LIN,PX,b.x+dir*230,ROT,dir*14);wait(.36);
+  // and rolls back the other way
+  q.sc*=1.1;go(q,.32,IN,PX,b.x,ROT,-dir*3);tb(b,.12,BACK,SQ,0);pose(b,HURT,.1);wait(.31);h.go(1,true);recoil(b,-dir,18,ult?96:66);quake(b,c,ult?120:86);rock(b.x,12);eye(.18,BACK,CZ,1);go(q,.4,OUT,PX,x0,ROT,-dir*12);wait(.4);
+  kill(q);a.al=1;blink(a,x0,0);pose(a,CROUCH,.05);word("huh?",a.x,GY-120*a.s,26,CRM,.5);wait(.16);
+end
+
+# ---------------------------------------------------------------- Epic
+art suri
+  // lanterns go up one by one. Then they all come down at once
+  int n=ult?16:8;dim(.86,.3);eye(.4,BOTH,CZ,ult?.98:1.06,PX,(b.x-240)*.25,PY,-40);pose(a,OVER,.15);Prop[] p=new Prop[n];
+  for(int i=0;i<n;i++){float q=(i+.5)/n,x1=b.x+(q-.5)*(ult?330:210),y1=GY-162-sin(q*PI)*(ult?36:24)-(i%3)*22;p[i]=prop(LANTERN,a.x+dir*18,hy-20,.3,i%3==0?#ffb04a:i%3==1?#ff6a4a:#ffd23e);p[i].c2=GOLD;p[i].glow=52;lob(p[i],cl(x1,40,440),y1,20,.5);go(p[i],.4,OUT,SC,ult?.8:.95);if(i%4==0)pose(a,i%8==0?CAST:OVER,.08);wait(ult?.045:.07);}
+  wait(.2);for(int i=0;i<n;i++)go(p[i],.4,BOTH,ROT,i%2==0?.16:-.16);pose(a,HOLD,.12);wait(.3);
+  // one clap
+  pose(a,CAST,.05);ring(a.x+dir*24,hy,WHITE,110,.3);wave(a.x,c,150,.4);wait(.08);
+  for(int i=0;i<n;i++){int j=(i*5)%n;lob(p[j],bx+(R()-.5)*50,by+(R()-.5)*50,-20,.17);p[j].spin=(R()-.5)*20;if(i>1){int k=((i-2)*5)%n;kill(p[k]);boom(p[k].x,p[k].y,p[k].c,20+R()*8,.36);h.go(.55/n,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,dir,2,0);}wait(ult?.05:.07);}
+  for(int i=n-2;i<n;i++){int k=(i*5)%n;kill(p[k]);boom(p[k].x,p[k].y,p[k].c,24,.36);wait(.05);}
+  if(ult){Prop k=prop(LANTERN,b.x,-160,4.4,#ff8a3a);k.c2=GOLD;k.glow=70;pose(a,OVER,.1);go(k,.6,BOTH,PY,96);eye(.5,BOTH,CZ,.92,PY,-50);wait(.62);pose(a,SMASH,.06);go(k,.2,IN3,PY,GY-60,SC,3.4);wait(.19);kill(k);blast(bx,by,c);pillar(b.x,70,c,.9);fall(EMBER,GOLD,24,1,200);}
+  boom(bx,by,c,ult?130:74);quake(b,c,ult?120:66);h.go(1,true);recoil(b,dir,24,ult?92:50);wait(ult?.5:.34);
+end
+
+art tam
+  // he does nothing for a while. He has time
+  pose(a,CURL,.35);eye(.6,BOTH,CZ,1.3,PX,(a.x-240)*.75,PY,-2);dim(.45,.3);go(a,.3,OUT,AU,.12);Prop t=word(". . .",a.x,GY-118*a.s,34,CRM,ult?2:1);
+  if(ult){int[] k={#ff9ad8,#ffd23e,#d9782e,#ffffff};for(int i=0;i<4;i++){Prop s=back(FLAT,k[i]);s.al=.34;out(s,.46);fall(i==0?PETAL:i==1?EMBER:i==2?LEAF:SNOW,k[i],15,i==1?1.8:1.3,680);wait(.38);}}
+  else{for(int i=0;i<3;i++){Prop f=prop(LEAF,a.x+dir*(40+i*46),30-i*36,1.2,#d9782e);f.vy=230;f.vx=-dir*30;f.spin=3-i*2;f.d=1.2;f.fade=.2;}wait(.75);}
+  // one finger
+  a.gh=.3;go(a,.05,LIN,PX,b.x-dir*56*b.s);wait(.06);pose(a,P1,.04);eye(.08,OUT,CZ,1.42,PX,(b.x-240)*.8,PY,-10);wait(.05);glint(bx-dir*14,by,WHITE,26,.4);num(bx,by-60,"poke",CRM,24);wait(ult?.55:.34);
+  // it arrives a moment later
+  stamp(bx,by,c);dim(.8,.05);eye(.15,BACK,CZ,.98,PX,(b.x-240)*.2,PY,0);for(int i=0;i<(ult?7:4);i++){Prop r=prop(PALM,bx+dir*i*(ult?30:26),by,ult?1.2+i*.5:.7+i*.3,i%2==0?c:WHITE);r.al=.9;r.rot=dir*PI*.5;out(r,.28+i*.05);ring(bx+dir*i*34,by,i%2==0?WHITE:c,70+i*30,.36);}
+  if(ult){flash(.8,.6);pillar(b.x,64,c,.9);dome(b.x,170,c,.7);}wave(b.x,WHITE,ult?340:240,.6);crack(b.x,c,ult?120:80,2);shake(20);h.go(1,true);recoil(b,dir,40,ult?110:86);wait(ult?.6:.42);
+  pose(a,HOLD,.2);wait(.1);
+end
+
+art vesper
+  // first the light goes, then she does
+  int n=ult?8:4;float[] q=new float[n];pose(a,IAI,.14);eye(.3,BOTH,CZ,1.16,PX,(b.x-240)*.4,PY,-4);wait(.12);dim(1,.14);go(a,.12,LIN,AL,0);stream(PETAL,a.x,hy,-PI*.5,3,#2a2440,8,90,1,.4);wait(.24);
+  for(int i=0;i<n;i++){q[i]=-1.2+i*(2.4/(n-1.0))+(R()-.5)*.24;if(i==n-1)q[i]=0;float r=ult?300:200;Prop w=wire(WHITE,1.7);knot(w,bx-cos(q[i])*r,by-sin(q[i])*r*.8);knot(w,bx+cos(q[i])*r,by+sin(q[i])*r*.8);go(w,.05,LIN,FU,1);w.d=1.1;w.fade=.3;wait(ult?.06:.08);}
+  // she is already behind you, putting the blade away
+  blink(a,b.x+dir*(ult?96:84),0);pose(a,IAI,.05);go(a,.1,LIN,AL,1);wait(ult?.5:.34);glint(a.x-dir*12,GY-34*a.s,WHITE,36,.22);wait(.16);
+  // only now does it open
+  dim(.72,.06);if(ult)stamp(bx,by,c);for(int i=0;i<n;i++){slash(bx+(R()-.5)*20,by+(R()-.5)*20,q[i]*.8,i%2==0?c:WHITE,.42);h.go(.4/n,false);if(ult)wait(.02);}shower(PETAL,bx,by,mix(c,INK,.3),16,320,1.1);wave(b.x,c,ult?270:170,.55);shake(14);h.go(1,true);recoil(b,-dir,12,ult?82:44);wait(.34);
+  pose(a,DASH,.06);a.f=-dir;a.gh=.25;go(a,.2,BOTH,PX,x0);wait(.2);a.f=dir;a.lx=a.x;
+end
+
+art echo
+  // two speakers, one very bad idea
+  int n=ult?9:6,m=ult?5:2;Prop[] s=new Prop[m];eye(.3,BOTH,CZ,1.04,PX,(a.x-240)*.2,PY,-6);
+  for(int i=0;i<m;i++){float x1=ult?a.x-dir*70+dir*i*30:a.x+dir*(i==0?-48:40);s[i]=prop(SPEAKER,x1,-60-i*20,ult?1.15:1,c);if(ult)s[i].u=true;float y1=ult&&i%2==1?GY-84:GY+4;go(s[i],.2,IN,PY,y1);wait(.08);}wait(.14);for(int i=0;i<m;i++)dust(s[i].x,4,130);shake(9);
+  for(int i=0;i<n;i++){
+    pose(a,i%2==0?POWER:HOLD,.05);for(Prop z:s){z.sc=ult?1.32:1.14;go(z,.12,OUT,SC,ult?1.15:1);}Prop g=prop(SOUND,a.x+dir*30,hy+(i%3-1)*18,.6,i%2==0?c:#ff8ad0);g.sx=dir;go(g,.3,LIN,PX,bx,PY,by,SC,1.9);g.d=.3;g.fade=.1;
+    Prop k=prop(NOTE,a.x+dir*10,hy-40,.9,i%2==0?#ff8ad0:c);k.vx=dir*(60+R()*120);k.vy=-120-R()*80;k.d=.7;k.fade=.3;if(i>1){h.go(.06,false);tb(b,.05,LIN,PX,b.x+(i%2==0?6:-6));pose(b,i%2==0?HURT:GUARD,.04);}shake(5+i*.7);wait(ult?.1:.115);}
+  // feedback
+  pose(a,WU,.08);wait(.1);pose(a,UP,.05);if(ult){dim(.88,.1);for(int i=0;i<4;i++){Prop l=cone(60+i*120,-30,b.x+(i-1.5)*40,GY,34,i%2==0?c:#ff8ad0);l.u=true;out(l,.9);}}
+  Prop[] e=new Prop[11];for(int i=0;i<11;i++){e[i]=prop(BAR,b.x+(i-5)*17,GY+4,1,i%3==0?#ff8ad0:i%3==1?c:WHITE);e[i].sy=.05;go(e[i],.12,BACK,SY,(ult?1.7:1.15)*(.45+R()*.6)*(1-abs(i-5)*.1));}h.go(ult?.14:.1,false);pose(b,FLY,.05);tb(b,.12,OUT,PY,-60);wait(.13);
+  for(int k=0;k<(ult?4:2);k++){for(int i=0;i<11;i++)go(e[i],.09,BOTH,SY,(ult?1.8:1.2)*(.3+R()*.75)*(1-abs(i-5)*.09));ring(b.x,by-40,k%2==0?c:#ff8ad0,130+k*30,.3);h.go(.05,false);shake(12);wait(.09);}
+  for(int i=0;i<11;i++)out(e[i],.2);for(Prop z:s)out(z,.4);if(ult){flash(.4,.3);for(int i=0;i<4;i++)bolt(b.x,i%2==0?c:#ff8ad0,180);}wave(b.x,#ff8ad0,ult?320:210,.6);wave(b.x,c,ult?230:150,.45);shower(NOTE,b.x,GY-80,c,12,380,1);h.go(1,true);recoil(b,dir,28,ult?96:66);wait(ult?.44:.34);
+end
+
+art reef
+  // the floor is water now, and something is circling
+  Prop w=sea(GY+4,c,.8);w.al=0;w.u=true;go(w,.25,OUT,AL,.9);Prop w2=sea(GY+18,mix(c,INK,.3),.6);w2.al=0;go(w2,.25,OUT,AL,.75);eye(.4,BOTH,CZ,1.12,PX,(b.x-240)*.5,PY,-2);pose(a,CROUCH,.12);
+  int n=ult?4:2;Prop[] f=new Prop[n];for(int i=0;i<n;i++){f[i]=prop(FIN,b.x,GY+8,ult?.95:.85,mix(c,INK,.35));orbit(f[i],b.x,GY+12,104,11,dir*4.6,i*PI*2/n);f[i].turn=true;}
+  pose(b,GUARD,.1);wait(.22);pose(a,OVER,.06);go(a,.22,HOP,PY,-60);go(a,.22,LIN,PX,a.x+dir*46);wait(.14);pose(a,DIVE,.05);wait(.1);a.al=0;splash(a.x,GY,c,12,380);for(int i=0;i<4;i++){splash(f[i%n].x,GY+6,c,2,170);wait(.1);}
+  int m=ult?3:1;for(int k=0;k<m;k++){
+    boolean end=k==m-1;float s=ult&&end?2.3:1.12,x1=k%2==0||end?b.x:b.x+dir*16;for(Prop q:f)go(q,.2,IN,ORX,16,ORY,4);wait(end?.2:.05);if(end)for(Prop q:f)kill(q);
+    // up from below, mouth first
+    Prop t=prop(TRUNK,x1,GY+150,s,c),l=prop(JAW,x1,GY+150,s,c),r=prop(JAW,x1,GY+150,s,c);r.sx=-1;l.rot=-.5;r.rot=.5;float y1=ult&&end?GY-40:GY-22;go(t,.17,OUT,PY,y1);go(l,.17,OUT,PY,y1);go(r,.17,OUT,PY,y1);splash(x1,GY,c,ult&&end?26:14,560);jet(x1,ult&&end?150:80,ult&&end?120:58,c,.4);shake(12);tb(b,.17,OUT,PY,ult&&end?-150:-86);pose(b,FLY,.06);wait(.16);
+    go(l,.06,IN3,ROT,.02);go(r,.06,IN3,ROT,-.02);wait(.055);stamp(b.x,GY+b.y-50,c);h.go(end?.5:.14,end);shake(18);b.al=giant(b)?1:0;spark(x1,GY-110*s,WHITE,14,380);wait(end?.2:.09);
+    go(t,.2,IN,PY,GY+260*s);go(l,.2,IN,PY,GY+260*s);go(r,.2,IN,PY,GY+260*s);wait(.18);splash(x1,GY,c,12,360);b.al=1;kill(t);kill(l);kill(r);if(!end)tb(b,.1,OUT,PY,-30);}
+  // spat out again
+  jet(b.x,ult?190:120,34,c,.45);splash(b.x,GY-20,WHITE,12,480);h.go(1,true);recoil(b,dir,26,ult?110:80);out(w,.4);out(w2,.4);blink(a,x0,0);a.al=1;pose(a,CROUCH,.05);splash(a.x,GY,c,10,300);wait(.36);
+end
+
+art ace
+  // five cards. You can guess what happens to the one who has to pay
+  int n=ult?7:5;Prop[] p=new Prop[n];pose(a,HOLD,.12);eye(.4,BOTH,CZ,1.2,PX,(a.x-240)*.5,PY,-10);
+  for(int i=0;i<n;i++){float q=(i-(n-1)*.5);p[i]=prop(CARDB,a.x+dir*22,hy-20,.5,c);p[i].glow=30;go(p[i],.2,BACK,ROT,q*.3,PX,a.x+dir*22+q*17,PY,hy-52+abs(q)*6,SC,.8);wait(.05);}wait(.14);
+  eye(.3,BOTH,CZ,1.05,PX,(b.x-240)*.35,PY,-24);for(int i=0;i<n;i++){float q=(i-(n-1)*.5)/((n-1)*.5),x1=b.x+sin(q*1.35)*(ult?122:98),y1=by-cos(q*1.35)*(ult?104:84)-4;pose(a,i%2==0?P1:P2,.03);p[i].spin=dir*26;lob(p[i],x1,y1,(i%2==0?40:-40),.18);wait(.06);}wait(.14);for(int i=0;i<n;i++){p[i].spin=0;p[i].rot=0;go(p[i],.12,BACK,SC,ult?1.15:1);}pose(a,WU,.1);wait(.14);
+  // turn them over
+  for(int i=0;i<n;i++){go(p[i],.06,LIN,SX,.05);wait(.045);p[i].sh=CARD;p[i].c=i%2==0?#e23b22:#2a1a2e;go(p[i],.07,BACK,SX,1);glint(p[i].x,p[i].y,GOLD,30,.2);h.go(.03,false);}pose(a,UP,.05);num(b.x,by-(ult?160:136),"Full house",GOLD,30);wait(.24);
+  if(ult){ // and then the whole table
+    for(int i=0;i<4;i++){float x1=b.x+(i%2==0?-1:1)*(i<2?76:34);Prop k=prop(CARD,x1,-190,3.1-.4*(i<2?0:1),i%2==0?#e23b22:#2a1a2e);k.rot=(i%2==0?-.12:.12);k.u=i<2;go(k,.13,IN3,PY,GY-96);wait(.12);h.go(.07,false);dust(x1,6,190);shake(12);out(k,.9);}fall(CHIP,c,30,1.2,420);wait(.2);
+  }
+  for(int i=0;i<n;i++){go(p[i],.12,IN,PX,bx,PY,by,SC,.5);p[i].spin=30;wait(.025);}wait(.09);for(Prop q:p)kill(q);if(ult){stamp(bx,by,GOLD);slash(bx,by,-.5,GOLD,.5);slash(bx,by,.5,WHITE,.5);}
+  shower(CARDB,bx,by,c,ult?16:11,430,.5);shower(CHIP,bx,by,GOLD,ult?16:9,360,1);boom(bx,by,c,ult?96:58);quake(b,c,ult?96:60);h.go(1,true);recoil(b,dir,26,ult?88:50);wait(.36);
+end
+
+art marrow
+  // out of the fog comes a ship that went down two hundred years ago
+  int n=ult?3:1;int g=mix(c,WHITE,.4);dim(.75,.3);Prop w=sea(GY+8,mix(c,INK,.35),1);w.u=true;w.al=0;go(w,.3,OUT,AL,.9);eye(.4,BOTH,CZ,1,PX,0,PY,-26);Prop[] s=new Prop[n];pose(a,OVER,.15);
+  for(int i=0;i<n;i++){s[i]=prop(SHIP,a.x-dir*(330+i*60),GY+10-i*30,ult?1-i*.17:.95,g);s[i].c2=c;s[i].sx=dir;s[i].u=true;s[i].al=.92-i*.16;s[i].glow=120;go(s[i],.7+i*.12,OUT,PX,a.x-dir*(i==0?30:i==1?-70:96));go(s[i],.35,BOTH,ROT,-dir*.05);}for(int i=0;i<4;i++){Prop f=prop(CLOUD,-60+i*160,GY-10+R()*20,1,#cfe0ea);f.al=.25;f.vx=dir*40;out(f,1.2);}wait(.45);for(Prop q:s)go(q,.4,BOTH,ROT,dir*.04);wait(.24);
+  // fire
+  pose(a,CAST,.05);int m=ult?12:6;Prop[] k=new Prop[m];for(int i=0;i<m;i++){Prop q=s[i%n];float gx=q.x+dir*(-66+(i%5)*32)*q.sc,gy=q.y-22*q.sc;k[i]=prop(DISC,gx,gy,.17,#2a2030);k[i].glow=0;lob(k[i],bx+(R()-.5)*60,by+(R()-.5)*54,70+R()*50,.3);boom(gx,gy,#b9b0c4,15,.45);spark(gx,gy,GOLD,4,240);go(q,.05,OUT,ROT,-dir*.07);shake(7);if(i>3){Prop e=k[i-4];kill(e);boom(e.x,e.y,c,24,.36);h.go(.5/m,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,dir,3,0);}wait(ult?.065:.085);}
+  for(int i=m-4;i<m;i++){wait(.055);kill(k[i]);boom(k[i].x,k[i].y,c,26,.36);h.go(.5/m,false);}
+  if(ult){Prop q=prop(ANCHOR,b.x,-150,1.9,g);pose(a,SMASH,.08);go(q,.24,IN3,PY,GY-46);wait(.23);stamp(b.x,GY-40,c);rock(b.x,12);out(q,.7);}
+  jet(b.x,ult?210:130,ult?50:34,c,.5);splash(b.x,GY-30,c,18,460);quake(b,c,ult?115:70);h.go(1,true);recoil(b,dir,24,ult?100:62);for(Prop q:s){go(q,.6,IN,PX,q.x-dir*200);out(q,.6);}out(w,.6);wait(.42);
+end
+
+# ---------------------------------------------------------------- Legend
+fn Prop zap(float x1,float y1,float x2,float y2,float w,int c,float d)
+  Prop z=wire(c,w);float q=abs(x2-x1)+abs(y2-y1);for(int i=0;i<9;i++){float u=i/8.0,j=i==0||i==8?0:q*.17;knot(z,x1+(x2-x1)*u+(R()-.5)*j,y1+(y2-y1)*u+(R()-.5)*j*.45);}z.fu=1;z.d=d;z.fade=d*.7;return z;
+end
+fn Prop ray(float x1,float y1,float x2,float y2,float w,int c)
+  Prop z=wire(c,w);knot(z,x1,y1);knot(z,x2,y2);return z;
+end
+fn Prop sky(int kind,int c,float d)
+  Prop k=back(kind,c);k.al=0;go(k,d,OUT,AL,1);return k;
+end
+
+art corvane
+  // he lifts one hand and the weather obeys
+  int k=#4a3a6c,n=ult?7:5;pose(a,UP,.14);dim(.86,.3);eye(.45,BOTH,CZ,1.02,PX,(b.x-240)*.3,PY,-46);
+  for(int i=0;i<n;i++){float s=i%2==0?-1:1;Prop q=prop(CLOUD,240+s*340,GY-262+(i%3)*20,1.45-i*.07,i%2==0?k:mix(k,INK,.35));q.u=true;go(q,.5,OUT,PX,b.x+s*i*24);}
+  for(int i=0;i<4;i++){zap(b.x+(R()-.5)*160,GY-250,b.x+(R()-.5)*200,GY-150,3,c,.16);shake(3+i);conv(b.x,GY-180,c,5,130);wait(.11);}
+  // a crown of it comes down over the enemy
+  float z=ult?1.8:1.3;Prop r=prop(CROWN,b.x,GY-186,.1,GOLD);r.c2=c;r.glow=120;go(r,.28,BACK,SC,z);ring(b.x,GY-186,WHITE,130,.4);pose(b,GUARD,.1);wait(.26);
+  float[] o={-52,17,-17,52};for(int i=0;i<(ult?8:4);i++){float x1=b.x+o[i%4]*z;zap(x1,-40,x1,GY-206,ult?7:5,i%2==0?c:WHITE,.2);spark(x1,GY-206,c,5,240);r.glow=150+i*8;zap(b.x+o[(i+1)%4]*.6,GY-160,bx+(R()-.5)*30,by,3,c,.16);h.go(ult?.05:.08,false);pose(b,i%2==0?HURT:GUARD,.04);shake(6+i);wait(ult?.08:.11);}
+  if(ult){ // the sky answers, one step at a time
+    pose(a,CAST,.06);for(int i=0;i<5;i++){float x1=a.x+dir*(46+i*30);zap(x1,-40,x1,GY,9,i%2==0?c:WHITE,.26);crack(x1,c,40,1.2);wave(x1,c,110,.4);rock(x1,3);shake(9+i);wait(.07);}}
+  pose(a,SMASH,.07);go(r,.14,IN3,PY,GY-70,SC,z*.8);wait(.13);if(ult)blast(bx,by,c);kill(r);
+  int m=ult?5:3;for(int i=0;i<m;i++)zap(b.x+(i-(m-1)*.5)*24,-40,b.x+(i-(m-1)*.5)*9,GY,ult?15:11,i%2==0?c:WHITE,.4);pillar(b.x,ult?76:46,c,ult?.9:.6);shower(SHARD,b.x,GY-70,GOLD,12,380,1);quake(b,c,ult?124:76);h.go(1,true);recoil(b,dir,22,ult?92:54);wait(ult?.48:.36);
+end
+
+art isolde
+  // frost runs along the ground, and where it stops the enemy stops too
+  int k=#dff4ff,n=ult?8:6;dim(.5,.3);fall(SNOW,WHITE,ult?26:14,1,150);pose(a,CROUCH,.12);eye(.35,BOTH,CZ,1.12,PX,(b.x-240)*.2,PY,-4);wait(.14);pose(a,SMASH,.06);wave(a.x,c,150,.45);float len=abs(b.x-a.x)-62;
+  for(int i=0;i<n;i++){float x1=a.x+dir*(40+i*len/(n-1.0));Prop q=prop(ICICLE,x1,GY+6,.1,i%2==0?c:k);q.rot=dir*(.1+R()*.28);q.sx=dir;go(q,.14,BACK,SC,.42+i*.09);dust(x1,2,70);spark(x1,GY-20,WHITE,3,170);shake(3+i);out(q,1.1);wait(.05);}
+  // shut in
+  float z=(ult?1.25:1.05)*(giant(b)?1.6:1);pose(b,HURT,.05);Prop e=prop(ICE,b.x,GY+8,z,k);e.sy=.1;e.al=.66;e.glow=90;go(e,.16,BACK,SY,1);h.go(.2,false);b.ice=T;crack(b.x,c,60,1.6);spark(bx,by,WHITE,10,260);
+  // a hymn has rests in it
+  pose(a,HOLD,.2);eye(.4,BOTH,CZ,1.2,PX,(b.x-240)*.5,PY,-14);wait(.32);
+  if(ult){
+    Prop f=prop(FLAKE,b.x,GY-90,.2,c),w=sky(FLAT,k,.4);go(w,.4,OUT,AL,.3);f.u=true;f.glow=190;f.spin=.5;go(f,.5,OUT,SC,2.1);eye(.4,BOTH,CZ,1.02,PX,(b.x-240)*.3,PY,-24);fall(SNOW,WHITE,30,1.4,420);
+    for(int i=0;i<6;i++){float s=i%2==0?1:-1;Prop q=prop(ICICLE,b.x+s*(54+i*11),GY+8,.1,i%3==0?k:c);q.rot=-s*(.12+i*.07);q.u=i>2;go(q,.2,BACK,SC,.9+R()*.7);out(q,1.4);h.go(.05,false);shake(6);wait(.08);}wait(.2);out(f,.5);out(w,.4);}
+  pose(a,IAI,.06);glint(bx,by-20,WHITE,ult?90:60,.24);wait(ult?.3:.2);
+  // and then it ends
+  pose(a,CAST,.05);kill(e);b.ice=0;if(ult)blast(bx,by,c);shower(SHARD,b.x,GY-60,k,ult?26:16,430,1.5);shower(ICICLE,b.x,GY-60,c,6,300,.3);ring(b.x,GY-60,WHITE,ult?230:150,.45);quake(b,c,ult?112:66);h.go(1,true);recoil(b,dir,26,ult?88:48);wait(ult?.46:.34);
+end
+
+art dax
+  // strike a match, ask for a dance
+  int f=#ff8a2a,red=#e8442e,n=ult?10:7;Prop l=null,r=null;
+  if(ult){dim(.8,.3);l=prop(CURTAIN,90,-30,1,#a81c2c);r=prop(CURTAIN,390,-30,1,#a81c2c);r.sx=-1;l.u=true;r.u=true;go(l,.6,BOTH,PX,-50);go(r,.6,BOTH,PX,530);Prop k=cone(240,-60,b.x,GY,80,#ffe9b0);k.u=true;}
+  Prop m=prop(MATCH,a.x+dir*24,hy-10,0,red);go(m,.12,BACK,SC,1);pose(a,UP,.1);eye(.35,BOTH,CZ,1.26,PX,(a.x-240)*.6,PY,-12);wait(.13);Prop e=prop(FLAME,m.x,m.y-60,0,f);e.glow=60;go(e,.16,BACK,SC,.6);spark(m.x,m.y-60,GOLD,10,220);wait(.17);kill(m);kill(e);
+  // every step leaves one burning
+  Prop[] p=new Prop[n],q=new Prop[n];eye(.2,BOTH,CZ,1.1,PX,(b.x-240)*.45,PY,-8);a.gh=1.2;
+  for(int i=0;i<n;i++){float g=i*PI*2/n,x1=b.x-dir*cos(g)*102,y1=sin(g)*13;a.f=x1<b.x?1:-1;pose(a,DASH,.03);go(a,.07,BOTH,PX,x1,PY,y1);wait(.06);pose(a,i%4==0?KICK:i%4==1?P1:i%4==2?UP:KNEE,.04);smear(a,KICK);
+    p[i]=prop(MATCH,x1,GY+8+y1,0,red);q[i]=prop(FLAME,x1,GY-48+y1,0,f);q[i].glow=44;p[i].u=y1<0;q[i].u=y1<0;go(p[i],.12,BACK,SC,.95);go(q[i],.2,BACK,SC,.6);h.go(ult?.035:.05,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,x1<b.x?1:-1,2,0);wait(ult?.045:.055);}
+  // snap
+  a.f=dir;a.gh=.2;pose(a,DASH,.04);go(a,.12,OUT,PX,b.x-dir*138,PY,0);wait(.12);pose(a,HOLD,.08);wait(.12);pose(a,CAST,.04);ring(a.x+dir*26,hy,WHITE,60,.2);dim(.7,.1);
+  for(int i=0;i<n;i++){go(q[i],.24,BACK,SC,1.7);out(p[i],.4);}Prop t=twist(b.x,ult?290:190,ult?86:58,f);t.sy=.1;go(t,.24,OUT,SY,1);tb(b,.4,OUT,PY,-60,ROT,dir*PI*2);pose(b,FLY,.06);
+  for(int i=0;i<(ult?7:4);i++){stream(FLAME,b.x,GY,-PI*.5,1.1,i%2==0?f:red,3,360,.6,.5);h.go(.04,false);shake(6+i);wait(.07);}
+  if(ult){ // the curtain catches
+    for(int i=0;i<6;i++){float s=i%2==0?-1:1;Prop z=prop(FLAME,240+s*(170-i*8),GY-i*30,.2,i%3==0?GOLD:f);z.glow=80;go(z,.2,BACK,SC,1.6+R()*.6);out(z,.8);shake(8);wait(.045);}out(l,.5);out(r,.5);blast(b.x,GY-70,f);dome(b.x,150,f,.7);fall(EMBER,GOLD,24,1.1,190);}
+  for(int i=0;i<n;i++){go(q[i],.12,IN,PX,b.x,PY,GY-10);out(q[i],.16);}out(t,.3);pillar(b.x,ult?84:52,f,ult?1:.7);boom(bx,by,f,ult?126:78);quake(b,red,ult?116:66);h.go(1,true);recoil(b,dir,26,ult?92:54);pose(a,WIN,.14);wait(ult?.54:.38);
+end
+
+art rokka
+  // she knocks. The garden answers
+  int g=#8a7a66,n=ult?6:5;pose(a,CROUCH,.1);eye(.3,BOTH,CZ,1.08,PX,(b.x-240)*.4,PY,-14);wait(.12);pose(a,SMASH,.06);wave(a.x,c,170,.5);shake(9);dust(a.x,6,130);Prop[] p=new Prop[n];
+  for(int i=0;i<n;i++){float q=i*PI*2/n;p[i]=prop(BOULDER,b.x+cos(q)*116,GY+46,.5+R()*.22,i%2==0?g:mix(g,c,.25));p[i].u=sin(q)<0;rock(p[i].x,3);dust(p[i].x,2,90);go(p[i],.3,BACK,PY,GY-92+sin(q)*30);p[i].spin=(R()-.5)*5;wait(.05);}
+  pose(a,OVER,.12);pose(b,GUARD,.1);wait(.2);for(int i=0;i<n;i++)orbit(p[i],b.x,GY-92,116,30,dir*4.6,i*PI*2/n);for(int i=0;i<(ult?5:4);i++){lift(b.x,3,130);wait(.1);}
+  // one by one
+  for(int i=0;i<n;i++){pose(a,i%2==0?P1:P2,.04);lob(p[i],bx,by+(R()-.5)*40,16,.1);wait(.09);kill(p[i]);shower(CHUNK,p[i].x,p[i].y,g,5,260,.9);h.go(ult?.06:.1,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,i%2==0?dir:-dir,4,0);shake(8+i);dust(b.x,2,120);wait(.03);}
+  if(ult){ // the ground has hands, and it remembers
+    wait(.1);Prop l=prop(HAND,b.x-122,GY+160,1.2,g),r=prop(HAND,b.x+122,GY+160,1.2,g);r.sx=-1;go(l,.26,OUT,PY,GY+8);go(r,.26,OUT,PY,GY+8);rock(l.x,9);rock(r.x,9);shake(12);pose(a,OVER,.1);dim(.6,.2);eye(.3,BOTH,CZ,.98,PX,(b.x-240)*.3,PY,-34);wait(.34);
+    go(l,.2,BOTH,ROT,-.45);go(r,.2,BOTH,ROT,.45);wait(.24);pose(a,CAST,.05);go(l,.09,IN3,PX,b.x-34,ROT,.14);go(r,.09,IN3,PX,b.x+34,ROT,-.14);wait(.085);stamp(b.x,GY-60,c);h.go(.24,true);ring(b.x,GY-80,WHITE,210,.4);shake(18);wait(.26);
+    // and a fist to say goodbye
+    go(l,.2,OUT,PY,GY+190);out(l,.3);go(r,.2,OUT,PY,GY-190,PX,b.x,ROT,-PI);pose(a,OVER,.08);wait(.26);pose(a,SMASH,.05);go(r,.12,IN3,PY,GY-150);wait(.11);tb(b,.05,OUT,SQ,-.6);out(r,.7);}
+  else{pose(a,OVER,.08);Prop q=prop(BOULDER,b.x,-90,1.9,g);q.spin=2;wait(.12);pose(a,SMASH,.05);go(q,.16,IN3,PY,GY-50);wait(.15);tb(b,.05,OUT,SQ,-.5);kill(q);}
+  shower(CHUNK,b.x,GY-50,g,ult?24:14,400,1.4);shower(LEAF,b.x,GY-60,#6fae5a,8,300,1);rock(b.x,ult?18:12);quake(b,c,ult?130:84);h.go(1,true);wait(.1);tb(b,.2,BACK,SQ,0);recoil(b,dir,18,ult?80:56);wait(ult?.4:.3);
+end
+
+art hana
+  // seeds first
+  int n=ult?5:3,m=ult?15:9;int[] k={#ff9ad8,#ffd0ec,#ff6fb4};float z=ult?1.05:.95;Prop[] p=new Prop[n];pose(a,CROUCH,.1);eye(.35,BOTH,CZ,1.16,PX,(a.x-240)*.45,PY,-6);wait(.1);
+  for(int i=0;i<n;i++){float x1=a.x+dir*((i%2==0?-1:1)*(28+i*15)+10);p[i]=prop(BUD,x1,GY+6,.1,k[i%3]);p[i].u=i%2==0;go(p[i],.24,BACK,SC,z);stream(LEAF,x1,GY,-PI*.5,1.6,#6fd06a,3,150,.8,.5);dust(x1,2,60);wait(.06);}
+  pose(a,UP,.1);for(Prop q:p)go(q,.2,BOTH,ROT,dir*.9);wait(.22);
+  // take aim
+  eye(.25,BOTH,CZ,1.04,PX,(b.x-240)*.3,PY,-6);
+  for(int i=0;i<m;i++){Prop q=p[i%n];pose(a,i%2==0?CAST:HOLD,.05);q.sc=z*1.2;go(q,.1,OUT,SC,z);float mx=q.x+dir*50,my=GY-42;ring(mx,my,WHITE,30,.18);Prop s=prop(BLOOM,mx,my,.2,k[i%3]);s.glow=26;s.spin=dir*12;lob(s,bx+(R()-.5)*40,by+(R()-.5)*50,30+R()*50,.2);go(s,.2,LIN,SC,.42);s.d=.21;
+    stream(PETAL,mx,my,dir>0?-.1:PI+.1,.5,k[(i+1)%3],3,520,1,.4);if(i>2){h.go(.5/m,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,dir,3,0);shower(PETAL,bx,by,k[i%3],3,220,1);}shake(4);wait(ult?.06:.075);}
+  // the last one takes two hands
+  for(Prop q:p)out(q,.5);Prop g=prop(BLOOM,a.x+dir*8,hy-(ult?92:74),.1,k[0]);g.glow=ult?210:130;g.spin=dir*1.6;pose(a,OVER,.1);go(g,.34,BACK,SC,ult?2.1:1.2);eye(.3,BOTH,CZ,ult?.98:1.08,PX,(a.x-240)*.2,PY,-30);for(int i=0;i<(ult?5:3);i++){conv(g.x,g.y,k[i%3],7,150);fall(PETAL,k[i%3],5,1.1,260);wait(.09);}
+  pose(a,CAST,.05);g.spin=dir*12;float d=ult?.8:.4;beam(g.x,g.y,bx+dir*10,by,ult?34:20,k[0],d+.12,ult);eye(.2,BOTH,CZ,1.04,PX,(b.x-240)*.4,PY,-12);tb(b,d,LIN,PX,cl(b.x+dir*34,66,414));
+  for(int i=0;i<(ult?9:5);i++){stream(PETAL,g.x,g.y,atan2(by-g.y,bx-g.x),.4,k[i%3],4,620,1.3,.45);shower(PETAL,b.x,by,k[(i+1)%3],3,260,1.2);h.go(.03,false);pose(b,i%2==0?HURT:GUARD,.05);shake(7);wait(d/(ult?9:5));}
+  out(g,.3);if(ult){blast(b.x,by,k[2]);for(int i=0;i<7;i++){Prop q=thing(BLOOM,b.x-120+i*40,GY-14-R()*24,.5+R()*.4,k[i%3],40);out(q,.9);}}
+  shower(PETAL,b.x,by,k[1],ult?26:14,420,1.4);boom(b.x,by,k[2],ult?122:74);quake(b,c,ult?110:62);h.go(1,true);recoil(b,dir,28,ult?90:50);wait(ult?.48:.34);
+end
+
+art sekha
+  // three doors. One of them is right
+  int s=#d8b878;Prop[] p=new Prop[3];pose(a,OVER,.14);dim(.55,.3);eye(.4,BOTH,CZ,1.02,PX,(b.x-240)*.45,PY,-22);
+  for(int i=0;i<3;i++){p[i]=prop(DOOR,b.x+(i-1)*84,GY+150,.92,s);p[i].c2=c;p[i].u=true;p[i].glow=70;go(p[i],.34,OUT,PY,GY+4);dust(p[i].x,4,130);rock(p[i].x,3);shake(6);wait(.07);}wait(.2);
+  Prop q=word("?",b.x,GY-176,ult?90:70,GOLD,9);pose(a,HOLD,.14);b.f=dir;pose(b,GUARD,.1);wait(.18);b.f=-dir;wait(.16);
+  if(ult){ // she asks it herself
+    Prop f=prop(SPHINX,b.x,GY+260,1.12,s);f.c2=#3f6fc0;f.u=true;f.glow=230;go(f,.4,OUT,PY,GY+34);shake(14);rock(b.x,9);for(Prop w:p){go(w,.3,IN,PY,GY+150);out(w,.35);}eye(.4,BOTH,CZ,.94,PX,(b.x-240)*.3,PY,-50);wait(.42);
+    for(int i=3;i>0;i--){q.s=""+i;q.sc=1.5;go(q,.2,OUT,SC,1);glint(b.x-30,GY-104,GOLD,34,.2);glint(b.x+30,GY-104,GOLD,34,.2);shake(4);b.f=-b.f;wait(.22);}b.f=-dir;}
+  // that was not it
+  q.s="Wrong";q.z=ult?52:42;q.c=#ff6a4a;q.sc=1.5;go(q,.12,OUT,SC,1);out(q,.6);pose(a,SMASH,.06);if(!ult)for(int i=0;i<3;i++)stream(BEAD,p[i].x,GY-60,atan2(-20,b.x-p[i].x+.1),1,s,8,330,1.6,.6);
+  for(int i=0;i<(ult?3:1);i++){boolean end=i==(ult?2:0);float x1=end?b.x:b.x+(i%2==0?-30:30);Prop w=prop(PAW,x1,-150,end&&ult?1.7:1.25,s);w.rot=end?0:(i%2==0?.3:-.3);go(w,.15,IN3,PY,GY-14);wait(.14);if(end&&ult)stamp(b.x,GY-40,c);tb(b,.05,OUT,SQ,-.55);h.go(end?.4:.14,end);rock(x1,9);shower(BEAD,x1,GY-10,s,12,360,1.6);quake(b,c,end?90:60);shake(16);wait(end?.12:.1);if(end)out(w,.4);else{go(w,.16,OUT,PY,-150);out(w,.17);tb(b,.06,OUT,SQ,0);}}
+  // and the desert closes over it
+  dome(b.x,ult?170:96,s,.8);for(int i=0;i<(ult?5:3);i++){stream(BEAD,b.x+(R()-.5)*80,GY,-PI*.5,1.2,i%2==0?s:c,7,420,1.8,.6);dust(b.x,4,170);h.go(.03,false);wait(.06);}for(Prop w:p)out(w,.3);tb(b,.12,BACK,SQ,0);pillar(b.x,ult?70:40,s,.7);h.go(1,true);recoil(b,dir,20,ult?90:60);wait(ult?.46:.34);
+end
+
+# ---------------------------------------------------------------- Mythic
+art sol
+  // the sun climbs to the top and stays there
+  int y=#ffb52e;Prop k=sky(NOON,c,.4),s=prop(SUN,240,GY-50,.5,y);s.u=true;s.spin=.5;s.glow=210;go(s,.7,OUT,PY,GY-204,SC,ult?1.2:1);pose(a,IAI,.2);eye(.7,BOTH,CZ,1,PX,0,PY,-36);pose(b,GUARD,.2);wait(.2);
+  Prop w=prop(TUMBLE,240-dir*300,GY-18,.95,#8a5a30);w.spin=dir*9;w.vx=dir*430;w.d=1.6;for(int i=0;i<3;i++){go(w,.24,HOP,PY,GY-50+i*8);dust(w.x,2,50);wait(.22);}
+  // nobody moves
+  eye(.45,BOTH,CZ,1.56,PX,(a.x-240)*.9,PY,-8);wait(.4);eye(.05,LIN,CZ,1.6,PX,(b.x-240)*.9,PY,-10);wait(.24);eye(.05,LIN,CZ,1.56,PX,(a.x-240)*.9,PY,-8);wait(.06);glint(a.x+dir*18,GY-36*a.s,WHITE,70,.2);wait(.17);
+  // draw
+  a.gh=.4;pose(a,CUT,.03);go(a,.07,LIN,PX,b.x+dir*92);eye(.06,OUT,CZ,1,PX,0,PY,-30);wait(.06);stamp(bx,by,c);Prop l=ray(240-dir*300,by+20,240+dir*300,by-26,ult?20:13,y);go(l,.08,LIN,FU,1);h.go(.2,false);pose(b,HURT,.04);wait(.12);pose(a,IAI,.12);
+  if(ult){ // noon, again and again
+    Prop[] q=new Prop[7];for(int i=0;i<7;i++){float g=PI*(1.08+.14*i);q[i]=prop(SUN,240+cos(g)*176,GY-46+sin(g)*170,0,i%2==0?y:c);q[i].u=true;q[i].spin=1;q[i].glow=90;go(q[i],.16,BACK,SC,.5);shake(4);wait(.05);}
+    for(int i=0;i<7;i++){Prop e=ray(q[i].x,q[i].y,bx,by,12,i%2==0?y:WHITE);e.fu=1;go(e,.16,OUT,FW,2);out(e,.18);boom(bx+(R()-.5)*40,by+(R()-.5)*50,y,26,.3);h.go(.05,false);pose(b,i%2==0?HURT:GUARD,.03);shake(9);go(q[i],.1,OUT,SC,.75);wait(.06);}
+    blink(a,b.x-dir*96,0);for(int i=0;i<5;i++){a.gh=.3;pose(a,i%2==0?CUT:KICK,.03);go(a,.05,LIN,PX,b.x+(i%2==0?dir:-dir)*96);slash(bx,by,-.9+i*.45,i%2==0?y:WHITE,.4);h.go(.04,false);wait(.055);a.f=-a.f;}a.f=dir;blink(a,b.x+dir*92,0);pose(a,IAI,.08);for(int i=0;i<7;i++){go(q[i],.3,IN,PX,240,PY,GY-204,SC,.2);out(q[i],.32);}go(s,.3,BACK,SC,1.9);s.glow=320;wait(.34);}
+  // the blade clicks home, and everything it touched comes apart: the enemy, the light, the sun
+  wait(.12);glint(a.x-dir*10,GY-34*a.s,WHITE,46,.2);wait(.12);if(ult)blast(bx,by,c);out(l,.2);kill(s);float z=s.sc;Prop u=prop(SUNH,240,GY-204,z,y),v=prop(SUNH,240,GY-204,z,y);v.sy=-1;u.rot=-dir*.09;v.rot=-dir*.09;u.u=true;v.u=true;u.glow=170;go(u,.7,OUT,PX,240+dir*34,PY,GY-228);go(v,.7,OUT,PX,240-dir*34,PY,GY-176);out(u,.8);out(v,.8);out(k,.7);
+  slash(bx,by,-dir*.12,y,.55);slash(bx,by,-dir*.12,WHITE,.4);if(ult)for(int i=0;i<6;i++)slash(bx,by,i*.52,i%2==0?y:c,.5);shower(EMBER,bx,by,y,ult?26:16,460,1.8);boom(bx,by,y,ult?136:88);quake(b,c,ult?130:78);pillar(b.x,ult?70:40,y,.7);h.go(1,true);recoil(b,-dir,16,ult?96:60);wait(ult?.6:.46);a.gh=.2;go(a,.18,BOTH,PX,home(a));wait(.12);
+end
+
+art nerissa
+  // the stage floods, and an organ comes up out of it
+  int n=7,k=mix(c,WHITE,.35);dim(.8,.3);Prop m=prop(MOON,240,GY-196,.95,#cfe6ff),w=sea(GY+2,c,.85),w2=sea(GY+22,mix(c,INK,.25),.75);m.u=true;m.glow=190;m.al=0;w.u=true;w.al=0;w2.al=0;go(m,.4,OUT,AL,1);go(w,.3,OUT,AL,.85);go(w2,.3,OUT,AL,.75);pose(a,OVER,.16);eye(.5,BOTH,CZ,1,PX,(b.x-240)*.25,PY,-46);
+  Prop[] p=new Prop[n];float[] o={.55,.72,.88,1.05,.88,.72,.55};int[] j={3,1,5,0,6,2,4};for(int i=0;i<n;i++){p[i]=prop(PIPE,b.x+(i-3)*27,GY+230,1,i%2==0?c:k);p[i].sy=o[i];p[i].u=true;p[i].glow=60;go(p[i],.4,OUT,PY,GY+10);splash(p[i].x,GY,c,3,300);wait(.03);}shake(8);wait(.3);
+  // she plays it from where she stands
+  int t=ult?14:8;for(int i=0;i<t;i++){int q=j[i%7];pose(a,i%4==0?CAST:i%4==1?UP:i%4==2?HOLD:OVER,.07);p[q].sy=o[q]*1.3;go(p[q],.22,BACK,SY,o[q]);jet(p[q].x,130+i*6,16,i%2==0?c:k,.32);ring(p[q].x,GY-196*o[q],WHITE,54,.3);Prop e=prop(NOTE,p[q].x,GY-200*o[q],1.2,i%2==0?k:GOLD);e.vy=-70;e.vx=(R()-.5)*60;e.d=.8;e.fade=.3;e.glow=20;
+    h.go(ult?.03:.045,false);pose(b,i%2==0?HURT:FLY,.05);tb(b,.1,OUT,PY,-8-i*(ult?5:8),ROT,i%2==0?-.12:.12);shake(4+i*.5);wait(ult?.085:.11);}
+  // the last chord is all of them at once
+  pose(a,WU,.1);for(int i=0;i<n;i++)go(p[i],.18,OUT,SY,o[i]*.6);conv(bx,by,k,14,160);wait(.24);pose(a,BURST,.05);if(!ult)stamp(bx,by,c);for(int i=0;i<n;i++){go(p[i],.1,BACK,SY,o[i]*1.5);jet(p[i].x,280,26,i%2==0?c:k,.5);out(p[i],.5);}tb(b,.16,OUT,PY,-120);wave(b.x,c,300,.6);splash(b.x,GY,k,16,560);shake(17);
+  if(ult){ // the sea takes a step back. Then it stands up
+    h.go(.12,true);wait(.34);tb(b,.2,IN,PY,0,ROT,0);go(w,.4,BOTH,PY,GY+70);go(w2,.4,BOTH,PY,GY+80);pose(a,HOLD,.2);dim(.92,.3);wait(.42);pose(a,OVER,.3);Prop g=prop(SURGE,240-dir*300,GY+240,1.35,c),g2=prop(SURGE,240-dir*330,GY+250,1.2,mix(c,INK,.35));g.sx=dir;g2.sx=dir;g2.u=true;g.glow=0;eye(.7,BOTH,CZ,.92,PX,0,PY,-50);go(g2,.6,OUT,PY,GY+30,PX,240-dir*200);go(g,.7,OUT,PY,GY+40,PX,240-dir*150);
+    for(int i=0;i<6;i++){splash(g.x+dir*90,GY,WHITE,4,360);shake(4+i*2);wait(.11);}pose(b,GUARD,.1);pose(a,CAST,.08);a.al=1;go(g,.42,IN,PX,240+dir*150,ROT,dir*.16);go(g2,.42,IN,PX,240+dir*80);wait(.3);Prop f=sky(FLAT,mix(c,INK,.35),.1);f.u=false;go(f,.1,OUT,AL,.72);wait(.1);blast(bx,by,c);h.go(.2,true);kill(g);kill(g2);
+    // under water it is very quiet
+    tb(b,.7,BOTH,PY,-90,ROT,dir*2.6);pose(b,FLY,.2);for(int i=0;i<6;i++){for(int q=0;q<4;q++){Prop e=prop(BUBBLE,60+R()*360,GY+20-R()*60,.4+R()*1.1,WHITE);e.vy=-150-R()*160;e.d=1;e.fade=.3;e.bit=true;}h.go(.03,false);wait(.1);}out(f,.3);tb(b,.14,IN3,PY,0,ROT,0);wait(.13);splash(b.x,GY,WHITE,26,620);jet(b.x,300,90,c,.6);}
+  else wait(.12);
+  boom(bx,by,k,ult?130:84);splash(b.x,GY-40,c,ult?22:14,460);quake(b,c,ult?130:80);h.go(1,true);recoil(b,dir,20,ult?100:70);out(m,.6);out(w,.5);out(w2,.5);wait(ult?.56:.42);
+end
+
+art flint
+  // first she sits down
+  int k=#9a6a44;Prop s=prop(CHAIR,a.x-dir*2,GY+2,0,k);s.sx=dir;s.u=true;go(s,.2,BACK,SC,1.12);dust(a.x,4,80);pose(a,CURL,.16);go(a,.16,OUT,PY,-24);eye(.35,BOTH,CZ,1.24,PX,(a.x-240)*.6,PY,-4);wait(.3);
+  // and then she rocks
+  int n=ult?4:5;for(int i=0;i<n;i++){float q=.12+i*.05;go(s,.16,BOTH,ROT,-dir*q);go(a,.16,BOTH,ROT,-dir*q);wait(i<2?.17:.14);go(s,.09,IN,ROT,dir*q);go(a,.09,IN,ROT,dir*q);wait(.085);if(i==1)eye(.3,BOTH,CZ,1.04,PX,(b.x-240)*.2,PY,-6);
+    shake(6+i*3);wave(a.x,c,130+i*40,.45);dust(a.x,4,100+i*20);rock(a.x+dir*40,3+i);Prop m=prop(MOUND,a.x+dir*46,GY+8,.3+i*.05,mix(c,#7a6a50,.5));go(m,.17,LIN,PX,b.x,SC,.55+i*.17);wait(.15);out(m,.14);crack(b.x,c,34+i*10,1);rock(b.x,4+i*2);h.go(ult?.05:.09,false);pose(b,i%2==0?HURT:FLY,.05);tb(b,.24,HOP,PY,-24-i*12);}
+  if(ult){ // bedtime
+    go(s,.12,OUT,ROT,0);go(a,.12,OUT,ROT,0,PY,0);wait(.1);out(s,.3);pose(a,DASH,.06);go(a,.2,BOTH,PX,b.x-dir*70);eye(.3,BOTH,CZ,1.22,PX,(b.x-240)*.7,PY,-10);wait(.2);pose(a,OVER,.1);wait(.08);tb(b,.12,IN,PY,0,ROT,0);pose(b,CURL,.1);
+    Prop p=prop(PILLOW,b.x+dir*6,GY-190,.9,WHITE),q=prop(QUILT,b.x,GY-210,giant(b)?1.9:1.1,#d85a7a);p.u=true;q.c2=#5a8ad8;go(p,.2,IN,PY,giant(b)?GY-150:GY-74);wait(.1);pose(a,CAST,.08);go(q,.24,IN,PY,giant(b)?GY-60:GY-34);wait(.24);dust(b.x,5,110);q.sy=.86;go(q,.2,BACK,SY,1);wait(.12);
+    for(int i=0;i<2;i++){pose(a,WP,.08);wait(.08);pose(a,P1,.06);q.sy=.92;go(q,.12,BACK,SY,1);wait(.11);}word("There, there",b.x,GY-128,26,CRM,.5);wait(.3);
+    // the light goes out
+    pose(a,UP,.08);num(b.x,GY-150,"click",CRM,24);dim(.98,.05);Prop d=sky(FLAT,#05030a,.04);d.u=false;go(d,.05,OUT,AL,.94);wait(.3);for(int i=0;i<3;i++){Prop z=word("z",b.x+dir*(20+i*14),GY-90-i*22,24+i*8,#b8a8e0,.9);z.vy=-20;wait(.16);}wait(.12);
+    pose(a,SMASH,.05);blast(bx,by,c);shake(24);kill(d);kill(p);kill(q);dim(.5,.1);shower(FEATHER,b.x,GY-60,WHITE,20,420,1);shower(CHUNK,b.x,GY,#d85a7a,10,360,1.2);pillar(b.x,86,c,.9);}
+  else{ // one rock too far
+    go(s,.2,BOTH,ROT,-dir*.5);go(a,.2,BOTH,ROT,-dir*.5);wait(.22);pose(a,OVER,.06);go(a,.26,HOP,PY,-150);go(a,.26,LIN,PX,b.x-dir*34,ROT,dir*PI*2);lob(s,b.x,GY-30,170,.27);s.u=false;s.spin=dir*16;wait(.26);a.rot=0;kill(s);pose(a,SMASH,.04);stamp(b.x,GY-40,c);shower(CHUNK,b.x,GY-40,k,14,420,1.1);}
+  tb(b,.05,OUT,SQ,-.5);quake(b,c,ult?140:94);rock(b.x,16);boom(b.x,GY-30,c,ult?120:74);h.go(1,true);wait(.1);tb(b,.18,BACK,SQ,0);recoil(b,dir,20,ult?100:66);wait(ult?.46:.34);
+end
+
+art mantissa
+  // something steps out of her. What is left standing is only the skin
+  int k=#d8ffc0;float q=dir;pose(a,CURL,.14);eye(.3,BOTH,CZ,1.34,PX,(a.x-240)*.8,PY,-6);dim(.6,.3);wait(.14);for(int i=0;i<3;i++){zap(a.x-14,GY-90+i*26,a.x+14,GY-76+i*22,2,k,.3);shake(3);wait(.06);}Prop s=husk(a,#8a9a7a,9);s.al=.95;a.al=0;a.gh=0;ring(a.x,hy,k,90,.3);
+  // the enemy hits it. It is empty
+  wait(.08);eye(.3,BOTH,CZ,1.12,PX,0,PY,-10);pose(b,DASH,.05);tb(b,.12,IN,PX,s.x+dir*52);wait(.13);pose(b,P1,.04);wait(.05);kill(s);shower(SHARD,s.x,hy,#8a9a7a,14,280,1);num(s.x,hy-50,"?",CRM,40);float nx=giant(b)?b.x:s.x+dir*52;wait(.14);
+  // she was never there
+  int n=ult?6:5;float cx=giant(b)?bx:nx;for(int i=0;i<n;i++){float d=i%2==0?q:-q;blink(a,cx+d*80,i%3==1?-46:0);a.al=1;a.f=-d;pose(a,WU,.02);Prop l=prop(SCYTHE,cx+d*62,GY+a.y-70,.95,c);l.sx=-d;l.rot=-d*-1.5;l.glow=40;go(l,.1,OUT,ROT,-d*1.4,PX,cx);out(l,.17);wait(.035);pose(a,i%2==0?UP:KICK,.03);a.gh=.12;go(a,.07,OUT,PX,cx+d*40);slash(cx,by,d*(.7-(i%3)*.5),i%2==0?c:k,.3);h.go(ult?.05:.09,false);pose(b,i%2==0?HURT:GUARD,.03);recoil(b,-d,5,i==n-1?0:0);shake(7+i);wait(.075);}
+  if(ult){ // and this is what was underneath
+    blink(a,x0,0);a.f=dir;pose(a,OVER,.14);tb(b,.2,OUT,PX,home(b));wait(.1);Prop m=prop(MANTIS,b.x,GY+330,1.02,c);m.u=true;m.glow=240;go(m,.45,OUT,PY,GY+24);dim(.9,.2);eye(.45,BOTH,CZ,.94,PX,(b.x-240)*.3,PY,-54);rock(b.x,8);shake(10);wait(.44);glint(b.x-28,GY-214,GOLD,60,.3);glint(b.x+28,GY-214,GOLD,60,.3);
+    Prop l=prop(SCYTHE,b.x-176,GY-176,2,c),r=prop(SCYTHE,b.x+176,GY-176,2,c);r.sx=-1;l.rot=-1.35;r.rot=1.35;l.al=0;r.al=0;l.glow=90;r.glow=90;go(l,.12,OUT,AL,1);go(r,.12,OUT,AL,1);pose(b,GUARD,.1);wait(.34);
+    for(int i=0;i<3;i++){float d=i%2==0?1:-1;Prop w=i%2==0?l:r;go(w,.08,IN,ROT,d*.7);wait(.07);slash(bx,by,d*.6,k,.4);slash(bx,by+14,d*.7,c,.4);h.go(.08,false);tb(b,.1,OUT,PY,-20-i*14);pose(b,HURT,.04);shake(13);go(w,.12,OUT,ROT,-d*1.35);wait(.09);}
+    wait(.12);go(l,.08,IN3,PX,b.x-104,PY,GY-90,ROT,.32);go(r,.08,IN3,PX,b.x+104,PY,GY-90,ROT,-.32);pose(a,SMASH,.05);wait(.075);blast(bx,by,c);out(l,.4);out(r,.4);out(m,.6);}
+  else{blink(a,b.x+dir*86,0);a.f=dir;pose(a,IAI,.1);wait(.24);glint(a.x,GY-40*a.s,WHITE,44,.2);wait(.13);stamp(bx,by,c);}
+  bx=midX(b);slash(bx,by,-.75,c,.5);slash(bx,by,.75,k,.5);slash(bx,by,0,WHITE,.36);shower(SHARD,bx,by,k,ult?24:14,430,1.3);wave(b.x,c,ult?320:210,.6);boom(bx,by,c,ult?120:76);h.go(1,true);recoil(b,dir,ult?26:18,ult?96:58);wait(ult?.54:.4);if(!ult){a.gh=.2;pose(a,DASH,.05);go(a,.16,BOTH,PX,x0);wait(.12);}
+end
+
+art ohm
+  // he floats. Behind him a wheel of light opens like an eye
+  Prop m=prop(MANDALA,a.x-dir*2,hy-26,.1,c);m.u=true;m.spin=.7;m.glow=170;go(m,.5,OUT,SC,ult?1.05:.92);pose(a,CURL,.3);go(a,.5,BOTH,PY,-26);dim(.78,.4);eye(.5,BOTH,CZ,1.2,PX,(a.x-240)*.55,PY,-22);for(int i=0;i<4;i++){conv(a.x,hy-26,c,5,150);wait(.1);}
+  // nothing about this is in a hurry
+  int n=ult?5:7;Prop[] w=new Prop[n];eye(.5,BOTH,CZ,1.06,PX,0,PY,-22);for(int i=0;i<n;i++){float s=i%2==0?-1:1,k=24+i*13;w[i]=wire(i%3==0?WHITE:c,1.7);for(int j=0;j<13;j++){float u=j/12.0;knot(w[i],a.x+dir*16+(bx-a.x-dir*16)*u,hy-26+(by-hy+26)*u+s*k*sin(u*PI)+sin(u*9+i)*5);}go(w[i],.5,LIN,FU,1);wait(.05);}wait(.3);
+  pose(b,GUARD,.1);for(int i=0;i<5;i++){spark(bx,by,WHITE,2,120);h.go(.03,false);tb(b,.05,LIN,PX,b.x+(i%2==0?3:-3));wait(.06);}
+  if(ult){ // then he puts his hands together, and there are a thousand of them
+    int g=#ffd86a,t=18;Prop[] p=new Prop[t];pose(a,HOLD,.1);wait(.12);pose(a,BURST,.08);ring(a.x,hy-26,WHITE,220,.45);for(int i=0;i<t;i++){float q=PI*(.92+1.16*(i%9)/8.0),r=i<9?104:142;p[i]=prop(PALM,a.x,hy-26,.2,i%2==0?g:mix(g,c,.4));p[i].u=true;p[i].rot=q+PI*.5;go(p[i],.3,BACK,PX,a.x+cos(q)*r,PY,hy-26+sin(q)*r*.9,SC,.62);if(i%3==0)wait(.03);}wait(.24);
+    for(int i=0;i<t;i++){int j=(i*7)%t;float q=R()*PI*2;p[j].u=false;blinkP(p[j],bx+cos(q)*150,by-20+sin(q)*110);p[j].rot=q-PI*.5;p[j].sc=1.05;go(p[j],.07,IN,PX,bx+cos(q)*22,PY,by+sin(q)*22);out(p[j],.15);wait(.035);ring(bx+cos(q)*20,by+sin(q)*20,i%2==0?g:WHITE,60,.22);h.go(.022,false);pose(b,i%2==0?HURT:GUARD,.03);shake(8);}
+    for(Prop q:w)out(q,.2);pose(a,OVER,.1);dim(.92,.1);Prop z=prop(PALM,b.x,-190,4.6,g);z.rot=PI;z.glow=60;wait(.2);pose(a,SMASH,.06);go(z,.2,IN3,PY,GY-120);wait(.19);blast(bx,by,c);tb(b,.05,OUT,SQ,-.6);out(z,.6);h.go(.2,true);quake(b,g,130);wait(.12);tb(b,.12,BACK,SQ,0);}
+  else{ // he closes his hand
+    pose(a,HOLD,.12);for(Prop q:w)go(q,.16,IN,FW,7);conv(a.x+dir*18,hy-26,WHITE,12,120);wait(.24);pose(a,CAST,.05);stamp(bx,by,c);for(int i=0;i<n;i++){w[i].c=WHITE;go(w[i],.3,OUT,FW,1);out(w[i],.32);}}
+  for(int i=0;i<(ult?8:6);i++){float q=i*PI*2/(ult?8:6);zap(bx,by,bx+cos(q)*(ult?170:120),by+sin(q)*(ult?120:84),ult?6:4.5,i%2==0?c:WHITE,.34);}Prop o=prop(MANDALA,bx,by,.2,c);o.spin=3;go(o,.4,OUT,SC,ult?1.7:1.2);out(o,.5);ring(bx,by,WHITE,ult?250:170,.5);boom(bx,by,c,ult?110:70);wave(b.x,c,ult?320:220,.6);crack(b.x,c,ult?110:70,2);shake(17);h.go(1,true);recoil(b,dir,30,ult?90:54);out(m,.6);wait(ult?.56:.44);pose(a,FLOAT,.1);go(a,.2,IN,PY,0);wait(.12);
+end
+
+art vorr
+  // the thing he is named after wakes up behind him
+  int f=#ff8a2a;float z=ult?1.35:1.12,kx=a.x-dir*66,ky=GY-88;pose(a,POWER,.14);dim(.85,.3);eye(.4,BOTH,CZ,1.04,PX,(a.x-240)*.35,PY,-30);Prop j=prop(CHOPS,kx,GY+220,z,mix(c,INK,.2)),k=prop(DRAGON,kx,GY+220,z,c);j.sx=dir;k.sx=dir;j.u=true;k.u=true;k.glow=200;go(k,.5,OUT,PY,ky);j.y=GY+220+4*z;j.x=kx+dir*10*z;go(j,.5,OUT,PY,ky+4*z);for(int i=0;i<5;i++){stream(EMBER,kx,GY,-PI*.5,1.6,i%2==0?f:GOLD,4,240,1.4,.8);shake(3+i);dust(kx,2,120);wait(.09);}
+  // it breathes in
+  pose(a,OVER,.12);go(j,.2,BACK,ROT,dir*.42);go(k,.2,OUT,ROT,-dir*.1);go(j,.2,OUT,PX,j.x-dir*4);float mx=kx+dir*92*z,my=ky+2*z;for(int i=0;i<4;i++){conv(mx,my,f,8,150);shake(6);wait(.08);}
+  // and out
+  pose(a,CAST,.05);go(k,.1,OUT,ROT,dir*.05,PX,kx+dir*14);go(j,.1,OUT,PX,j.x+dir*18);mx+=dir*10;float g=atan2(by-my,bx-mx),d=ult?.95:.7;int n=ult?13:9;Prop e=beam(mx,my,bx+dir*16,by,ult?34:23,f,d+.1,ult);go(e,d,IN,FR,ult?46:32);eye(.25,BOTH,CZ,1,PX,(b.x-240)*.3,PY,-22);tb(b,d,LIN,PX,cl(b.x+dir*40,66,414));
+  for(int i=0;i<n;i++){stream(FLAME,mx,my,g,.5,i%3==0?GOLD:i%3==1?f:c,4,640,1.1,.42);boom(b.x+(R()-.5)*50,by+(R()-.5)*60,f,26,.4);h.go(.42/n,false);pose(b,i%2==0?HURT:GUARD,.05);go(j,.05,LIN,ROT,dir*(.38+R()*.1));shake(8+i*.5);wait(d/n);}
+  if(ult){ // now the mountain does the same
+    out(k,.5);out(j,.5);pose(a,OVER,.12);dim(.66,.2);Prop m=prop(PEAK,b.x,GY+190,1.55,#8a5444);m.u=true;go(m,.4,OUT,PY,GY+8);rock(b.x,14);tb(b,.36,OUT,PY,-110);pose(b,FLY,.08);eye(.4,BOTH,CZ,.92,PX,(b.x-240)*.25,PY,-62);shake(14);wait(.42);
+    float[] u={-1,1};Prop[] s=new Prop[2];for(int i=0;i<2;i++){s[i]=serpent(i==0?c:GOLD,15);knot(s[i],b.x+u[i]*20,GY-150);knot(s[i],b.x+u[i]*110,GY-190);knot(s[i],b.x+u[i]*96,GY-90);knot(s[i],b.x-u[i]*90,GY-70);knot(s[i],b.x-u[i]*110,GY-190);knot(s[i],b.x,GY-250);knot(s[i],b.x+u[i]*60,GY-200);knot(s[i],b.x,GY-120);go(s[i],1,BOTH,FU,.97);}
+    for(int i=0;i<9;i++){stream(FLAME,b.x,GY-170,-PI*.5,1.2,i%2==0?f:GOLD,4,420,1,.6);if(i%2==0){Prop r=prop(CHUNK,b.x,GY-180,2.2,#6a2a1a);r.glow=30;r.vx=(R()-.5)*360;r.vy=-320-R()*140;r.g=620;r.spin=6;r.d=1.4;r.fade=.2;}h.go(.02,false);pose(b,i%2==0?HURT:FLY,.05);shake(8+i);wait(.11);}
+    s[0].w=1;s[1].w=1;pose(a,SMASH,.06);wait(.04);for(Prop q:s)kill(q);blast(b.x,GY-120,c);pillar(b.x,110,f,1);for(int i=0;i<4;i++)boom(b.x+(i-1.5)*44,GY-130+(i%2)*30,i%2==0?f:GOLD,80,.6);out(m,.5);tb(b,.16,IN3,PY,0);wait(.15);}
+  else{stamp(bx,by,c);out(k,.5);out(j,.5);}
+  bx=midX(b);boom(bx,by,f,ult?140:92);dome(b.x,ult?180:110,f,.7);shower(EMBER,bx,by,GOLD,ult?26:16,440,2);quake(b,c,ult?140:84);h.go(1,true);recoil(b,dir,28,ult?100:60);wait(ult?.6:.44);
+end
+
+art odile
+  // she only needs one leg to stand on
+  int k=#fff6fb;dim(ult?.94:.7,.3);Prop l=cone(b.x-dir*70,-60,b.x-dir*20,GY+4,ult?104:90,#ffe6f6);l.u=true;eye(.35,BOTH,CZ,1.12,PX,(b.x-240)*.45,PY,-10);pose(a,HOLD,.12);wait(.14);pose(a,DASH,.05);a.gh=.3;go(a,.2,BOTH,PX,b.x-dir*66*b.s);wait(.2);
+  Prop w=word("1",b.x-dir*66,GY-176,40,CRM,9);Prop t=twist(a.x,130,44,c);t.al=.5;t.d=9;
+  for(int i=1;i<=16;i++){a.f=-a.f;pose(a,i%2==0?KICK:UP,.03);w.s=""+i*2;t.x=a.x;Prop f=prop(FEATHER,a.x,hy+(R()-.5)*50,.9,k);float q=R()*PI*2;f.rot=q+PI*.5;f.vx=cos(q)*330;f.vy=sin(q)*220;f.d=.4;f.fade=.15;if(i%2==0){Prop e=prop(GUST,a.x+dir*34,by,.8,i%4==0?c:k);e.sx=dir;go(e,.08,OUT,PX,bx);out(e,.13);h.go(ult?.018:.035,false);pose(b,i%4==0?HURT:GUARD,.03);recoil(b,dir,2,0);spark(bx,by,k,3,240);}shake(3+i*.4);wait(i<5?.07:.043);}
+  a.f=dir;out(t,.2);w.c=GOLD;w.sc=1.5;go(w,.2,OUT,SC,1.1);out(w,.6);
+  if(ult){ // she goes down. The music stops
+    pose(a,KNEE,.2);go(a,.4,BOTH,PX,b.x-dir*108);Prop p=prop(SWING,a.x-dir*50,hy-4,.7,k),q=prop(SWING,a.x-dir*50,hy-4,.7,k);q.sx=-1;p.u=true;q.u=true;p.rot=-.9;q.rot=.9;float px=b.x-dir*108;go(p,.4,BOTH,PX,px-8);go(q,.4,BOTH,PX,px+8);pose(a,CROUCH,.3);dim(.97,.4);wait(.5);for(int i=0;i<3;i++){Prop f=prop(FEATHER,px-40+i*36,GY-190,1,k);f.vy=90;f.spin=1.5;f.vx=(i-1)*14;f.d=1.3;f.fade=.3;wait(.12);}wait(.16);
+    // no
+    pose(a,BURST,.1);ring(px,hy,WHITE,220,.5);p.glow=90;q.glow=90;go(p,.3,BACK,SC,1.3,ROT,.12,PY,hy-128);go(q,.3,BACK,SC,1.3,ROT,-.12,PY,hy-128);go(a,.34,OUT,PY,-118);flash(.35,.3);eye(.4,BOTH,CZ,.94,PX,(b.x-240)*.3,PY,-72);shower(FEATHER,px,hy-60,k,14,360,1);wait(.36);pose(a,FLOAT,.1);
+    int n=14;Prop[] r=new Prop[n];for(int i=0;i<n;i++){r[i]=prop(FEATHER,px,hy-150,1.3,i%3==0?c:k);r[i].glow=18;float g=PI*(1+i/(n-1.0));go(r[i],.24,OUT,PX,px+cos(g)*170,PY,hy-120+sin(g)*80,ROT,atan2(by-(hy-120+sin(g)*80),bx-(px+cos(g)*170))+PI*.5);if(i%3==0)wait(.03);}wait(.24);
+    for(int i=0;i<n;i++){int j=(i*5)%n;go(r[j],.1,IN,PX,bx+(R()-.5)*50,PY,by+(R()-.5)*60);out(r[j],.13);wait(.04);h.go(.022,false);slash(bx,by,(R()-.5)*3,i%2==0?c:k,.24);pose(b,i%2==0?HURT:GUARD,.03);shake(8);}
+    pose(a,DIVE,.06);a.gh=.4;out(p,.2);out(q,.2);go(a,.14,IN3,PX,b.x-dir*18,PY,-16);wait(.13);blast(bx,by,c);shower(FEATHER,bx,by,k,22,460,1.2);}
+  else{ // one jump, over everything
+    pose(a,CROUCH,.05);wait(.06);pose(a,FLOAT,.08);Prop p=prop(SWING,a.x,hy-30,.2,k),q=prop(SWING,a.x,hy-30,.2,k);q.sx=-1;p.u=true;q.u=true;go(p,.14,BACK,SC,.9);go(q,.14,BACK,SC,.9);a.gh=.4;go(a,.36,HOP,PY,-150);go(a,.36,LIN,PX,b.x+dir*88);go(p,.36,LIN,PX,b.x+dir*84);go(q,.36,LIN,PX,b.x+dir*92);go(p,.36,HOP,PY,hy-170);go(q,.36,HOP,PY,hy-170);wait(.2);stream(FEATHER,b.x,GY-190,PI*.5,1.4,k,10,300,1,.6);wait(.16);out(p,.24);out(q,.24);pose(a,CROUCH,.06);a.f=dir;dust(a.x,4,80);wait(.16);pose(a,WIN,.12);stamp(bx,by,c);shower(FEATHER,bx,by,k,12,380,1);}
+  slash(bx,by,-.6,c,.45);slash(bx,by,.6,k,.45);wave(b.x,c,ult?320:220,.6);boom(bx,by,c,ult?124:78);quake(b,c,ult?120:70);h.go(1,true);recoil(b,ult?dir:-dir,20,ult?98:62);out(l,.5);wait(ult?.6:.46);if(!ult){a.f=dir;a.gh=.2;pose(a,DASH,.05);go(a,.18,BOTH,PX,x0);wait(.14);}
+end
+
+# ---------------------------------------------------------------- Cosmic
+art astra
+  // a star small enough to hold
+  int y=#ffc23e;Prop k=sky(SPACE,c,.4);pose(a,HOLD,.14);eye(.5,BOTH,CZ,1.32,PX,(a.x-240)*.75,PY,-10);wait(.1);float sx=a.x+dir*24;Prop s=prop(SUN,sx,hy,.04,y);s.glow=60;s.spin=2;
+  if(ult){ // she takes them down from the sky, one after another, until it is dark
+    int n=12;Prop[] p=new Prop[n];eye(.4,BOTH,CZ,1,PX,0,PY,-46);for(int i=0;i<n;i++){p[i]=prop(STARP,i==7?240:240+((i*97)%340-170),i==7?GY-186:GY-150-((i*53)%110),0,i%3==0?c:i%3==1?y:WHITE);p[i].u=true;p[i].glow=26;p[i].spin=(R()-.5)*2;go(p[i],.2,BACK,SC,.5+R()*.5);}pose(a,OVER,.12);wait(.4);
+    for(int i=0;i<n-1;i++){int j=(i*5)%n;pose(a,i%2==0?OVER:UP,.08);lob(p[j],sx,hy,-30,.2);out(p[j],.21);p[j].spin=14;s.glow=60+i*7;go(s,.1,OUT,SC,.08+i*.03);spark(sx,hy,y,2,140);k.al=1-i*.07;dim(.6+i*.036,.06);shake(2+i*.5);wait(.085);}
+    // the last one goes out in her hand
+    int j=(11*5)%n;go(p[j],.3,OUT,SC,1.7);eye(.4,BOTH,CZ,1.24,PX,0,PY,-58);wait(.42);lob(p[j],sx,hy,20,.24);go(p[j],.24,IN,SC,.4);wait(.24);kill(p[j]);go(k,.2,OUT,AL,0);dim(1,.15);go(s,.2,IN,SC,.12);s.glow=30;wait(.36);eye(.3,BOTH,CZ,1.12,PX,(b.x-240)*.3,PY,-12);}
+  else{go(s,.7,OUT,SC,.46);for(int i=0;i<6;i++){conv(sx,hy,i%2==0?y:c,9,150);lift(a.x,2,80);s.glow=60+i*16;shake(2+i);Prop p=prop(STARP,sx+(R()-.5)*300,hy-60-R()*110,.6,WHITE);lob(p,sx,hy,-20,.26);out(p,.27);wait(.1);}}
+  // she lets it go. It isn't fast. It doesn't have to be
+  pose(a,CAST,.08);ring(sx,hy,WHITE,70,.3);if(!ult)eye(.6,BOTH,CZ,1.12,PX,(b.x-240)*.45,PY,-10);go(s,ult?.8:.6,BOTH,PX,bx,PY,by);pose(b,GUARD,.12);for(int i=0;i<5;i++){wait(ult?.15:.11);spark(s.x,s.y,y,2,90);}h.go(.06,false);
+  // it falls in on itself
+  go(s,.2,IN,SC,.02);s.glow=16;conv(bx,by,WHITE,16,210);dim(.97,.1);wait(ult?.44:.27);kill(s);
+  // and then there is a great deal of light
+  blast(bx,by,c);flash(.9,.55);dim(.5,.4);Prop q=prop(SUN,bx,by,.3,y);q.glow=420;q.spin=1.4;go(q,.4,OUT,SC,ult?4.2:2.9);out(q,.5);for(int i=0;i<3;i++)ring(bx,by,i==0?WHITE:i==1?y:c,ult?320-i*60:230-i*50,.5+i*.12);dome(b.x,ult?210:140,y,.8);shower(STARF,bx,by,y,ult?22:13,470,.8);pillar(b.x,ult?104:60,c,ult?1:.7);boom(bx,by,y,ult?150:100);quake(b,c,ult?150:92);shake(24);h.go(ult?.5:1,true);recoil(b,dir,28,ult?70:66);
+  if(ult){wait(.36);for(int i=0;i<5;i++){Prop z=prop(CLOUD,bx+cos(i*1.3)*70,by-20+sin(i*1.3)*40,.5,i%2==0?c:#8a5aff);z.al=.4;z.vx=cos(i*1.3)*60;z.vy=sin(i*1.3)*34-14;go(z,.8,OUT,SC,1.7);out(z,.8);}pose(b,FLY,.06);tb(b,.4,OUT,PY,-90);wait(.24);blast(bx,by-60,y);boom(bx,by-60,c,130);wave(b.x,y,360,.7);h.go(1,true);recoil(b,dir,24,100);}
+  out(k,.8);wait(ult?.6:.46);
+end
+
+art selka
+  // the moon comes closer, and everything that isn't tied down looks up
+  int k=#dfe8ff;Prop t=sky(SPACE,mix(c,INK,.4),.4),m=prop(MOON,240,GY-200,.7,k),w=sea(GY+16,c,.8);m.u=true;m.glow=230;m.al=0;w.al=0;go(m,.4,OUT,AL,1);go(w,.4,OUT,AL,.8);pose(a,UP,.2);go(a,.6,BOTH,PY,-22);eye(.6,BOTH,CZ,1,PX,(b.x-240)*.2,PY,-52);wait(.3);
+  pose(a,OVER,.2);go(m,.9,BOTH,SC,1.35);go(w,.9,BOTH,PY,GY-8);tb(b,.9,BOTH,PY,-112,ROT,dir*.7);pose(b,FLY,.2);
+  for(int i=0;i<8;i++){for(int j=0;j<2;j++){Prop q=prop(j==0?BEAD:CHUNK,b.x+(R()-.5)*250,GY,j==0?1.2+R():.5+R()*.8,j==0?c:#8a8498);q.vy=-60-R()*90;q.g=-70;q.spin=j==0?0:(R()-.5)*5;q.d=1.1;q.fade=.35;q.bit=true;}conv(b.x,GY-100,k,3,130);h.go(.025,false);shake(1+i*.6);wait(.1);}
+  wait(.1);
+  if(ult){ // she doesn't let go of the enemy. She lets go of the moon
+    pose(a,HOLD,.14);wait(.2);pose(a,SMASH,.1);m.u=false;go(m,1,IN,PY,GY-226,SC,4);go(t,.6,OUT,AL,.4);for(int i=0;i<9;i++){m.c=mix(k,#ff8a5a,i*.05);stream(EMBER,b.x+(R()-.5)*220,GY-60-i*8,-PI*.5,1.4,i%2==0?#ffb06a:WHITE,4,260,1.5,.5);dust(b.x,3,240);rock(b.x+(R()-.5)*160,2);if(i%3==0)crack(b.x+(R()-.5)*90,k,50+i*5,1.6);wave(b.x,k,180+i*18,.4);h.go(.02,false);shake(6+i*2);wait(.1);}
+    go(m,.1,IN3,PY,GY-190);tb(b,.09,IN3,PY,0,ROT,0);wait(.09);blast(b.x,GY-30,c);m.c=k;for(int i=0;i<3;i++){zap(b.x+(i-1)*80,GY-190,b.x+(i-1)*30,GY-20,6,INK,.6);wait(.06);shake(22);}kill(m);shower(BOULDER,b.x,GY-120,k,12,470,.7);shower(CHUNK,b.x,GY-100,k,22,520,1.6);dome(b.x,230,k,.9);flash(.6,.4);}
+  else{ // she lets go
+    pose(a,SMASH,.06);go(m,.14,IN,PY,GY-176);go(w,.12,IN,PY,GY+18);tb(b,.12,IN3,PY,0,ROT,0);wait(.115);stamp(b.x,GY-30,c);go(m,.5,BACK,PY,GY-200);
+    for(int i=0;i<3;i++){Prop q=prop(CRESC,b.x+(i-1)*70,GY-220,1.6,k);q.rot=PI*.5;q.glow=50;go(q,.14,IN3,PY,GY-26,PX,b.x+(i-1)*16);out(q,.18);wait(.06);h.go(.05,false);}}
+  tb(b,.05,OUT,SQ,-.5);splash(b.x,GY,c,ult?26:18,620);jet(b.x-60,ult?210:130,30,c,.5);jet(b.x+60,ult?210:130,30,c,.5);quake(b,c,ult?160:100);rock(b.x,16);boom(b.x,GY-30,k,ult?140:86);h.go(1,true);wait(.12);tb(b,.16,BACK,SQ,0);recoil(b,dir,16,ult?104:70);out(m,.6);out(w,.5);out(t,.7);wait(ult?.56:.4);pose(a,FLOAT,.1);go(a,.2,IN,PY,0);wait(.1);
+end
+
+art atlas
+  // he has been carrying this for a very long time
+  float top=GY-128*a.s-30;int k=#3f6ad8;
+  if(!ult){
+    Prop g=prop(GLOBE,a.x-dir*4,top,.1,k);g.c2=#8ad8ff;g.glow=110;g.spin=dir*.8;pose(a,OVER,.14);go(g,.3,BACK,SC,1.2);eye(.4,BOTH,CZ,1.12,PX,(a.x-240)*.5,PY,-46);wait(.3);go(a,.1,OUT,SQ,-.09);go(g,.1,OUT,PY,top+12);dust(a.x,5,90);crack(a.x,c,40,1.4);shake(7);wait(.3);
+    // shrug
+    pose(a,WIN,.1);go(a,.12,BACK,SQ,.05);word("...",a.x+dir*40,GY-150,34,CRM,.5);wait(.12);lob(g,a.x+dir*78,GY-66,34,.3);g.spin=dir*5;eye(.3,BOTH,CZ,1,PX,(b.x-240)*.2,PY,-20);wait(.29);shake(12);dust(g.x,8,150);wave(g.x,c,160,.4);pose(b,GUARD,.1);
+    // it rolls right over
+    go(g,.3,IN,PX,b.x,SC,1.7,PY,GY-92);g.spin=dir*9;for(int i=0;i<3;i++){dust(g.x,3,120);rock(g.x,2);shake(6+i*3);wait(.09);}wait(.03);h.go(.4,true);tb(b,.05,OUT,SQ,-.62);crack(b.x,c,80,2);rock(b.x,9);go(g,.26,LIN,PX,240+dir*380);for(int i=0;i<3;i++){dust(g.x,4,150);shake(12);wait(.08);}
+    // the world is round
+    wait(.1);tb(b,.12,BACK,SQ,0);pose(b,HURT,.1);blinkP(g,240-dir*380,GY-92);num(b.x,GY-130,"?",CRM,34);go(g,.3,LIN,PX,a.x-dir*70);wait(.24);pose(a,FLOAT,.05);go(a,.34,HOP,PY,-190);wait(.06);go(g,.26,IN,PX,b.x-dir*20);for(int i=0;i<3;i++){dust(g.x,4,150);shake(9+i*2);wait(.085);}
+    stamp(bx,by,c);pose(a,CROUCH,.05);tb(b,.05,OUT,SQ,-.4);go(g,.3,OUT,PY,-160);out(g,.34);quake(b,c,104);boom(b.x,GY-40,k,94);rock(b.x,14);h.go(1,true);wait(.08);tb(b,.12,BACK,SQ,0);recoil(b,dir,24,76);wait(.4);}
+  else{ // tonight it is the whole sky
+    Prop s=prop(SKY,240,-190,.95,#1c1840);s.c2=c;s.glow=0;Prop k2=sky(SPACE,c,.4);pose(a,OVER,.2);dim(.8,.4);eye(.6,BOTH,CZ,1,PX,0,PY,-40);go(s,.6,IN,PY,top-110);wait(.58);shake(20);go(a,.08,OUT,SQ,-.16);dust(a.x,9,170);crack(a.x,c,70,2.4);crack(a.x,c,40,2.4);rock(a.x,8);wait(.14);go(a,.3,BACK,SQ,-.05);
+    for(int i=0;i<6;i++){float x1=60+R()*360;Prop q=prop(STARF,x1,top+20,.5,GOLD);q.vy=170+R()*90;q.vx=(R()-.5)*50;q.spin=6;q.d=1;q.fade=.2;q.glow=20;go(s,.09,LIN,PX,240+(i%2==0?3:-3));shake(5);wait(.09);}word("Enough",a.x,GY-60,34,CRM,.7);wait(.42);
+    // he puts it down
+    out(k2,.5);go(s,.34,IN,ROT,dir*.2,PY,top-90);eye(.3,BOTH,CZ,.95,PX,0,PY,-44);wait(.24);pose(b,GUARD,.08);pose(a,SMASH,.06);go(s,.17,IN3,PX,240+dir*110,PY,GY-90,ROT,dir*.04);wait(.16);blast(b.x,GY-50,c);tb(b,.05,OUT,SQ,-.7);dim(1,.05);for(int i=0;i<4;i++){rock(b.x+(i-1.5)*50,6);dust(b.x+(i-1.5)*50,5,230);crack(b.x+(i-1.5)*46,c,70,2.4);}shake(28);h.go(.4,true);flash(.5,.4);shower(STARF,b.x,GY-70,GOLD,26,540,.9);
+    wait(.5);for(int i=0;i<4;i++){zap(b.x-dir*120+i*70,GY-200,b.x-dir*90+i*50,GY-10,5,c,.4);shake(9);wait(.07);}kill(s);shower(CHUNK,b.x,GY-90,#1c1840,26,560,2.2);dome(b.x,220,c,.8);pillar(b.x,92,c,.9);quake(b,c,160);boom(b.x,GY-60,c,140);h.go(1,true);tb(b,.12,BACK,SQ,0);recoil(b,dir,26,108);dim(.4,.4);wait(.6);}
+  go(a,.12,OUT,SQ,0);pose(a,HOLD,.14);wait(.08);
+end
+
+art halley
+  // she looks at the time, waves, and leaves
+  Prop k=sky(SPACE,c,.5);eye(.3,BOTH,CZ,1.2,PX,(a.x-240)*.5,PY,-14);pose(a,WIN,.1);word("Bye!",a.x+dir*30,GY-150,32,CRM,.5);wait(.32);pose(a,CROUCH,.07);go(a,.07,OUT,SQ,-.16);wait(.08);pose(a,DASH,.04);a.gh=.4;dust(a.x,9,180);wave(a.x,c,170,.4);go(a,.22,IN,PX,a.x-dir*150,PY,-420,SQ,.1);wait(.2);a.al=0;Prop z=prop(COMET,30-dir*0+(dir>0?0:420),GY-250,.4,c);z.rot=dir>0?-2.4:-.7;z.u=true;go(z,.4,OUT,PX,dir>0?-120:600,PY,-60,SC,.1);out(z,.4);
+  // seventy-six years is a long time to stand around
+  Prop w=word("76",240,GY-186,ult?84:70,GOLD,9);w.u=true;k.run=dir*1300;eye(.4,BOTH,CZ,1.04,PX,(b.x-240)*.3,PY,-34);pose(b,IDLE,.2);for(int i=1;i<=11;i++){int y=(int)(max(0,76-i*i*.66));w.s=""+y;w.sc=1.1;go(w,.06,OUT,SC,1);if(i==5)num(b.x,GY-128,"?",CRM,34);if(i==8)pose(b,CURL,.2);wait(.075);}w.s="0";w.c=#ff6a4a;k.run=0;pose(b,GUARD,.06);b.f=dir>0?-1:1;glint(dir>0?70:410,GY-230,WHITE,70,.24);wait(.18);out(w,.3);
+  if(ult){ // she brought friends
+    int n=11;for(int i=0;i<n;i++){float x1=b.x-dir*(330+R()*60),y1=GY-330-R()*60,tx=b.x+(R()-.5)*(i<4?230:90),ty=GY-10-R()*60,g=atan2(ty-y1,tx-x1);Prop q=prop(COMET,x1,y1,.42+R()*.3,i%3==0?GOLD:i%3==1?c:WHITE);q.rot=g;q.glow=70;go(q,.2,LIN,PX,tx,PY,ty);out(q,.21);if(i>1){boom(b.x+(R()-.5)*110,GY-30-R()*40,i%2==0?c:GOLD,38,.45);crack(b.x+(R()-.5)*110,c,34,1.4);rock(b.x+(R()-.5)*80,3);h.go(.045,false);pose(b,i%2==0?HURT:GUARD,.04);tb(b,.06,OUT,PY,i%2==0?-10:0);}shake(8+i);wait(.075);}wait(.2);dim(.96,.15);eye(.3,BOTH,CZ,.95,PX,0,PY,-60);wait(.3);}
+  // and there she is, right on time
+  float g=atan2(by-(GY-360),dir*330),s=ult?1.9:1.35;Prop q=prop(COMET,bx-dir*330,GY-360,s*.6,c);q.rot=g;q.glow=ult?260:170;go(q,ult?.3:.24,IN,PX,bx,PY,by,SC,s);for(int i=0;i<4;i++){wait(ult?.07:.055);stream(STARP,q.x,q.y,g+PI,.7,i%2==0?c:WHITE,4,300,.4,.5);shake(7+i*4);}blast(bx,by,c);h.go(ult?.3:.5,true);go(q,.2,LIN,PX,bx+dir*330,PY,by+200);out(q,.24);tb(b,.16,OUT,PY,-60);pose(b,FLY,.05);
+  for(int i=0;i<(ult?9:6);i++){float v=(i-(ult?4:2.5))*.2;Prop t=prop(GUST,bx-dir*40,by,1.5,i%2==0?c:WHITE);t.sx=dir;t.rot=v*dir;t.vx=cos(v)*dir*520;t.vy=sin(v)*520;t.d=.34;t.fade=.2;}slash(bx,by,g,WHITE,.5);wait(.12);boom(bx,by,c,ult?146:94);shower(STARF,bx,by,GOLD,ult?20:12,440,.7);quake(b,c,ult?150:90);if(ult){dome(b.x,200,c,.8);pillar(b.x,80,c,.9);}h.go(1,true);recoil(b,dir,34,ult?106:74);wait(.2);
+  blink(a,x0,-260);a.al=1;a.f=dir;pose(a,DIVE,.03);go(a,.14,IN,PY,0,SQ,0);wait(.13);pose(a,CROUCH,.05);dust(a.x,8,150);wave(a.x,c,130,.4);out(k,.6);wait(.16);pose(a,WIN,.12);if(ult)word("See you!",a.x+dir*30,GY-150,32,CRM,.6);wait(.24);
+end
+
+art pulsar
+  // a small dead star that never stopped turning
+  Prop k=sky(SPACE,mix(c,INK,.45),.4);pose(a,OVER,.14);dim(.5,.2);
+  if(!ult){
+    float sx=240,sy=GY-176;eye(.5,BOTH,CZ,1.04,PX,(b.x-240)*.3,PY,-44);Prop s=prop(DISC,a.x,hy-70,.1,c);s.glow=130;go(s,.36,BOTH,PX,sx,PY,sy,SC,.5);for(int i=0;i<3;i++){conv(s.x,s.y,c,8,150);wait(.12);}Prop l=prop(LIGHT,sx,sy,.2,c);l.al=.7;l.rot=dir*.5;l.u=true;go(l,.14,OUT,SC,1.1);shake(6);wait(.14);
+    // twelve beats
+    float q=atan2(by-sy,bx-sx);l.rot=q-dir*PI;dim(.78,.12);for(int i=0;i<12;i++){go(l,.078,LIN,ROT,l.rot+dir*PI);wait(.07);l.rot=q+dir*PI*i;s.sc=.72;go(s,.07,OUT,SC,.5);ring(sx,sy,i%2==0?c:WHITE,60,.2);spark(bx,by,i%2==0?c:WHITE,4,320);ring(bx,by,c,46,.18);h.go(.042,false);pose(b,i%2==0?HURT:GUARD,.03);tb(b,.04,LIN,PX,b.x+(i%2==0?7:-5));shake(7+i*.8);wait(.012);}
+    out(l,.1);go(s,.14,IN,SC,.12);dim(1,.05);wait(.2);pose(a,SMASH,.05);go(s,.1,IN3,PX,bx,PY,by);wait(.095);kill(s);stamp(bx,by,c);Prop z=prop(LIGHT,bx,by,.2,c);z.rot=.25;z.al=.9;go(z,.16,OUT,SC,1.2);out(z,.4);ring(bx,by,WHITE,220,.45);}
+  else{ // you can see its heart from here
+    eye(.4,BOTH,CZ,1,PX,0,PY,-40);dim(.94,.3);wait(.2);float ey=GY-160;Prop w=wire(c,4);float[] o={0,0,-12,0,10,-74,46,-16,0,0,0,0,-14,0,10,-82,52,-18,0,0,0,0,-14,0,10,-90,58,-20,0,0,0,0};for(int i=0;i<32;i++)knot(w,240-dir*(270-i*17.5),ey+o[i]);
+    for(int i=1;i<4;i++){go(w,.34,LIN,FU,i==3?.97:i*.33);wait(.19);pose(a,HOLD,.05);ring(a.x,hy,c,120,.3);wave(b.x,c,150,.4);word("beep",240-dir*(270-(i*10-4)*17.5),ey+34,26,CRM,.4);h.go(.05,false);pose(b,HURT,.05);dim(.7,.02);shake(8);wait(.05);dim(.94,.1);wait(.12);}
+    // nothing
+    wait(.1);kill(w);w=wire(WHITE,3);knot(w,-60,ey);knot(w,540,ey);w.fu=1;k.al=.3;pose(b,IDLE,.3);pose(a,CURL,.3);wait(.62);
+    // one
+    pose(a,POWER,.08);wait(.1);kill(w);k.al=1;Prop v=wire(WHITE,9),v2=wire(c,20);for(Prop q:new Prop[]{v2,v}){knot(q,-60,ey);knot(q,bx-dir*40,ey);knot(q,bx-dir*22,ey-150);knot(q,bx,GY-10);knot(q,bx+dir*22,ey-110);knot(q,bx+dir*40,ey);knot(q,540,ey);q.fu=1;out(q,.5);}blast(bx,by,c);flash(.6,.3);h.go(.3,true);for(int i=0;i<5;i++){ring(bx,by,i%2==0?c:WHITE,120+i*50,.4+i*.06);wave(b.x,i%2==0?WHITE:c,160+i*50,.5);h.go(.04,false);shake(20-i*2);wait(.075);}
+    Prop z=prop(LIGHT,bx,by,.2,c);z.al=.9;z.spin=dir*5;go(z,.2,OUT,SC,1.3);out(z,.6);pillar(b.x,90,c,.9);dome(b.x,190,c,.7);}
+  boom(bx,by,c,ult?140:92);quake(b,c,ult?150:88);for(int i=0;i<(ult?8:5);i++){float q=i*PI*2/(ult?8:5);zap(bx,by,bx+cos(q)*150,by+sin(q)*110,5,i%2==0?c:WHITE,.32);}h.go(1,true);recoil(b,dir,28,ult?100:66);out(k,.7);dim(.4,.3);wait(ult?.56:.42);
+end
+
+art horizon
+  // he points at a place where there is nothing. It stays that way
+  Prop k=sky(SPACE,c,.45);float ox=cl(b.x+dir*(giant(b)?-74:20),84,396),oy=GY-(ult?150:128);pose(a,FLOAT,.14);go(a,.4,BOTH,PY,-22);eye(.4,BOTH,CZ,1.24,PX,(a.x-240)*.6,PY,-14);for(int i=0;i<3;i++){conv(a.x+dir*26,hy-20,c,8,110);wait(.1);}pose(a,CAST,.07);Prop o=hole(ox,oy,1,c);go(o,.5,BACK,FR,ult?20:15);ring(ox,oy,c,150,.4);dim(.7,.3);eye(.4,BOTH,CZ,1.04,PX,(b.x-240)*.4,PY,-34);wait(.34);pose(b,GUARD,.1);
+  // everything goes one way
+  int n=ult?13:9;for(int i=0;i<n;i++){int[] e={CHUNK,LEAF,STARP,CHUNK};for(int j=0;j<3;j++){float q=R()*PI*2,r=150+R()*90;Prop p=prop(e[(i+j)%4],ox,oy,.7+R()*.9,j==0?WHITE:j==1?c:#8a8498);p.spin=9;orbit(p,ox,oy,r,r*.55,dir*(5+i*.4),q);go(p,.5,IN,ORX,4,ORY,2,SC,.15);p.d=.5;p.bit=true;}rock(b.x,1);lift(b.x,2,130);h.go(.4/n,false);pose(b,i%2==0?FLY:HURT,.09);float u=(i+1.0)/n;tb(b,.13,OUT,PX,b.x+(ox-b.x)*.22,PY,-10-u*(ult?74:58),ROT,dir*u*.9,SQ,u*.32);go(o,.13,OUT,FR,(ult?20:15)+u*(ult?44:22));shake(4+i*.9);wait(.1);}
+  // stretched, thin as a thread, gone
+  float z=b.s;if(!giant(b)){pose(b,UP,.08);go(b,.22,IN,SQ,1.5,ROT,dir*1.5,PX,ox-dir*26);wait(.2);go(b,.12,IN,SZ,z*.08,PX,ox,PY,oy-GY+8);wait(.12);b.al=0;}else wait(.24);shake(4);
+  if(ult){ // and it is still hungry
+    go(o,.7,IN,FR,150);eye(.7,IN,CZ,1.1,PX,(ox-240)*.8,PY,-60);for(int i=0;i<7;i++){for(int j=0;j<3;j++){float q=R()*PI*2;Prop p=prop(j==0?BOULDER:STARP,ox,oy,j==0?.4:1,j==0?#6a6478:WHITE);p.spin=8;orbit(p,ox,oy,300,170,dir*4,q);go(p,.4,IN,ORX,120,ORY,70,SC,.1);p.d=.4;p.bit=true;}h.go(.03,false);shake(6+i*3);wait(.1);}Prop d=sky(FLAT,#030106,.08);d.u=false;go(d,.08,OUT,AL,1);wait(.1);go(o,.05,OUT,FR,.5);
+    // not even this
+    wait(.34);word("...",240,GY-80,40,#8a7ae0,.5);wait(.5);kill(d);}
+  else{go(o,.2,IN,FR,3);dim(.96,.15);conv(ox,oy,WHITE,14,170);wait(.36);}
+  kill(o);b.s=z;b.sq=0;b.al=1;b.rot=dir*.4;blast(ox,oy,c);flash(ult?.9:.6,.5);eye(.15,BACK,CZ,.98,PX,(b.x-240)*.2,PY,-10);Prop p=ray(ox,oy,ox+dir*60,-80,ult?34:20,c),q=ray(ox,oy,ox-dir*60,GY+150,ult?34:20,c);p.fu=1;q.fu=1;go(p,.4,OUT,FW,2);go(q,.4,OUT,FW,2);out(p,.42);out(q,.42);for(int i=0;i<3;i++){Prop e=prop(HOOP,ox,oy,.4,i%2==0?c:WHITE);e.rot=PI*.5+dir*.2;go(e,.34+i*.08,OUT,SC,(ult?6.5:4.4)-i);out(e,.36+i*.08);}
+  boom(ox,oy,c,ult?150:98);shower(CHUNK,ox,oy,#8a8498,ult?20:12,500,1.6);shower(STARP,ox,oy,WHITE,ult?14:8,420,.7);wave(b.x,c,ult?360:240,.6);if(ult){dome(b.x,210,c,.8);crack(b.x,c,140,2);}shake(24);h.go(1,true);recoil(b,dir,30,ult?104:70);out(k,.7);wait(ult?.6:.44);pose(a,FLOAT,.1);go(a,.2,IN,PY,0);wait(.12);
+end
+
+art zodia
+  // round and round it goes
+  int k=#fff2c0;Prop t=sky(SPACE,mix(c,INK,.5),.4),w=prop(ZODIAC,b.x,GY-126,.2,c);w.u=true;w.glow=ult?150:80;w.spin=dir*9;go(w,.4,BACK,SC,ult?1.42:1.14);pose(a,UP,.14);eye(.5,BOTH,CZ,1,PX,(b.x-240)*.3,PY,-46);wait(.3);pose(a,HOLD,.12);
+  if(!ult){for(int i=0;i<6;i++){w.spin*=.62;ring(b.x,GY-126,i%2==0?c:k,124,.2);shake(2+i);wait(.09);}w.spin=0;glint(b.x,GY-228,k,54,.26);wait(.12);
+    // whatever it stops on is written in the stars, and falls
+    float[][] s={{-70,28,-34,6,-4,-14,26,-30,60,-52,44,-20,60,-52,22,-52},{-66,-40,-48,-6,-14,12,20,10,50,-8,66,-36,48,-58,28,-46},{-60,-54,-34,-24,0,-14,34,-24,60,-54,34,-24,24,24,-24,24,-34,-24}};int q=(int)(R()*3);float[] e=s[q];int m=e.length/2;Prop l=wire(k,3);l.dots=true;l.x=b.x;l.y=GY-126;l.sc=1.1;for(int i=0;i<m;i++)knot(l,e[i*2]*dir,e[i*2+1]);
+    for(int i=0;i<m;i++){float x1=b.x+e[i*2]*dir*1.1,y1=GY-126+e[i*2+1]*1.1;go(l,.06,LIN,FU,i/(m-1.0));pose(a,i%2==0?P1:P2,.04);wait(.055);Prop p=thing(STARP,x1,y1,.9,k,30);out(p,.5);spark(x1,y1,c,3,140);h.go(.03,false);}wait(.14);pose(a,OVER,.1);go(l,.16,OUT,PY,GY-160,SC,1.3);wait(.18);pose(a,SMASH,.06);go(l,.12,IN3,PY,GY-40);wait(.11);kill(l);out(w,.4);stamp(bx,by,c);for(int i=0;i<m;i++){Prop p=prop(STARF,bx+e[i*2]*.6,by+e[i*2+1]*.4,.8,k);p.glow=30;p.vx=e[i*2]*5;p.vy=-200+e[i*2+1]*3;p.g=500;p.spin=9;p.d=.7;p.fade=.2;}}
+  else{ // or it doesn't stop
+    int n=12;Prop[] p=new Prop[n];float r=128;w.spin=dir*2.2;for(int i=0;i<n;i++){float q=i*PI/6-PI*.5;p[i]=thing(STARP,b.x+cos(q)*r,GY-126+sin(q)*r,1.2,i%2==0?k:c,40);p[i].spin=1.5;pose(a,i%2==0?UP:OVER,.05);ring(p[i].x,p[i].y,k,36,.22);shake(3);wait(.045);}w.spin=0;wait(.1);
+    for(int i=0;i<n;i++){Prop q=p[(i*5)%n],e=ray(q.x,q.y,bx,by,11,i%2==0?c:k);e.fu=1;go(e,.2,OUT,FW,1.5);out(e,.22);q.sc=1.9;go(q,.16,OUT,SC,1.2);pose(a,i%2==0?P1:P2,.03);spark(bx,by,k,4,300);h.go(.025,false);pose(b,i%2==0?HURT:GUARD,.03);tb(b,.06,OUT,PY,-10-i*4);shake(7+i*.5);wait(.062);}
+    // then all of them at once
+    pose(a,OVER,.1);dim(.9,.12);w.spin=dir*20;for(Prop q:p)go(q,.24,BACK,SC,2);conv(bx,by,k,16,200);wait(.34);pose(a,SMASH,.05);Prop[] e=new Prop[n];for(int i=0;i<n;i++){e[i]=ray(p[i].x,p[i].y,bx,by,18,i%2==0?c:k);e[i].fu=1;go(e[i],.44,OUT,FW,2);out(e[i],.46);out(p[i],.5);}blast(bx,by,c);h.go(.3,true);go(w,.44,OUT,SC,2.4);out(w,.46);for(int i=0;i<4;i++){h.go(.03,false);shake(18);wait(.07);}flash(.6,.4);pillar(b.x,96,c,.9);dome(b.x,200,k,.8);}
+  boom(bx,by,c,ult?146:92);shower(STARF,bx,by,k,ult?22:12,460,.7);quake(b,c,ult?150:90);h.go(1,true);recoil(b,dir,28,ult?104:68);out(t,.7);wait(ult?.6:.44);
+end
+
+# ---------------------------------------------------------------- Fusion
+fn geyser(float x,float s,int c)
+  crack(x,c,30*s,.8);jet(x,170*s,22*s,WHITE,.5);jet(x,120*s,34*s,c,.42);splash(x,GY,WHITE,3,320);for(int i=0;i<3;i++){Prop p=prop(CLOUD,x+(R()-.5)*30,GY-60*s-i*34,.3*s,WHITE);p.al=.6;p.vy=-70;p.vx=(R()-.5)*50;go(p,.7,OUT,SC,.8*s);out(p,.7);}
+end
+
+art kiris
+  // water first, then fire, and stand well back
+  int f=#ff7a2a,w=#4ac8ff;dim(.5,.3);pose(a,OVER,.14);eye(.4,BOTH,CZ,1.1,PX,(b.x-240)*.35,PY,-16);Prop u=prop(POOL,b.x,GY+6,.1,w);u.u=true;u.flat=true;u.spin=dir*7;go(u,.3,OUT,SC,1.9);Prop[] p=new Prop[6];for(int i=0;i<6;i++){float q=i-2.5;p[i]=prop(WPETAL,b.x+q*18,GY+6,0,i%2==0?w:mix(w,WHITE,.35));p[i].rot=q*.36;p[i].u=i%2==0;go(p[i],.26,BACK,SC,1.5);splash(p[i].x,GY,w,2,260);wait(.035);}
+  Prop l=prop(LANCE,a.x+dir*6,hy-60,.1,f);l.sx=dir;l.glow=80;go(l,.3,BACK,SC,ult?1.7:1.2,ROT,dir*PI*2);for(int i=0;i<3;i++){conv(l.x,l.y,f,6,110);wait(.1);}l.rot=0;for(Prop q:p)go(q,.16,BOTH,ROT,0,PX,b.x+(q.x-b.x)*.4);pose(a,WP,.06);wait(.07);pose(a,CAST,.05);l.rot=atan2(by+20-l.y,bx-l.x)*dir*dir-(dir>0?0:PI);go(l,.14,IN,PX,bx,PY,by+20);wait(.135);
+  // boiling point
+  h.go(.2,true);spark(bx,by,WHITE,14,420);flash(.3,.2);for(Prop q:p)out(q,.2);go(l,.4,OUT,PX,bx+dir*14);int n=ult?9:5;for(int i=0;i<n;i++){float s=i%2==0?1:-1,x1=b.x+s*(ult?i*15:i*20);geyser(x1,ult?1.25:.95,i%3==0?f:w);h.go(ult?.04:.07,false);pose(b,FLY,.05);tb(b,.12,OUT,PY,-24-i*(ult?11:13),ROT,s*.2);shake(8+i);wait(ult?.085:.1);}kill(l);out(u,.3);
+  if(ult){ // the steam has nowhere else to go
+    pose(a,OVER,.1);eye(.4,BOTH,CZ,.95,PX,(b.x-240)*.25,PY,-52);Prop[] q=new Prop[7];for(int i=0;i<7;i++){q[i]=prop(CLOUD,b.x+(i-3)*34,GY-80-R()*60,.6,i%2==0?WHITE:#ffd8c8);q[i].al=.9;q[i].u=i%3==0;go(q[i],.7,OUT,PY,GY-206-(i%3)*18,SC,1.2);}wait(.5);for(int i=0;i<4;i++){for(Prop z:q){z.glow=i%2==0?90:0;z.c=i%2==0?f:WHITE;}shake(6+i*2);h.go(.03,false);wait(.09);}for(Prop z:q){go(z,.16,IN,PX,b.x,PY,GY-90,SC,.3);out(z,.2);}pose(a,SMASH,.06);wait(.15);blast(b.x,GY-80,c);for(int i=0;i<3;i++)geyser(b.x+(i-1)*46,2.1,i==1?f:w);pillar(b.x,86,f,.9);}
+  boom(b.x,by-20,f,ult?136:80);boom(b.x+dir*20,by-50,w,ult?96:56);ring(b.x,by-20,WHITE,ult?250:160,.5);quake(b,w,ult?130:74);h.go(1,true);recoil(b,dir,26,ult?104:70);wait(ult?.5:.38);
+end
+
+art echolt
+  // one chord. That is all it takes
+  int k=#ff8ad0;Prop g=prop(GUITAR,a.x+dir*8,hy-4,.1,k);g.sx=dir;g.rot=-dir*.35;g.glow=50;go(g,.2,BACK,SC,1);pose(a,HOLD,.12);eye(.35,BOTH,CZ,1.2,PX,(a.x-240)*.5,PY,-8);
+  if(ult){dim(.95,.1);wait(.2);for(int i=0;i<3;i++){Prop l=cone(120+i*120,-60,i==1?a.x:b.x+(i-1)*30,GY,42,i%2==0?c:k);l.u=true;l.d=5;shake(5);wait(.1);}for(int i=0;i<4;i++){Prop s=prop(SPEAKER,240+(i<2?-1:1)*(190-(i%2)*34),-100,1.05,c);s.u=true;go(s,.18,IN,PY,GY+(i%2==0?4:-90));wait(.05);}wait(.12);shake(12);}else{dim(.7,.3);wait(.24);}
+  // the strings run right through the middle of the enemy
+  int n=6;Prop[] s=new Prop[n];eye(.3,BOTH,CZ,1.03,PX,(b.x-240)*.25,PY,-20);for(int i=0;i<n;i++){s[i]=wire(i%2==0?c:k,2.6-i*.2);s[i].amp=0;for(int j=0;j<=16;j++)knot(s[i],a.x+dir*30+dir*j*21,hy-34+i*14+(j/16.0)*(i-2.5)*16);go(s[i],.14,LIN,FU,1);wait(.03);}wait(.14);
+  int m=ult?11:6;for(int i=0;i<m;i++){pose(a,i%2==0?WP:P2,.04);g.rot=-dir*(i%2==0?.45:.25);wait(.04);for(int j=0;j<n;j++){s[j].amp=13;go(s[j],ult?.13:.16,OUT,AMP,2);}Prop e=prop(i%2==0?NOTE:SOUND,a.x+dir*40,hy-20,.8,i%2==0?k:c);e.sx=i%2==0?1:dir;go(e,.2,LIN,PX,bx,PY,by-20+(R()-.5)*40);e.d=.21;ring(bx,by,i%2==0?k:c,54+i*4,.22);h.go(.5/m,false);pose(b,i%2==0?HURT:GUARD,.04);tb(b,.04,LIN,PX,b.x+(i%2==0?6:-6));shake(6+i*.7);if(ult&&i%3==2){zap(bx+(R()-.5)*90,-40,bx,by,6,k,.2);dim(.82,.02);dim(.93,.12);}wait(ult?.07:.1);}
+  // and the last one he hits with the whole guitar
+  for(Prop q:s)go(q,.12,IN,AMP,0);pose(a,OVER,.1);go(g,.14,OUT,PY,GY-150*a.s,ROT,-dir*1.9);wait(.2);if(ult){go(g,.2,BACK,SC,2.6,PX,a.x+dir*30,PY,GY-190);g.glow=190;wait(.24);}pose(a,SMASH,.05);a.gh=.3;go(a,.12,IN,PX,b.x-dir*70);go(g,.12,IN3,PX,b.x-dir*20,PY,GY-(ult?60:40),ROT,dir*.5);wait(.115);if(ult)blast(bx,by,c);for(Prop q:s){q.amp=26;out(q,.24);}kill(g);shower(SHARD,bx,by,k,ult?20:12,430,1.2);shower(NOTE,bx,by,c,ult?14:8,380,1.1);for(int i=0;i<(ult?6:4);i++){float q=i*PI*2/(ult?6:4)+.4;zap(bx,by,bx+cos(q)*(ult?180:120),by+sin(q)*(ult?130:90),6,i%2==0?c:k,.34);}
+  boom(bx,by,c,ult?126:80);wave(b.x,k,ult?330:220,.6);quake(b,c,ult?120:70);h.go(1,true);recoil(b,dir,30,ult?100:62);dim(.6,.2);wait(ult?.52:.4);
+end
+
+art brokka
+  // he knocks twice, once for each mountain
+  int g=#8a6e5a;pose(a,CROUCH,.1);eye(.4,BOTH,CZ,1,PX,(b.x-240)*.3,PY,-34);wait(.12);pose(a,SMASH,.05);shake(12);wave(a.x,c,190,.5);crack(a.x,c,60,1.4);float z=ult?1.3:1.02;Prop l=prop(PEAK,b.x-156,GY+190,z,g),r=prop(PEAK,b.x+156,GY+190,z,mix(g,INK,.12));r.sx=-1;l.u=true;go(l,.34,OUT,PY,GY+8);go(r,.34,OUT,PY,GY+8);for(int i=0;i<3;i++){rock(l.x,4);rock(r.x,4);dust(l.x,3,120);dust(r.x,3,120);shake(8+i*2);wait(.1);}pose(b,GUARD,.1);pose(a,OVER,.12);wait(.14);
+  // they have never liked each other
+  int n=ult?3:2;for(int i=0;i<n;i++){boolean end=i==n-1;pose(a,HOLD,.08);go(l,.16,BOTH,PX,b.x-172);go(r,.16,BOTH,PX,b.x+172);wait(.18);pose(a,CAST,.05);go(l,.11,IN3,PX,b.x-52,ROT,.05);go(r,.11,IN3,PX,b.x+52,ROT,-.05);wait(.105);tb(b,.05,OUT,SQ,.3);h.go(end?.3:.14,end);rock(b.x,8+i*3);shower(CHUNK,b.x,GY-90,g,7+i*3,360,1.3);dust(b.x,7,190);ring(b.x,GY-70,WHITE,130+i*40,.35);crack(b.x,c,60+i*16,1.6);shake(15+i*3);if(end&&!ult)stamp(b.x,GY-60,c);wait(.1);go(l,.1,OUT,ROT,0);go(r,.1,OUT,ROT,0);}tb(b,.1,OUT,SQ,0);
+  if(ult){ // where they meet there is land now
+    pose(a,OVER,.1);tb(b,.4,OUT,PY,-196);pose(b,FLY,.06);go(l,.4,BACK,SY,1.25,PX,b.x-40);go(r,.4,BACK,SY,1.25,PX,b.x+40);eye(.4,BOTH,CZ,.9,PX,(b.x-240)*.3,PY,-84);for(int i=0;i<4;i++){Prop t=prop(TREE,b.x+(i-1.5)*50,GY-60-R()*30,.1,#5aa85a);go(t,.24,BACK,SC,.34+R()*.1);out(t,.9);shake(12);rock(b.x+(i-1.5)*60,4);h.go(.03,false);wait(.1);}
+    // he takes the stairs
+    a.gh=.6;pose(a,FLOAT,.06);go(a,.3,OUT,PY,-400,PX,b.x-dir*20);wait(.3);pose(a,DIVE,.05);wait(.12);go(a,.2,IN3,PY,0,PX,b.x-dir*10);tb(b,.18,IN3,PY,0);wait(.1);l.u=false;go(l,.3,OUT,PX,b.x-150,ROT,-.4);go(r,.3,OUT,PX,b.x+150,ROT,.4);wait(.08);blast(b.x,GY-40,c);pillar(b.x,104,c,.9);out(l,.6);out(r,.6);shower(CHUNK,b.x,GY-80,g,24,520,2);}
+  else{go(l,.4,IN,PY,GY+190);go(r,.4,IN,PY,GY+190);out(l,.42);out(r,.42);}
+  boom(b.x,GY-40,c,ult?140:84);rock(b.x,ult?20:12);quake(b,c,ult?160:92);h.go(1,true);recoil(b,dir,18,ult?100:62);wait(ult?.4:.34);if(ult){run hopHome(a);}
+end
+
+art zephana
+  // spring arrives all at once, and it is windy
+  int[] k={#ff9ad8,#ffd0ec,#b8ffb0};pose(a,OVER,.14);eye(.4,BOTH,CZ,1.04,PX,(b.x-240)*.35,PY,-34);fall(PETAL,k[0],10,1.2,160);Prop t=twist(b.x,ult?300:210,ult?100:74,c);t.sy=.1;go(t,.3,OUT,SY,1);Prop[] p=new Prop[ult?9:6];int n=ult?9:6;for(int i=0;i<n;i++){p[i]=prop(BLOOM,b.x,GY-30-i*(ult?26:28),.1,k[i%3]);p[i].spin=dir*5;p[i].glow=24;orbit(p[i],b.x,GY-30-i*(ult?26:28),34+i*(ult?9:9),9+i*1.4,dir*(8-i*.4),i*2.4);go(p[i],.24,BACK,SC,.42+i*.02);wait(.03);}
+  pose(b,FLY,.1);tb(b,ult?1.1:.75,OUT,PY,ult?-150:-104,ROT,dir*PI*(ult?8:5));int m=ult?11:8;for(int i=0;i<m;i++){pose(a,i%2==0?CAST:UP,.07);stream(PETAL,b.x,GY-10,-PI*.5,1.8,k[i%3],4,420,1.3,.7);if(i%2==0){Prop g=prop(GUST,b.x+(R()-.5)*60,GY-60-R()*110,.9,i%4==0?WHITE:c);g.sx=i%4==0?1:-1;g.vx=g.sx*260;g.d=.22;g.fade=.12;}h.go(.45/m,false);dust(b.x,3,190);shake(4+i*.8);wait(.09);}
+  // the flowers let go
+  pose(a,HOLD,.08);wait(.08);pose(a,CAST,.05);for(int i=0;i<n;i++){float y1=GY+b.y-50;lob(p[i],b.x,giant(b)?by:y1,0,.12+i*.012);p[i].spin=20;}wait(.14);for(int i=0;i<n;i++){kill(p[i]);h.go(.02,false);shower(PETAL,b.x,p[i].y,k[i%3],3,280,1.2);}out(t,.3);
+  if(ult){ // look up
+    dim(.7,.2);Prop g=prop(BLOOM,b.x,GY-210,.2,k[0]);g.u=true;g.glow=300;g.spin=dir*.8;go(g,.5,BACK,SC,2.6);pose(a,OVER,.14);for(int i=0;i<5;i++){fall(PETAL,k[i%3],7,1.4,240);conv(b.x,GY-210,k[i%3],6,190);shake(5+i);wait(.09);}pose(a,SMASH,.06);pillar(b.x,96,k[0],1);blast(b.x,GY-90,k[0]);go(g,.4,OUT,SC,3.6);out(g,.6);tb(b,.12,IN3,PY,0,ROT,0);for(int i=0;i<4;i++){stream(PETAL,b.x,GY-200,PI*.5,.7,k[i%3],8,640,1.5,.5);h.go(.03,false);shake(16);wait(.06);}}
+  else{tb(b,.12,IN3,PY,0,ROT,0);wait(.12);}
+  shower(PETAL,b.x,GY-60,k[1],ult?28:16,460,1.5);boom(b.x,GY-50,k[0],ult?130:80);wave(b.x,c,ult?340:230,.6);quake(b,k[0],ult?124:72);h.go(1,true);recoil(b,dir,26,ult?96:58);wait(ult?.5:.38);
+end
+
+art daxuri
+  // may I have this dance? It comes with a fuse
+  int[] k={#ff4a3a,#ffd23e,#4ad8ff,#ff8ae0,#8aff7a};int n=ult?14:9;dim(.75,.3);pose(a,DASH,.05);a.gh=1;go(a,.14,BOTH,PX,b.x-dir*70);eye(.3,BOTH,CZ,1.1,PX,(b.x-240)*.45,PY,-14);wait(.14);
+  Prop w=wire(#fff2c0,2);Prop[] p=new Prop[n];for(int i=0;i<n;i++){float g=i*PI*2*(ult?2:1.5)/n,x1=b.x-dir*cos(g)*(60-i*.6),y1=GY-16-i*(ult?9:11)+sin(g)*11;knot(w,x1,y1);p[i]=prop(CRACKER,x1,y1,0,k[i%5]);p[i].rot=sin(g)*.4;p[i].u=sin(g)<0;go(p[i],.1,BACK,SC,.95);float ax=b.x-dir*cos(g)*96;a.f=ax<b.x?1:-1;pose(a,i%4==0?KICK:i%4==1?HOLD:i%4==2?UP:P2,.04);go(a,.06,BOTH,PX,ax,PY,-abs(sin(g*1.5))*16);go(w,.05,LIN,FU,1);h.go(.012,false);pose(b,i%2==0?GUARD:HURT,.05);wait(ult?.042:.055);}
+  // tss
+  a.f=dir;go(a,.16,OUT,PX,b.x-dir*150,PY,0);pose(a,SLIDE,.06);wait(.18);pose(a,UP,.06);spark(a.x+dir*20,hy-30,GOLD,8,200);num(a.x+dir*20,hy-60,"snap",CRM,24);pose(b,CURL,.08);wait(.16);
+  for(int i=0;i<n;i++){kill(p[i]);boom(p[i].x,p[i].y,k[i%5],20,.32);shower(EMBER,p[i].x,p[i].y,k[(i+1)%5],3,260,1.1);h.go(.4/n,false);pose(b,i%2==0?HURT:FLY,.03);tb(b,.05,OUT,PY,-6-i*3);shake(6+i*.6);wait(.045);}kill(w);
+  if(ult){ // and now the good ones
+    dim(.92,.2);eye(.35,BOTH,CZ,.94,PX,0,PY,-66);Prop[] u=new Prop[7];for(int i=0;i<7;i++){float x1=100+i*47,y1=GY-150-((i*37)%70);u[i]=prop(ROCKET,x1,GY,1.1,k[i%5]);go(u[i],.26,OUT,PY,y1);stream(EMBER,x1,GY,-PI*.5,.5,GOLD,3,260,1,.4);wait(.07);}wait(.12);
+    for(int i=0;i<7;i++){float x1=100+i*47,y1=GY-150-((i*37)%70);kill(u[i]);for(int j=0;j<12;j++){float q=j*PI/6;Prop e=prop(j%2==0?EMBER:STARP,x1,y1,j%2==0?1.4:.4,j%2==0?k[i%5]:k[(i+2)%5]);e.vx=cos(q)*190;e.vy=sin(q)*190;e.g=130;e.rot=q;e.d=.8;e.fade=.4;e.bit=true;}ring(x1,y1,k[i%5],80,.35);flash(.12,.1);shake(8);h.go(.02,false);wait(.07);}
+    // the grand finale is standing right there
+    a.gh=.4;pose(a,DASH,.05);go(a,.12,IN,PX,b.x-dir*46);wait(.11);pose(a,KNEE,.05);tb(b,.4,OUT,PY,-230);h.go(.1,true);stream(EMBER,b.x,GY,-PI*.5,.4,GOLD,12,460,1.4,.5);wait(.4);float y1=giant(b)?by:GY-270;blast(b.x,y1,c);for(int i=0;i<30;i++){float q=i*PI/15,v=i%3==0?420:i%3==1?300:190;Prop e=prop(i%3==0?STARP:EMBER,b.x,y1,i%3==0?.7:1.9,k[i%5]);e.vx=cos(q)*v;e.vy=sin(q)*v;e.g=120;e.rot=q;e.d=1.1;e.fade=.5;e.glow=i%3==0?24:0;}ring(b.x,y1,GOLD,260,.5);tb(b,.18,IN3,PY,0);wait(.17);}
+  else{a.gh=.3;pose(a,DASH,.04);go(a,.1,IN,PX,b.x-dir*50);wait(.1);pose(a,KICK,.04);smear(a,KICK);for(int i=0;i<16;i++){float q=i*PI/8;Prop e=prop(EMBER,bx,by,1.6,k[i%5]);e.vx=cos(q)*330;e.vy=sin(q)*330;e.g=140;e.rot=q;e.d=.7;e.fade=.35;}}
+  boom(b.x,by,k[0],ult?130:82);ring(bx,by,GOLD,ult?230:160,.45);quake(b,c,ult?124:72);h.go(1,true);recoil(b,dir,30,ult?80:62);pose(a,WIN,.14);wait(ult?.52:.4);
+end
+
+art isolvane
+  // snow, then thunder. Usually it's the other way round
+  int k=#dff4ff;dim(.8,.3);pose(a,OVER,.14);eye(.4,BOTH,CZ,1,PX,(b.x-240)*.3,PY,-50);fall(SNOW,WHITE,ult?34:20,1.2,210);Prop f=prop(FLAKE,b.x,GY-196,.1,c);f.glow=150;f.spin=dir*.9;go(f,.45,OUT,SC,ult?1.35:1.1);for(int i=0;i<2;i++){Prop q=prop(CLOUD,240+(i==0?-340:340),GY-270,1.7,#5a6a90);q.u=true;go(q,.5,OUT,PX,b.x+(i==0?-70:70));}for(int i=0;i<4;i++){conv(b.x,GY-196,k,6,150);shake(2+i);wait(.1);}
+  // it goes in at the top as one, and comes out as six
+  int n=ult?3:2;for(int i=0;i<n;i++){pose(a,i%2==0?UP:CAST,.05);zap(b.x,-60,b.x,GY-196,12,WHITE,.22);f.glow=260;flash(.18,.12);shake(11+i*2);for(int j=0;j<6;j++){float x1=b.x+(j-2.5)*(ult?46:36);zap(b.x+(j-2.5)*14,GY-150,x1,GY,5,j%2==0?c:k,.24);Prop q=prop(ICICLE,x1,GY+6,.1,j%2==0?k:c);q.rot=(j-2.5)*.1;q.u=j%2==0;go(q,.12,BACK,SC,.45+i*.16);out(q,.7);}h.go(ult?.09:.18,false);pose(b,i%2==0?HURT:FLY,.04);tb(b,.12,OUT,PY,-16-i*14);wait(.2);}
+  if(ult){ // long live the king
+    pose(a,HOLD,.12);go(f,.3,BOTH,PY,GY-120,SC,2);f.u=true;tb(b,.2,IN,PY,0);int m=9;Prop[] p=new Prop[m];for(int i=0;i<m;i++){float g=i*PI*2/m,s=sin(g);p[i]=prop(ICICLE,b.x+cos(g)*112,GY+8+s*16,.1,i%2==0?k:c);p[i].u=s<0;p[i].rot=cos(g)*.24;p[i].glow=30;go(p[i],.2,BACK,SC,i%3==0?1.8:1.3);rock(p[i].x,2);shake(7);wait(.045);}wait(.16);pose(a,OVER,.1);
+    for(int i=0;i<m;i++){int j=(i*4)%m;zap(p[j].x+(R()-.5)*70,-60,p[j].x,GY-90,8,i%2==0?c:WHITE,.2);zap(p[j].x,GY-90,bx,by,4,k,.2);p[j].glow=90;h.go(.03,false);pose(b,i%2==0?HURT:GUARD,.03);shake(10);wait(.055);}wait(.1);pose(a,SMASH,.05);blast(bx,by,c);for(int i=0;i<m;i++){kill(p[i]);shower(SHARD,p[i].x,GY-60,k,3,360,1.4);}pillar(b.x,88,c,.9);dome(b.x,180,k,.8);}
+  else{pose(a,SMASH,.06);f.spin=dir*12;go(f,.14,IN3,PY,GY-50,SC,.9);wait(.13);stamp(bx,by,c);}
+  kill(f);shower(SHARD,b.x,GY-70,k,ult?24:16,460,1.6);for(int i=0;i<(ult?5:3);i++)zap(b.x+(i-2)*26,-60,b.x+(i-2)*8,GY,ult?14:9,i%2==0?c:WHITE,.36);boom(bx,by,c,ult?130:80);quake(b,c,ult?136:76);h.go(1,true);recoil(b,dir,24,ult?98:58);wait(ult?.52:.38);
+end
+
+art solissa
+  // it is evening, just this once
+  int g=#5affa0,y=#ffb04a;Prop k=sky(DUSK,c,.4),s=prop(SUN,b.x,GY-190,1.05,y),w=sea(GY-6,#c8502e,1);s.u=true;s.spin=.4;s.glow=230;s.al=0;w.u=true;w.al=0;go(s,.3,OUT,AL,1);go(w,.3,OUT,AL,1);eye(.6,BOTH,CZ,1.02,PX,(b.x-240)*.35,PY,-40);pose(a,HOLD,.2);wait(.3);
+  // the sun goes down behind the enemy, and it doesn't go quietly
+  go(s,ult?1.2:.85,BOTH,PY,GY+48);int n=ult?7:5;for(int i=0;i<n;i++){splash(b.x+(R()-.5)*90,GY-4,i%2==0?y:#ff7a4a,3,220);Prop f=ray(b.x+(R()-.5)*60,GY-6,b.x+(R()-.5)*260,GY-10,3,y);f.fu=1;out(f,.3);h.go(.03,false);shake(1+i*.4);wait(ult?.15:.14);}
+  if(ult){ // the sea doesn't give it back
+    pose(a,OVER,.2);eye(.4,BOTH,CZ,.93,PX,0,PY,-56);Prop u=prop(SURGE,240-dir*290,GY+230,1.32,c==0?y:#e8643a);u.sx=dir;u.glow=0;go(u,.6,OUT,PX,240-dir*130,PY,GY+34);for(int i=0;i<5;i++){splash(u.x+dir*110,GY,y,4,360);shake(4+i*2);wait(.11);}pose(b,GUARD,.1);pose(a,CAST,.06);go(u,.3,IN,PX,240+dir*170,ROT,dir*.12);wait(.26);h.go(.2,true);out(u,.2);splash(b.x,GY,y,20,560);Prop d=sky(FLAT,#2a0c1c,.1);d.u=false;go(d,.1,OUT,AL,.86);wait(.3);
+    // you can see it down there
+    Prop z=prop(DISC,b.x,GY+40,.2,y);z.glow=60;for(int i=0;i<4;i++){z.glow=70+i*50;go(z,.1,OUT,SC,.3+i*.12);z.c=mix(y,g,i*.33);shake(5+i*4);h.go(.02,false);wait(.12);}kill(z);out(d,.2);}
+  else{go(w,.3,OUT,PY,GY+4);dim(.9,.2);wait(.3);}
+  // and right at the end, for one moment, everything is green
+  out(s,.05);if(ult)blast(bx,by,g);else stamp(bx,by,g);Prop f=back(FLAT,g);f.al=.6;out(f,.5);Prop l=ray(240-dir*320,by,240+dir*320,by,ult?40:24,g);l.fu=1;go(l,.45,OUT,FW,2);out(l,.48);ring(bx,by,g,ult?290:190,.5);ring(bx,by,WHITE,ult?200:130,.4);for(int i=0;i<(ult?5:3);i++){jet(b.x+(i-(ult?2:1))*44,ult?240:150,24,i%2==0?g:y,.5);}shower(EMBER,bx,by,g,ult?22:14,460,1.8);boom(bx,by,g,ult?140:86);if(ult){pillar(b.x,92,g,.9);dome(b.x,190,y,.7);}quake(b,g,ult?144:82);h.go(1,true);recoil(b,dir,28,ult?104:66);out(w,.5);out(k,.7);wait(ult?.58:.42);
+end
+
+art selastra
+  // the moon is late. The sun has waited
+  int y=#ffcf4a,ex=(int)(b.x);float ey=GY-(ult?190:180);Prop k=sky(SPACE,mix(c,INK,.5),.4),s=prop(SUN,ex,ey,.1,y),m=prop(DARK,ex-dir*260,ey-60,ult?1.42:1.2,#1a1430);s.u=true;m.u=true;s.spin=.6;s.glow=260;go(s,.4,BACK,SC,ult?1.4:1.2);m.al=0;go(m,.3,OUT,AL,1);pose(a,UP,.16);eye(.6,BOTH,CZ,1,PX,(b.x-240)*.3,PY,-56);wait(.3);pose(a,OVER,.2);go(m,ult?.9:.65,BOTH,PX,ex,PY,ey);for(int i=0;i<5;i++){conv(ex,ey,i%2==0?y:WHITE,5,170);dim(.3+i*.12,.1);lift(b.x,2,120);wait(ult?.17:.12);}wait(.06);
+  // a perfect ring
+  kill(s);kill(m);dim(.9,.08);for(int i=0;i<3;i++)ring(ex,ey,i%2==0?y:WHITE,150+i*30,.5);Prop l=prop(HALO,ex,ey,ult?1.5:1.3,y);l.glow=250;l.u=true;m=prop(DARK,ex,ey,ult?1.42:1.2,#07040e);m.u=true;glint(ex+dir*50,ey-44,WHITE,90,.34);shake(8);wait(.24);
+  if(ult){ // total
+    dim(1,.2);go(k,.3,OUT,AL,.3);go(l,.4,OUT,SC,1.8);go(m,.4,OUT,SC,1.72);l.glow=330;pose(a,HOLD,.2);wait(.5);for(int i=0;i<12;i++){float q=i*PI/6+.13;Prop e=ray(ex+cos(q)*92,ey+sin(q)*92,ex+cos(q)*(i%2==0?210:150),ey+sin(q)*(i%2==0?210:150),i%2==0?6:3,i%3==0?c:WHITE);e.u=true;go(e,.4,OUT,FU,1);e.d=1.7;e.fade=.4;}wait(.36);pose(b,GUARD,.1);for(int i=0;i<4;i++){Prop e=prop(HALO,ex,ey,1.7,i%2==0?y:c);e.glow=80;go(e,.18,IN,PY,by,SC,.5);out(e,.2);wait(.1);ring(bx,by,i%2==0?y:c,90,.25);h.go(.06,false);tb(b,.08,OUT,PY,-8-i*6);pose(b,i%2==0?HURT:GUARD,.04);shake(9+i);}wait(.14);}
+  else{for(int i=0;i<3;i++){Prop e=prop(HALO,ex,ey,1.3,i%2==0?y:c);e.glow=60;go(e,.16,IN,PY,by,SC,.5);out(e,.18);wait(.11);ring(bx,by,i%2==0?y:c,80,.25);h.go(.09,false);pose(b,i%2==0?HURT:GUARD,.04);shake(8+i);}}
+  // and it comes down, light and dark together
+  pose(a,SMASH,.06);go(l,.18,IN3,PY,by,SC,ult?1.1:.8);go(m,.18,IN3,PY,by,SC,ult?1:.7);wait(.175);kill(l);kill(m);blast(bx,by,c);flash(ult?.8:.4,.4);dim(.4,.3);pillar(b.x,ult?116:66,y,1);dome(b.x,ult?220:130,c,.8);for(int i=0;i<2;i++){Prop e=prop(HALO,bx,by,.6,i==0?y:c);e.glow=120;go(e,.4+i*.12,OUT,SC,(ult?5:3.4)-i);out(e,.44+i*.12);}shower(STARF,bx,by,y,ult?20:12,470,.8);boom(bx,by,y,ult?150:96);quake(b,c,ult?160:94);shake(24);h.go(1,true);recoil(b,dir,28,ult?110:70);out(k,.7);wait(ult?.62:.46);
+end
+
+art mosspip
+  // sign here, please
+  int g=#6aa84a;eye(.3,BOTH,CZ,1.12,PX,(b.x-240)*.3,PY,-10);a.gh=.3;pose(a,DASH,.04);go(a,.14,BOTH,PX,b.x-dir*88);wait(.14);pose(a,CAST,.05);Prop q=prop(BOX,a.x+dir*20,hy-20,.9,#c89a5e);q.c2=g;lob(q,b.x-dir*4,GY-20,70,.22);q.spin=dir*9;wait(.22);q.spin=0;q.rot=0;dust(q.x,4,100);shake(5);pose(b,IDLE,.1);pose(a,DASH,.04);a.f=-dir;go(a,.16,BOTH,PX,x0);wait(.16);a.f=dir;pose(a,WIN,.12);
+  // it's alive
+  for(int i=0;i<4;i++){q.sc=1.1+i*.12;go(q,.09,OUT,SC,.95+i*.08);q.rot=i%2==0?.12:-.12;shake(3+i*2);spark(q.x,GY-30,g,3,140);if(i==1)num(b.x,GY-128,"?",CRM,32);wait(.11);}kill(q);shower(BOX,b.x,GY-20,#c89a5e,5,330,.3);stamp(b.x,GY-30,c);
+  Prop t=prop(TREE,b.x,GY+8,.1,g);t.u=!giant(b);go(t,.3,BACK,SC,ult?1.15:1.25);tb(b,.26,OUT,PY,ult?-150:-160,ROT,dir*2);pose(b,FLY,.06);h.go(.3,true);rock(b.x,10);stream(LEAF,b.x,GY-60,-PI*.5,2.6,g,16,330,1.3,.7);crack(b.x,c,70,1.8);shake(16);wait(.3);
+  if(ult){ // there was more than one in there
+    for(int i=0;i<8;i++){float s=i%2==0?1:-1,x1=b.x+s*(34+(i/2)*36);Prop z=prop(TREE,x1,GY+8-(i%3)*4,.1,i%3==0?g:i%3==1?#4a8a4a:#8ab84a);z.u=true;z.sx=s;go(z,.2,BACK,SC,.6+R()*.45);out(z,2.4);rock(x1,3);dust(x1,3,110);stream(LEAF,x1,GY-40,-PI*.5,2,g,4,260,1.1,.6);h.go(.03,false);tb(b,.09,OUT,PY,-150-(i%2)*34);shake(8+i);wait(.075);}
+    eye(.3,BOTH,CZ,.94,PX,(b.x-240)*.3,PY,-54);for(int i=0;i<10;i++){Prop z=prop(DISC,b.x+(R()-.5)*180,GY-190-R()*40,.13,#ff5a4a);z.g=900;z.spin=4;z.d=.6;z.vx=(b.x-z.x)*.9;h.go(.012,false);if(i>3)spark(b.x+(R()-.5)*50,GY-30,#ff5a4a,3,170);wait(.04);}wait(.1);Prop z=prop(TREE,b.x,-250,2.1,g);z.rot=PI;pose(a,SMASH,.08);go(z,.24,IN3,PY,GY-10);tb(b,.2,IN3,PY,0,ROT,0);wait(.23);z.u=false;out(z,.4);blast(b.x,GY-50,c);pillar(b.x,86,c,.8);}
+  else{for(int i=0;i<4;i++){Prop z=prop(DISC,b.x+(i-1.5)*34,GY-150,.13,#ff5a4a);lob(z,b.x+(R()-.5)*30,GY-20,10,.24);z.d=.25;wait(.06);h.go(.05,false);}tb(b,.16,IN3,PY,0,ROT,0);wait(.15);}
+  out(t,.5);shower(LEAF,b.x,GY-50,g,ult?26:16,420,1.5);boom(b.x,GY-40,g,ult?124:74);rock(b.x,12);quake(b,c,ult?130:78);h.go(1,true);recoil(b,dir,20,ult?92:56);word(ult?"Thank you!":"Signed",a.x+dir*16,GY-150,ult?32:28,CRM,.6);wait(ult?.54:.4);
+end
+
+art acerow
+  // the water is dark, and somebody down there is dealing
+  int n=ult?7:5;dim(.85,.3);Prop w=sea(GY+2,mix(c,INK,.5),.95),w2=sea(GY+22,mix(c,INK,.6),.95);w.u=true;w.al=0;w2.al=0;go(w,.3,OUT,AL,1);go(w2,.3,OUT,AL,1);pose(a,OVER,.14);eye(.4,BOTH,CZ,1.02,PX,(b.x-240)*.25,PY,-26);wait(.1);float hx=b.x-dir*120;Prop d=prop(BONES,hx,GY+170,.95,WHITE);d.sx=dir;d.u=true;d.glow=90;go(d,.34,BACK,PY,GY+4);splash(hx,GY,c,10,420);shake(7);wait(.22);
+  Prop[] p=new Prop[n];for(int i=0;i<n;i++){float q=(i-(n-1)*.5);go(d,.05,OUT,ROT,i%2==0?-dir*.14:dir*.1);p[i]=prop(CARDB,hx,GY-110,.4,c);p[i].spin=dir*24;lob(p[i],b.x+q*(ult?28:32),GY-150-abs(q)*-10,40,.18);go(p[i],.18,OUT,SC,.9);pose(a,i%2==0?P1:P2,.04);wait(.065);}wait(.14);for(int i=0;i<n;i++){p[i].spin=0;p[i].rot=0;go(p[i],.1,OUT,ROT,(i-(n-1)*.5)*.12);}wait(.12);
+  for(int i=0;i<n;i++){go(p[i],.05,LIN,SX,.05);wait(.04);p[i].sh=CARD;p[i].c=#2a1a2e;go(p[i],.06,BACK,SX,1);}num(b.x,GY-176,"Bad hand",#8affd0,30);pose(b,HURT,.1);wait(.2);
+  // you know what happens now
+  for(int i=0;i<n;i++){p[i].glow=20;go(p[i],.1,IN3,PX,bx+(R()-.5)*44,PY,by+(R()-.5)*50,ROT,PI*.5+(R()-.5));wait(.05);h.go(.04,false);slash(bx,by,(R()-.5)*2.4,i%2==0?c:WHITE,.24);out(p[i],.2);shake(6+i);}
+  int m=ult?3:1;Prop[] e=new Prop[m];for(int i=0;i<m;i++){float s=i==0?0:i==1?-1:1;e[i]=prop(BONES,b.x+s*58,GY+190,i==0?(ult?1.35:1.15):.95,WHITE);e[i].sx=i==2?-1:1;e[i].rot=s*-.2;e[i].u=i==0;e[i].glow=60;go(e[i],.22,OUT,PY,GY+24);splash(e[i].x,GY,c,8,460);wait(.05);}shake(12);wait(.18);h.go(.1,true);pose(b,HURT,.05);ring(b.x,GY-60,c,110,.3);wait(.12);
+  // all under
+  tb(b,.34,IN,PY,170);for(Prop q:e)go(q,.34,IN,PY,GY+230);go(d,.3,IN,PY,GY+200);wait(.2);pose(b,UP,.1);wait(.14);for(Prop q:e)kill(q);kill(d);if(!giant(b))b.al=0;splash(b.x,GY,c,16,420);wait(.1);for(int i=0;i<4;i++){Prop q=prop(BUBBLE,b.x+(R()-.5)*30,GY+10,.7+R()*.6,WHITE);q.vy=-50;q.d=.5;q.fade=.2;h.go(.02,false);wait(ult?.13:.08);}
+  if(ult){Prop q=prop(CARD,b.x,-220,3.4,#e23b22);pose(a,SMASH,.08);q.rot=PI*.5;go(q,.22,IN3,PY,GY-10);wait(.21);blast(b.x,GY-20,c);out(q,.5);pillar(b.x,86,c,.9);shower(CHIP,b.x,GY-30,GOLD,24,520,1.4);h.go(.1,true);wait(.2);}
+  // the sea keeps the money and gives the rest back
+  b.al=1;b.y=giant(b)?b.y:60;tb(b,.16,OUT,PY,-40);jet(b.x,ult?250:160,ult?56:38,c,.55);splash(b.x,GY,WHITE,ult?24:16,600);shower(CARDB,b.x,GY-40,c,ult?12:8,460,.5);boom(b.x,GY-40,c,ult?124:76);quake(b,c,ult?130:74);h.go(1,true);recoil(b,dir,24,ult?104:78);out(w,.5);out(w2,.5);wait(ult?.52:.4);
+end
+
+art wrekha
+  // glass on every side, and it is getting late
+  int s=#e8c878;dim(.7,.3);float cx=giant(b)?bx:b.x,z=giant(b)?1.24:1,z0=b.s;pose(a,OVER,.14);eye(.4,BOTH,CZ,1.06,PX,(b.x-240)*.45,PY,-26);Prop g=prop(GLASS,cx,GY-330,z,WHITE),f=prop(HOURG,cx,GY-330,z,GOLD);f.u=true;g.al=.46;go(g,.26,IN,PY,GY+4);go(f,.26,IN,PY,GY+4);wait(.25);dust(cx,8,170);wave(cx,GOLD,170,.45);shake(11);pose(b,GUARD,.1);tb(b,.1,OUT,SZ,b.s*.62);h.go(.08,false);wait(.18);
+  int n=ult?3:2;for(int i=0;i<n;i++){ // the sand runs, then someone turns it over
+    for(int j=0;j<5;j++){stream(BEAD,cx,GY-98*z,PI*.5,.24,s,4,260,.8,.32);Prop p=prop(MOUND,cx,GY-12*z,.2+j*.09,s);p.sy=.7;p.d=.14;h.go(.014,false);if(j%2==0)pose(b,j==0?HURT:UP,.08);shake(2+j*.5);wait(.07);}
+    pose(a,i%2==0?UP:CAST,.08);float r=PI*(i+1)*dir;eye(.2,BOTH,ROT,0);g.piv=98*z;f.piv=98*z;go(g,.3,BOTH,ROT,r);go(f,.3,BOTH,ROT,r);tb(b,.3,BOTH,ROT,r);tb(b,.15,OUT,PY,-60);wait(.15);tb(b,.15,IN,PY,0);wait(.15);dust(cx,6,140);h.go(.1,false);shake(12);ring(cx,GY-98*z,GOLD,120,.3);b.rot=0;wait(.08);}
+  if(ult){ // no more sand
+    b.ice=T;pose(a,HOLD,.14);dim(.93,.3);Prop o=prop(DIAL,240,GY-120,.4,c);o.u=true;o.al=.5;o.glow=160;go(o,.5,OUT,SC,2.3);Prop h1=ray(240,GY-120,240,GY-226,7,WHITE),h2=ray(240,GY-120,240+dir*62,GY-150,9,WHITE);h1.u=true;h2.u=true;h1.fu=1;h2.fu=1;word("Time",240,GY-60,44,GOLD,.9);wait(.6);for(int i=0;i<4;i++){fall(BEAD,s,9,1.6,520);stream(BEAD,240-dir*260,GY-60,dir>0?0:PI,.7,i%2==0?s:c,10,760,1.9,.7);h.go(.02,false);shake(7+i*3);wait(.09);}out(o,.2);out(h1,.2);out(h2,.2);b.ice=0;pose(a,SMASH,.05);wait(.05);}
+  else{pose(a,HOLD,.1);glint(cx,GY-98*z,WHITE,70,.24);wait(.24);pose(a,CAST,.05);}
+  // break glass
+  if(ult)blast(cx,by,c);else stamp(cx,by,c);kill(g);kill(f);tb(b,.03,OUT,SZ,z0);shower(SHARD,cx,GY-100,#dff4ff,ult?26:16,480,1.5);shower(BEAD,cx,GY-80,s,ult?24:14,420,1.8);dome(b.x,ult?180:100,s,.7);boom(cx,by,s,ult?124:76);quake(b,c,ult?130:74);h.go(1,true);recoil(b,dir,26,ult?98:60);wait(ult?.52:.4);
+end
+
+art odivorr
+  // half swan, half dragon, and all of it on fire
+  int f=#ff8a3a,k=#fff6fb;pose(a,CROUCH,.1);dim(.75,.3);eye(.3,BOTH,CZ,1.16,PX,(a.x-240)*.5,PY,-20);wait(.1);pose(a,BURST,.08);float wy=hy-14;Prop l=prop(WING,a.x-4,wy,.1,f),r=prop(WING,a.x+4,wy,.1,f);r.sx=-1;l.u=true;r.u=true;l.glow=60;r.glow=60;go(l,.24,BACK,SC,ult?1.15:.95);go(r,.24,BACK,SC,ult?1.15:.95);ring(a.x,hy,f,120,.35);shower(FEATHER,a.x,hy,k,8,260,1);wait(.24);
+  // up
+  go(l,.1,OUT,ROT,-.5);go(r,.1,OUT,ROT,.5);wait(.1);float top=ult?-146:-122;go(l,.1,IN,ROT,.35);go(r,.1,IN,ROT,-.35);pose(a,FLOAT,.08);go(a,.36,OUT,PY,top);go(l,.36,OUT,PY,wy+top);go(r,.36,OUT,PY,wy+top);dust(a.x,9,180);wave(a.x,f,170,.4);eye(.4,BOTH,CZ,.96,PX,(b.x-240)*.2,PY,-74);wait(.34);
+  if(ult){ // a dance for one. The other one is made of light
+    Prop s=serpent(c,13);for(int i=0;i<11;i++){float g=i*PI*.62;knot(s,a.x+cos(g)*(40+i*8),GY+top-46+i*9-60+sin(g)*26);}knot(s,b.x-dir*40,GY-190);knot(s,bx,by-10);go(s,1.5,BOTH,FU,.8);for(int i=0;i<12;i++){a.f=-a.f;pose(a,i%2==0?KICK:UP,.04);float q=i*PI/6;Prop p=prop(FEATHER,a.x,hy+top,1.2,i%2==0?f:k);p.rot=q+PI*.5;p.vx=cos(q)*260;p.vy=sin(q)*260;p.d=.6;p.fade=.25;p.glow=16;l.rot=i%2==0?.2:-.1;r.rot=-l.rot;shake(3+i*.5);wait(.09);}a.f=dir;pose(a,OVER,.08);go(s,.24,IN,FU,1);wait(.23);kill(s);boom(bx,by,c,60);h.go(.2,true);pose(b,FLY,.05);tb(b,.3,OUT,PY,-70);wait(.2);}
+  else{for(int i=0;i<6;i++){pose(a,i%2==0?P1:P2,.04);l.rot=i%2==0?.15:-.05;r.rot=-l.rot;Prop p=prop(FEATHER,a.x+dir*20,hy+top,1.3,i%2==0?f:k);p.rot=atan2(by-(hy+top),bx-a.x)+PI*.5;p.glow=20;go(p,.14,IN,PX,bx+(R()-.5)*60,PY,by+(R()-.5)*50);p.d=.15;wait(.06);if(i>1){h.go(.06,false);boom(bx+(R()-.5)*40,by+(R()-.5)*40,f,20,.3);pose(b,i%2==0?HURT:GUARD,.04);shake(7);}}wait(.1);}
+  // swan dive
+  pose(a,DIVE,.06);a.gh=.5;go(l,.08,OUT,ROT,-1);go(r,.08,OUT,ROT,1);wait(.1);float g=ult?.2:.16;go(a,g,IN3,PX,b.x-dir*16,PY,-14);go(l,g,IN3,PX,b.x-dir*20,PY,GY-70);go(r,g,IN3,PX,b.x-dir*12,PY,GY-70);for(int i=0;i<3;i++){wait(g/3.4);stream(FLAME,a.x,GY+a.y-50,-PI*.5,1,i%2==0?f:GOLD,4,240,.7,.4);}if(ult)blast(bx,by,c);else stamp(bx,by,c);out(l,.2);out(r,.2);
+  shower(FEATHER,b.x,GY-50,f,ult?22:14,460,1.2);shower(EMBER,b.x,GY-50,GOLD,ult?20:12,420,1.7);boom(b.x,GY-40,f,ult?140:86);dome(b.x,ult?190:110,c,.7);pillar(b.x,ult?84:44,f,.8);quake(b,c,ult?144:82);h.go(1,true);recoil(b,dir,26,ult?92:66);wait(ult?.5:.36);run hopHome(a);
+end
+
+art zorizon
+  // the signs are all there. For now
+  Prop k=sky(SPACE,mix(c,INK,.4),.4);int y=#fff2c0,n=12;float cx=b.x,cy=GY-(ult?150:140),r=ult?132:116;pose(a,OVER,.14);eye(.5,BOTH,CZ,1,PX,(b.x-240)*.3,PY,-50);Prop w=prop(ZODIAC,cx,cy,.1,c);w.u=true;w.glow=180;w.spin=dir*1.4;go(w,.4,BACK,SC,r/90);Prop[] p=new Prop[n];for(int i=0;i<n;i++){p[i]=thing(STARF,cx,cy,.8,i%2==0?y:c,26);orbit(p[i],cx,cy,r,r,dir*1.4,i*PI/6);p[i].top=true;wait(.02);}wait(.2);
+  Prop o=hole(cx,cy,1,c);go(o,.4,BACK,FR,ult?18:14);pose(a,CAST,.08);dim(.6,.2);ring(cx,cy,c,130,.4);shake(6);wait(.2);pose(b,GUARD,.1);
+  // one by one they go dark
+  for(int i=0;i<n;i++){Prop q=p[i];q.osp=dir*7;go(q,.34,IN,ORX,3,ORY,3,SC,.1);out(q,.35);go(o,.08,OUT,FR,(ult?18:14)+i*(ult?2.6:1.7));w.al=1-i*.08;if(i%2==0){rock(b.x,1);lift(b.x,2,130);}h.go(.025,false);tb(b,.1,OUT,PY,-6-i*5,PX,b.x+(cx-b.x)*.2,ROT,dir*i*.12);pose(b,i%2==0?FLY:HURT,.07);shake(3+i*.7);wait(ult?.085:.07);}
+  out(w,.2);
+  if(ult){dim(1,.2);go(o,.4,IN,FR,.5);go(k,.3,OUT,AL,0);if(!giant(b)){pose(b,CURL,.1);go(b,.3,IN,SQ,.9);}wait(.36);kill(o);if(!giant(b))b.al=0;wait(.4);word("...",cx,cy+6,40,#8a7ae0,.4);wait(.42);b.al=1;b.sq=0;}
+  else{go(o,.16,IN,FR,2);conv(cx,cy,WHITE,12,160);dim(.92,.1);wait(.24);kill(o);}
+  // and come back out, all of them, much faster
+  blast(cx,cy,c);flash(ult?.8:.4,.4);dim(.4,.3);k.al=1;for(int i=0;i<n;i++){float q=i*PI/6+.1;Prop e=ray(cx,cy,cx+cos(q)*420,cy+sin(q)*420,ult?16:9,i%2==0?c:y);e.fu=1;go(e,.5,OUT,FW,1.5);out(e,.52);Prop z=prop(STARF,cx,cy,1,i%2==0?y:c);z.vx=cos(q)*430;z.vy=sin(q)*430;z.spin=12;z.glow=24;z.d=.6;z.fade=.25;}ring(cx,cy,WHITE,ult?320:220,.5);ring(cx,cy,c,ult?240:160,.6);dome(b.x,ult?220:120,c,.8);if(ult)pillar(b.x,110,y,1);boom(cx,cy,c,ult?150:98);tb(b,.12,IN3,PY,0,ROT,0);wait(.11);boom(bx,by,y,ult?120:76);quake(b,c,ult?160:92);shake(24);h.go(1,true);recoil(b,dir,28,ult?110:70);out(k,.8);wait(ult?.62:.46);
+end

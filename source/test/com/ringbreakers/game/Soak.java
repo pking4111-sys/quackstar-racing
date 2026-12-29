@@ -6,7 +6,7 @@ import java.util.*;
 /** Random teams, scenes and presses for as long as asked, drawing as it goes, to shake out anything that breaks. */
 public final class Soak {
   public static void main(String[] a)throws Exception{ // fonts, scenes, seed
-    Chart.inline=true;Pen.fonts(a[0]);final int scenes=Integer.parseInt(a[1]);final Random q=new Random(Long.parseLong(a[2]));Base.rnd.setSeed(q.nextLong());final Game g=new Game();g.fresh();g.begin();final BufferedImage b=new BufferedImage(240,240,BufferedImage.TYPE_INT_ARGB);int ink=0,fused=0,frames=0,grips=0,splits=0,raids=0,cups=0,chests=0,maps=0,finds=0;boolean was=false;final int[] saw=new int[Rules.N];
+    Chart.inline=true;Pen.fonts(a[0]);final int scenes=Integer.parseInt(a[1]);final Random q=new Random(Long.parseLong(a[2]));Base.rnd.setSeed(q.nextLong());final Game g=new Game();g.fresh();g.begin();final BufferedImage b=new BufferedImage(240,240,BufferedImage.TYPE_INT_ARGB);int shows=0,ink=0,fused=0,frames=0,grips=0,splits=0,raids=0,cups=0,chests=0,maps=0,finds=0;boolean was=false;final int[] saw=new int[Rules.N];
     for(int k=0;k<scenes;k++){
       Arrays.fill(g.trips,null);if(g.raid!=null||g.event!=null)g.act(Menu.DO_STAGE,1);g.cupUsed=0;for(int i=0;i<3;i++){final Rules.Gear e=g.gear[i]=new Rules.Gear();e.p=40+q.nextInt(300);e.r=q.nextInt(6);e.up=q.nextInt(11);e.k=q.nextInt(11);}g.ore=q.nextInt(900);g.dusk=q.nextInt(3)/2f;g.steps=q.nextInt(25000);g.walking=q.nextInt(4)==0;for(int i=0;i<Rules.N;i++){final Rules.Own o=g.own[i]=new Rules.Own();o.aw=1+q.nextInt(4);o.lv=Rules.CAP[o.aw];o.st=q.nextInt(6);o.z=q.nextInt(Rules.ZCAP[o.aw]+1);o.p=q.nextInt(11);for(int j=0;j<5;j++)o.sl[j]=1+q.nextInt(5);}
       final Object[] pr=Data.PAIRS[q.nextInt(Data.PAIRS.length)];final int x=(Integer)pr[0],y=(Integer)pr[1];int z;do z=q.nextInt(Rules.N);while(z==x||z==y);g.team=q.nextBoolean()?new int[]{x,y,z}:new int[]{z,y,x};
@@ -16,6 +16,7 @@ public final class Soak {
         case 4:{final int i=q.nextInt(Rules.N);if(g.own[i]!=null){g.own[i].aw=4;g.own[i].lv=150;g.own[i].z=q.nextInt(7);g.show(Menu.HERO,i);g.act(Menu.DO_ZENITH,0);}break;}
         case 5:{final int i=q.nextInt(Rules.N);if(g.own[i]!=null){g.own[i].z=0;g.own[i].aw=q.nextInt(4);g.own[i].lv=Rules.CAP[g.own[i].aw];g.show(Menu.HERO,i);g.act(Menu.DO_AWAKEN,0);}break;}
         case 6:g.act(Menu.DO_PULL,10);break;default:g.act(Menu.DO_STAGE,1+q.nextInt(g.max));}
+      if(k%7==6){g.act(Menu.DO_SEE,q.nextInt(Rules.N));shows++;}
       for(Stage.Unit u:g.units)if(u!=null){u.fu=q.nextInt(101);u.ki=q.nextInt(12);}if(q.nextInt(3)>0)g.link=9;
       final int n=60*(15+q.nextInt(45));for(int i=0;i<n;i++){
         g.update(1/60f);frames++;if(g.trouble.length()>0)throw new RuntimeException("scene "+k+": "+g.trouble);if(g.flash!=null){ink++;if(g.flash.kind==Ink.F_GRIP&&g.flash.t<.017)grips++;}if(g.raid!=null)raids++;if(g.outside()){maps++;if(q.nextInt(200)==0){final int l=g.n[Fight.LOOTS];for(Roam.Spot s:new ArrayList<Roam.Spot>(g.spots))if(!g.guarded(s)&&s.wait==0&&q.nextInt(12)==0){g.rx=g.tx=s.x;g.ry=g.ty=s.y;g.path.clear();g.chosen=s.id;g.act(Menu.DO_GRAB,0);break;}finds+=g.n[Fight.LOOTS]-l;}}if(g.fz!=null)fused++;if(was&&g.fz==null)splits++;was=g.fz!=null;if(g.H!=null&&g.H.u!=null)saw[g.H.u.id]++;
@@ -24,6 +25,6 @@ public final class Soak {
       }
       final String s=Bot.sane(g);if(s!=null)throw new RuntimeException(s);
     }
-    int seen=0;for(int s:saw)if(s>0)seen++;System.out.println(scenes+" scenes, "+frames/3600+" minutes, fused "+fused/60+" s, impact frames "+ink/60+" s, raids "+raids/60+" s, caught punches "+grips+", tournaments "+cups+", chests "+chests+", on the map "+maps/60+" s with "+finds+" finds, fighters seen "+seen+" of "+Rules.N+", counts "+Arrays.toString(g.n));System.exit(0);
+    int seen=0;for(int s:saw)if(s>0)seen++;System.out.println(scenes+" scenes, "+frames/3600+" minutes, fused "+fused/60+" s, impact frames "+ink/60+" s, raids "+raids/60+" s, caught punches "+grips+", tournaments "+cups+", chests "+chests+", shows "+shows+", on the map "+maps/60+" s with "+finds+" finds, fighters seen "+seen+" of "+Rules.N+", counts "+Arrays.toString(g.n));System.exit(0);
   }
 }

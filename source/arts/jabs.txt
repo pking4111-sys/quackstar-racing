@@ -1,0 +1,95 @@
+# Mythic, Cosmic and fused fighters don't just run up and punch. Same language as supers.txt.
+
+jab sol
+  int y=#ffb52e;pose(a,IAI,.1);glint(a.x+dir*16,GY-34*a.s,GOLD,38,.2);wait(.13);a.gh=.35;pose(a,CUT,.03);go(a,.07,LIN,PX,b.x+dir*66*b.s);wait(.055);slash(bx,by,-.22*dir,y,.32);h.go(.3,false);pose(b,HURT,.05);wait(.06);
+  a.f=-dir;pose(a,WU,.05);wait(.06);pose(a,UP,.04);a.gh=.2;go(a,.07,OUT,PX,b.x+dir*46*b.s);wait(.03);Prop s=prop(SUN,bx,by,.2,y);s.glow=80;s.spin=9;go(s,.22,OUT,SC,1);out(s,.28);slash(bx,by,1.2*dir,WHITE,.3);h.go(.3,false);pose(b,FLY,.05);tb(b,.18,OUT,PY,-52);wait(.13);
+  blink(a,b.x-dir*30,-150);a.f=dir;pose(a,OVER,.04);glint(a.x+dir*10,GY-250,GOLD,34,.14);wait(.1);pose(a,SMASH,.04);a.gh=.3;go(a,.1,IN3,PY,0,PX,b.x-dir*44*b.s);tb(b,.1,IN3,PY,0);wait(.09);slash(bx,by,1.57,y,.4);slash(bx,by,1.57,WHITE,.26);shower(EMBER,bx,GY-20,y,9,300,1.4);wave(b.x,y,150,.45);crack(b.x,y,40,1);h.go(1,true);recoil(b,dir,30,20);wait(.2);
+end
+
+jab nerissa
+  int k=mix(c,WHITE,.4);pose(a,HOLD,.1);wait(.08);
+  for(int i=0;i<3;i++){float s=i%2==0?-1:1;pose(a,i%2==0?WP:WU,.05);go(a,.08,OUT,PX,x0+dir*(8+i*8));wait(.06);pose(a,i%2==0?CAST:UP,.05);Prop w=wire(i==1?k:c,11),v=wire(WHITE,3.4);for(int j=0;j<=10;j++){float u=j/10.0,x1=a.x+dir*24+(bx-a.x-dir*14)*u,y1=hy-6+(by-hy)*u+s*sin(u*PI)*(76-i*14);knot(w,x1,y1);knot(v,x1,y1-2);}go(w,.09,OUT,FU,1);go(v,.1,OUT,FU,1);wait(.075);out(w,.16);out(v,.12);splash(bx,by,c,7,330);slash(bx,by,s*.7,i==1?k:c,.26);h.go(.2,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,dir,5,0);wait(.08);}
+  pose(a,OVER,.07);wait(.07);pose(a,CAST,.04);Prop u=prop(POOL,b.x,GY+6,.1,c);u.u=true;u.flat=true;u.spin=dir*8;go(u,.14,OUT,SC,1.2);out(u,.4);wait(.05);jet(b.x,120,30,c,.4);splash(b.x,GY,k,10,480);wave(b.x,c,150,.45);h.go(1,true);recoil(b,dir,18,64);wait(.26);
+end
+
+jab flint
+  // slowly. Then not slowly
+  pose(a,IDLE,.1);a.gh=.2;go(a,.24,BOTH,PX,b.x-dir*62*b.s);dust(a.x,2,40);wait(.23);Prop s=prop(CANE,a.x+dir*20,hy+4,1.05,#8a5a34);s.sx=dir;s.rot=-dir*.5;float top=giant(b)?by-10:GY-104*b.s;
+  for(int i=0;i<2;i++){pose(a,WU,.06);go(s,.07,OUT,ROT,-dir*1.1);wait(.08);pose(a,P2,.04);go(s,.05,IN,ROT,dir*(.9+i*.2),PX,a.x+dir*30);wait(.05);num(bx,top-10,"bonk",CRM,24+i*6);spark(bx,top+6,GOLD,6,240);h.go(.24,false);pose(b,HURT,.04);tb(b,.05,OUT,SQ,-.16);shake(7);wait(.07);tb(b,.1,BACK,SQ,0);}
+  // the slipper
+  out(s,.1);pose(a,CROUCH,.06);go(a,.16,OUT,PX,a.x-dir*46);wait(.12);pose(a,CAST,.05);Prop q=prop(SLIPPER,a.x+dir*20,hy,1.2,#d85a7a);q.sx=dir;q.spin=dir*26;go(q,.12,LIN,PX,bx,PY,by-20);wait(.115);boom(bx,by-20,c,30,.35);ring(bx,by-20,WHITE,90,.3);h.go(1,true);recoil(b,dir,40,34);lob(q,a.x+dir*14,hy,120,.3);wait(.27);kill(q);pose(a,CATCH,.05);wait(.04);
+end
+
+jab mantissa
+  float q=dir;for(int i=0;i<4;i++){float d=i%2==0?q:-q;stream(PETAL,a.x,GY+a.y-50,-PI*.5,2,#d8ffc0,4,130,.9,.3);blink(a,bx+d*76*b.s,i==2?-60:0);a.f=-d;a.gh=.15;pose(a,WU,.02);Prop l=prop(SCYTHE,bx+d*58,GY+a.y-66,.85,i%2==0?c:#d8ffc0);l.sx=-d;l.rot=d*1.4;l.glow=30;go(l,.09,OUT,ROT,-d*1.3,PX,bx);out(l,.15);wait(.035);pose(a,i%2==0?UP:KICK,.03);go(a,.06,OUT,PX,bx+d*42*b.s);slash(bx,by,d*(i%2==0?.75:-.6),i%2==0?c:#d8ffc0,.28);h.go(.16,false);pose(b,i%2==0?HURT:GUARD,.03);recoil(b,-d,4,0);shake(6);wait(.085);}
+  blink(a,b.x-dir*70,-90);a.f=dir;pose(a,OVER,.05);wait(.08);Prop l=prop(SCYTHE,bx-dir*50,GY-150,1.1,c),r=prop(SCYTHE,bx+dir*50,GY-150,1.1,c);l.sx=dir;r.sx=-dir;l.rot=-dir*1.2;r.rot=dir*1.2;go(l,.09,IN,ROT,dir*.8,PY,GY-70);go(r,.09,IN,ROT,-dir*.8,PY,GY-70);out(l,.16);out(r,.16);pose(a,SMASH,.04);go(a,.1,IN,PY,0);wait(.085);slash(bx,by,.75,c,.4);slash(bx,by,-.75,#d8ffc0,.4);shower(SHARD,bx,by,#d8ffc0,8,300,1);h.go(1,true);recoil(b,dir,28,22);wait(.2);
+end
+
+jab ohm
+  // he doesn't move from where he is
+  int g=#ffd86a;Prop m=prop(MANDALA,a.x,hy-14,.1,c);m.u=true;m.spin=1.6;go(m,.18,BACK,SC,.6);out(m,1.1);pose(a,HOLD,.1);go(a,.2,OUT,PY,-14);wait(.14);
+  for(int i=0;i<3;i++){pose(a,i%2==0?P1:P2,.05);ring(a.x+dir*30,hy-12,i%2==0?c:g,44,.22);Prop p=prop(PALM,a.x+dir*34,hy-12+(i-1)*12,.4,i%2==0?g:c);p.rot=dir*PI*.5;p.glow=40;p.sy=i%2==0?1:-1;go(p,.13,IN,PX,bx-dir*14,PY,by+(i-1)*16,SC,1.15+i*.2);wait(.12);out(p,.14);ring(bx,by+(i-1)*16,WHITE,70+i*14,.26);h.go(.2,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,dir,6,0);shake(6+i*2);wait(.05);}
+  pose(a,OVER,.08);Prop p=prop(PALM,bx,GY-270,2,g);p.rot=PI;p.glow=60;p.al=.1;go(p,.1,OUT,AL,1);wait(.13);pose(a,SMASH,.05);go(p,.1,IN3,PY,GY-66);wait(.09);out(p,.2);zap(bx-40,GY-120,bx,by,4,c,.24);zap(bx+40,GY-120,bx,by,4,c,.24);tb(b,.04,OUT,SQ,-.3);wave(b.x,c,170,.45);crack(b.x,c,44,1);h.go(1,true);wait(.07);tb(b,.12,BACK,SQ,0);recoil(b,dir,24,30);go(a,.16,IN,PY,0);wait(.18);
+end
+
+jab vorr
+  int f=#ff8a2a;pose(a,CROUCH,.07);wait(.06);pose(a,DASH,.04);a.gh=.3;go(a,.12,IN,PX,b.x-dir*50*b.s);stream(FLAME,a.x,GY-20,-PI*.5,1.4,f,4,150,.6,.3);wait(.12);
+  for(int i=0;i<3;i++){float s=i%2==0?1:-1;pose(a,i==2?WU:WP,.045);wait(.045);pose(a,i%2==0?P1:i==1?P2:UP,.035);for(int j=0;j<3;j++)slash(bx+(j-1)*13,by+(j-1)*s*12,s*dir*.8,j==1?GOLD:f,.3);stream(FLAME,bx,by,dir>0?-.5:PI+.5,1.4,i%2==0?f:c,4,260,.6,.3);h.go(.2,false);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,dir,7,0);go(a,.05,OUT,PX,b.x-dir*46*b.s);shake(8);wait(.075);}
+  // and the tail end of a dragon
+  pose(a,HOLD,.05);go(a,.26,LIN,ROT,dir*PI*2);Prop k=serpent(c,9);knot(k,a.x-dir*50,GY-20);knot(k,a.x-dir*30,GY-110);knot(k,a.x+dir*20,GY-150);knot(k,bx+dir*40,by-30);knot(k,bx+dir*20,by+30);knot(k,bx,by);go(k,.24,IN,FU,1);k.w=.7;wait(.22);kill(k);a.rot=0;pose(a,KICK,.04);smear(a,KICK);boom(bx,by,f,44,.45);ring(bx,by,GOLD,120,.35);h.go(1,true);recoil(b,dir,44,34);wait(.22);
+end
+
+jab odile
+  int k=#fff6fb;pose(a,DASH,.05);a.gh=.3;go(a,.13,BOTH,PX,b.x-dir*56*b.s);wait(.12);Prop t=twist(a.x,120,36,c);t.al=.4;t.d=.8;
+  for(int i=1;i<=8;i++){a.f=-a.f;pose(a,i%2==0?KICK:UP,.03);t.x=a.x;Prop p=prop(FEATHER,a.x+dir*20,by+(R()-.5)*50,.8,i%4==0?c:k);p.rot=dir*PI*.5;go(p,.1,LIN,PX,bx+dir*10);out(p,.13);if(i%2==0){smear(a,KICK);h.go(.15,false);pose(b,i%4==0?HURT:GUARD,.03);recoil(b,dir,4,0);shake(5);}wait(.05);}
+  a.f=dir;out(t,.14);pose(a,CROUCH,.05);wait(.05);pose(a,FLOAT,.05);Prop p=prop(SWING,a.x,hy-30,.2,k),q=prop(SWING,a.x,hy-30,.2,k);q.sx=-1;p.u=true;q.u=true;go(p,.12,BACK,SC,.75);go(q,.12,BACK,SC,.75);go(a,.12,OUT,PY,-46);go(p,.12,OUT,PY,hy-76);go(q,.12,OUT,PY,hy-76);wait(.1);pose(a,KICK,.04);smear(a,KICK);slash(bx,by-10,-.3*dir,k,.32);shower(FEATHER,bx,by,k,10,320,1);out(p,.2);out(q,.2);h.go(1,true);recoil(b,dir,36,40);wait(.12);go(a,.1,IN,PY,0);wait(.12);
+end
+
+jab astra
+  int y=#ffc23e;pose(a,HOLD,.08);conv(a.x+dir*20,hy,y,8,70);wait(.09);Prop[] p=new Prop[2];for(int i=0;i<2;i++){float s=i==0?-1:1;pose(a,i==0?P1:P2,.05);p[i]=prop(STARF,a.x+dir*30,hy,.9,i==0?y:c);p[i].glow=50;p[i].spin=dir*24;lob(p[i],bx+dir*66,by,-s*70,.2);wait(.05);}
+  wait(.08);h.go(.14,false);spark(bx,by,y,6,280);pose(b,HURT,.04);wait(.04);h.go(.14,false);spark(bx,by,c,6,280);shake(6);wait(.03);for(int i=0;i<2;i++)lob(p[i],a.x+dir*20,hy,(i==0?-1:1)*70,.2);wait(.08);h.go(.14,false);slash(bx,by,.5,y,.26);pose(b,GUARD,.04);wait(.04);h.go(.14,false);slash(bx,by,-.5,c,.26);recoil(b,-dir,6,0);wait(.08);pose(a,CATCH,.05);for(Prop q:p)kill(q);ring(a.x+dir*20,hy,y,60,.25);
+  // she keeps one of them in her fist
+  Prop q=prop(STARF,a.x+dir*20,hy,.6,y);q.glow=90;q.spin=16;pose(a,DASH,.04);a.gh=.3;go(a,.11,IN,PX,b.x-dir*46*b.s);go(q,.11,IN,PX,b.x-dir*14,PY,by);wait(.105);pose(a,UP,.04);kill(q);Prop s=prop(SUN,bx,by,.2,y);s.glow=130;go(s,.2,OUT,SC,1.2);out(s,.24);shower(STARF,bx,by,y,8,360,.5);ring(bx,by,WHITE,130,.35);h.go(1,true);recoil(b,dir,34,62);wait(.26);
+end
+
+jab selka
+  int k=#dfe8ff;pose(a,FLOAT,.08);go(a,.5,HOP,PY,-34);wait(.06);for(int i=0;i<3;i++){pose(a,i%2==0?KICK:CAST,.05);Prop q=prop(CRESC,a.x+dir*30,hy-20,.6,i==1?c:k);q.sx=dir;q.glow=44;q.rot=(i-1)*.6*dir;lob(q,bx,by+(i-1)*14,i==0?70:i==1?-50:24,.15);go(q,.15,OUT,SC,1);q.d=.16;wait(.085);if(i>0){h.go(.17,false);slash(bx,by,i%2==0?.6:-.6,i%2==0?k:c,.26);pose(b,i%2==0?HURT:GUARD,.04);recoil(b,dir,5,0);shake(6);}}wait(.07);h.go(.17,false);slash(bx,by,1.4,c,.26);
+  pose(a,OVER,.08);Prop m=prop(MOON,bx,GY-290,.5,k);m.glow=90;tb(b,.12,OUT,PY,-26);pose(b,FLY,.05);wait(.12);pose(a,SMASH,.05);go(m,.12,IN3,PY,by-30);tb(b,.12,IN3,PY,0);wait(.11);kill(m);shower(CHUNK,bx,by-30,k,10,330,1);ring(bx,by,k,140,.35);wave(b.x,c,170,.45);crack(b.x,c,44,1);tb(b,.04,OUT,SQ,-.3);h.go(1,true);wait(.06);tb(b,.12,BACK,SQ,0);recoil(b,dir,20,34);wait(.22);
+end
+
+jab atlas
+  // one punch. He takes his time with it
+  pose(a,WP,.2);go(a,.26,BOTH,SZ,a.s*1.34);conv(a.x-dir*20,hy,c,9,120);lift(a.x,4,80);float s0=a.s;wait(.27);for(int i=0;i<2;i++){go(a,.1,BOTH,PX,a.x+dir*(abs(b.x-x0)*.5-40*b.s));wait(.1);shake(10+i*5);dust(a.x,5,130);crack(a.x,c,34,1);rock(a.x,3);wait(.05);}
+  pose(a,P1,.045);a.gh=.2;go(a,.05,OUT,PX,a.x+dir*20);wait(.045);h.go(1,true);for(int i=0;i<3;i++){Prop e=prop(HOOP,bx+dir*(10+i*22),by,.6+i*.5,i%2==0?WHITE:c);go(e,.22+i*.05,OUT,SC,1.5+i*.8,PX,bx+dir*(40+i*40));out(e,.26+i*.05);}boom(bx,by,c,60,.5);wave(b.x,c,240,.55);wave(b.x,WHITE,160,.4);rock(b.x,8);shake(20);wait(.05);recoil(b,dir,74,30);wait(.24);go(a,.2,BOTH,SZ,s0);wait(.1);a.s=s0;
+end
+
+jab halley
+  pose(a,CROUCH,.07);go(a,.06,OUT,SQ,-.12);wait(.07);go(a,.05,OUT,SQ,0);float[] u={-1,1,-1},v={-10,-90,-230};for(int i=0;i<3;i++){float s=u[i]*dir,x1=i==0?a.x:bx+s*150,y1=i==0?0:v[i],x2=bx-s*(i==2?24:110),y2=i==0?-20:i==1?-8:0;if(i>0)blink(a,x1,y1);a.f=-s*(1);a.al=.35;pose(a,DASH,.02);Prop k=prop(COMET,x1,GY+y1-54,.52,i==1?WHITE:c);k.glow=90;k.rot=atan2(y2-y1,x2-x1);go(k,.1,LIN,PX,x2,PY,GY+y2-54);go(a,.1,LIN,PX,x2,PY,y2);wait(.055);h.go(i==2?.1:.26,false);slash(bx,by,k.rot,i==1?WHITE:c,.32);spark(bx,by,GOLD,7,340);pose(b,i%2==0?HURT:FLY,.04);recoil(b,-s,6,i==1?20:0);shake(9);wait(.05);out(k,.12);wait(.05);}
+  a.al=1;a.f=dir;a.y=0;pose(a,SMASH,.04);boom(b.x,GY-30,c,52,.5);shower(STARF,b.x,GY-40,GOLD,8,360,.5);wave(b.x,c,190,.5);crack(b.x,c,48,1);h.go(1,true);recoil(b,dir,30,40);wait(.24);
+end
+
+jab pulsar
+  pose(a,DASH,.05);a.gh=.3;go(a,.11,IN,PX,b.x-dir*50*b.s);wait(.11);int n=12;for(int i=0;i<n;i++){pose(a,i%2==0?P1:P2,.025);a.x=b.x-dir*(i%2==0?44:50)*b.s;ring(bx-dir*8,by+((i*7)%5-2)*11,i%2==0?c:WHITE,30+i*2,.16);h.go(.05,false);pose(b,i%2==0?HURT:GUARD,.025);tb(b,.03,LIN,PX,b.x+dir*(i%2==0?4:-2));if(i==0)dim(.4,.12);shake(3+i*.4);wait(.043);}
+  // thirteen
+  dim(.7,.05);pose(a,WU,.07);conv(a.x+dir*14,hy,c,9,90);wait(.13);dim(0,.04);pose(a,UP,.04);Prop l=prop(LIGHT,bx,by,.1,c);l.rot=PI*.5;l.al=.8;go(l,.14,OUT,SC,.8);out(l,.3);for(int i=0;i<3;i++)ring(bx,by,i%2==0?c:WHITE,90+i*44,.3+i*.06);h.go(1,true);recoil(b,dir,34,66);wait(.26);
+end
+
+jab horizon
+  // why walk
+  pose(a,CAST,.07);Prop p=prop(PORTAL,a.x+dir*40,hy-6,0,c);go(p,.09,BACK,SC,1.25);wait(.09);pose(a,DASH,.03);a.gh=.15;go(a,.06,IN,PX,a.x+dir*30);wait(.05);a.al=0;go(p,.08,IN,SC,0);out(p,.09);float[] px={-60,62,-10},py={0,-44,-150};
+  for(int i=0;i<3;i++){float x1=bx+dir*px[i]*b.s*1.2,y1=py[i];Prop q=prop(PORTAL,x1,GY+y1-54,0,i==1?WHITE:c);if(i==2){q.rot=PI*.5;q.y-=20;}q.glow=50;go(q,.07,BACK,SC,1.2);wait(.06);blink(a,x1,y1);a.al=1;a.f=i==1?-dir:dir;pose(a,i==0?WP:i==1?WK:OVER,.02);wait(.03);pose(a,i==0?P1:i==1?KICK:SMASH,.035);smear(a,i==1?KICK:P1);if(i==2)go(a,.08,IN,PY,0);else go(a,.05,OUT,PX,bx-a.f*44*b.s);wait(i==2?.07:.035);if(i<2){h.go(.27,false);pose(b,i==0?HURT:FLY,.04);recoil(b,a.f,8,i==1?18:0);shake(8);wait(.08);a.al=0;}go(q,.08,IN,SC,0);out(q,.09);}
+  Prop o=hole(bx,by,2,c);go(o,.16,BACK,FR,12);wait(.13);kill(o);boom(bx,by,c,54,.5);ring(bx,by,WHITE,140,.35);wave(b.x,c,180,.5);crack(b.x,c,44,1);h.go(1,true);recoil(b,dir,34,44);wait(.24);
+end
+
+jab zodia
+  int k=#fff2c0;Prop w=wire(k,3.4);w.dots=true;pose(a,CROUCH,.06);wait(.06);for(int i=0;i<=5;i++){float g=-PI*.5+(i%5)*PI*.8*dir,x1=bx+cos(g)*74,y1=by+sin(g)*62;knot(w,x1,y1);if(i==5){go(w,.05,LIN,FU,1);break;}a.f=x1<bx?1:-1;a.gh=.2;pose(a,DASH,.02);go(a,.05,LIN,PX,x1,PY,min(0,y1-GY+40));w.fu=i==0?0:(i-1.0)/i;go(w,.05,LIN,FU,1);wait(.05);pose(a,i%4==0?P1:i%4==1?KICK:i%4==2?UP:P2,.03);Prop p=thing(STARP,x1,y1,.8,k,30);out(p,.7);h.go(.12,false);pose(b,i%2==0?HURT:GUARD,.03);spark(bx,by,i%2==0?k:c,4,240);shake(5);wait(.035);}
+  a.f=dir;pose(a,FLOAT,.05);go(a,.12,OUT,PX,b.x-dir*108,PY,0);wait(.13);pose(a,HOLD,.05);wait(.07);pose(a,CAST,.04);ring(a.x+dir*24,hy,WHITE,50,.2);go(w,.1,OUT,FW,11);out(w,.16);for(int i=0;i<5;i++){float g=-PI*.5+i*PI*.4;Prop e=ray(bx,by,bx+cos(g)*120,by+sin(g)*100,8,i%2==0?k:c);e.fu=1;go(e,.2,OUT,FW,1);out(e,.22);}boom(bx,by,c,56,.5);shower(STARF,bx,by,k,8,340,.5);ring(bx,by,k,140,.35);h.go(1,true);recoil(b,dir,32,38);wait(.24);
+end
+
+jab fusion
+  // for a moment there are two of them again
+  Actor p=half(a,0),q=half(a,1);int k=p.l.a,g=q.l.a;pose(a,POWER,.06);ring(a.x,hy,WHITE,70,.2);wait(.05);flashA(a);a.al=0;boom(a.x,hy,mix(k,g,.5),30,.3);p.x=q.x=a.x;p.lx=q.lx=a.x;for(Actor z:new Actor[]{p,q}){pose(z,DASH,.03);z.gh=.09;}go(p,.13,IN,PX,b.x-dir*52*b.s);go(q,.15,IN,PX,b.x+dir*(giant(b)?-80:56)*b.s,PY,0);go(q,.15,HOP,PY,-90);wait(.13);if(!giant(b))q.f=-dir;
+  int[] m={P1,KICK,P2,UP};for(int i=0;i<6;i++){Actor z=i%2==0?p:q;float s=z.f;pose(z,m[i%4],.035);go(z,.04,OUT,PX,b.x-s*42*b.s,PY,i>2?-20-i*4:0);smear(z,m[i%4]);spark(bx,by,i%2==0?k:g,5,260);h.go(.11,false);pose(b,i%2==0?HURT:GUARD,.03);recoil(b,s,4,0);if(i>2)tb(b,.06,OUT,PY,-14-i*4);shake(5+i);wait(.062);Actor o=i%2==0?q:p;pose(o,i%2==0?WK:WP,.03);}
+  // and then there aren't
+  for(Actor z:new Actor[]{p,q}){pose(z,OVER,.06);z.gh=.07;go(z,.13,OUT,PX,b.x-dir*20+(z==p?-dir:dir)*70,PY,-120);}wait(.13);go(p,.07,IN,PX,b.x-dir*30);go(q,.07,IN,PX,b.x-dir*30);wait(.065);leave(p);leave(q);blink(a,b.x-dir*30,-120);a.al=1;flashA(a);ring(a.x,GY-170,WHITE,110,.25);boom(a.x,GY-170,mix(k,g,.5),30,.3);pose(a,DIVE,.04);a.gh=.3;go(a,.1,IN3,PY,0,PX,b.x-dir*36*b.s);tb(b,.1,IN3,PY,0);wait(.095);boom(bx,by,c,56,.5);wave(b.x,k,190,.5);wave(b.x,g,130,.4);crack(b.x,c,46,1);h.go(1,true);recoil(b,dir,30,40);wait(.24);
+end
